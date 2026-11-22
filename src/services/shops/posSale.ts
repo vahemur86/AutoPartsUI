@@ -1,5 +1,13 @@
 import api from "@/services";
 import { getApiErrorMessage, getHeaders } from "@/utils";
+import { ROUTE_PAGE_KEYS } from "@/constants/pageKeys";
+import type {
+  POSSaleDetails,
+  POSSalesReportParams,
+  POSSalesReportResponse,
+} from "@/types/posSale";
+
+export type { POSSaleDetails, POSSaleItemResponse, POSSaleSummary, POSSalesReportResponse } from "@/types/posSale";
 
 export interface POSSaleItem {
   productId: number;
@@ -20,18 +28,7 @@ export interface POSSaleRequest {
   items: POSSaleItem[];
 }
 
-export interface POSSaleResponse {
-  id: number;
-  saleNumber?: string | null;
-  shopId: number;
-  totalAmount: number;
-  cashPaid: number;
-  nonCashPaid: number;
-  createdAt: string;
-  isAgentCredit?: boolean;
-  agentId?: string | number | null;
-  agentContractId?: string | number | null;
-}
+export type POSSaleResponse = POSSaleDetails;
 
 export const createPOSSale = async (
   request: POSSaleRequest,
@@ -44,5 +41,47 @@ export const createPOSSale = async (
     return response.data;
   } catch (error: unknown) {
     throw new Error(getApiErrorMessage(error, "Failed to complete sale."));
+  }
+};
+
+export const getPOSSalesReport = async ({
+  shopId,
+  cashRegisterId,
+  cashSessionId,
+  fromDate,
+  toDate,
+  pageNumber,
+  pageSize,
+}: POSSalesReportParams): Promise<POSSalesReportResponse> => {
+  try {
+    const { data } = await api.get<POSSalesReportResponse>("/POSSale/report", {
+      params: {
+        shopId,
+        ...(cashRegisterId != null ? { cashRegisterId } : {}),
+        ...(cashSessionId != null ? { cashSessionId } : {}),
+        fromDate,
+        toDate,
+        pageNumber,
+        pageSize,
+      },
+      headers: getHeaders(cashRegisterId, ROUTE_PAGE_KEYS.reports),
+    });
+    return data;
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to get POS sales report."));
+  }
+};
+
+export const getPOSSaleDetails = async (
+  saleId: number,
+  cashRegisterId?: number,
+): Promise<POSSaleDetails> => {
+  try {
+    const { data } = await api.get<POSSaleDetails>(`/POSSale/${saleId}`, {
+      headers: getHeaders(cashRegisterId, ROUTE_PAGE_KEYS.reports),
+    });
+    return data;
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to get POS sale details."));
   }
 };

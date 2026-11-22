@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 // ui-kit
-import { Select, Button, DatePicker } from "@/ui-kit";
+import { Select, Button, DatePicker, Tab, TabGroup } from "@/ui-kit";
 
 // store
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -28,6 +28,9 @@ import { fetchCashRegisters } from "@/store/slices/cash/registersSlice";
 
 // utils
 import { getApiErrorMessage } from "@/utils";
+
+// components
+import { DailyTransactions } from "./DailyTransactions";
 
 // styles
 import styles from "./CashboxReport.module.css";
@@ -43,6 +46,7 @@ export const CashboxSessionsReports: FC = () => {
   );
   const cashboxReport = combinedCashboxReport?.cash;
   const nonCashReport = combinedCashboxReport?.nonCash;
+  const nonCashTransactions = nonCashReport?.transactions ?? [];
   const { shops } = useAppSelector((state) => state.shops);
   const { cashRegisters } = useAppSelector((state) => state.cashRegisters);
 
@@ -53,6 +57,7 @@ export const CashboxSessionsReports: FC = () => {
   const [shopError, setShopError] = useState(false);
   const [registerError, setRegisterError] = useState(false);
   const [reportView, setReportView] = useState<ReportView>("all");
+  const [activeTab, setActiveTab] = useState<"report" | "daily">("report");
 
   useEffect(() => {
     if (!shops.length) {
@@ -109,6 +114,20 @@ export const CashboxSessionsReports: FC = () => {
 
   const handleDateToChange = (date: Date | null) => {
     setSelectedDateTo(date);
+    dispatch(clearSelection());
+  };
+
+  const handleDailyShopChange = (shopId: number | "") => {
+    setSelectedShopId(shopId);
+    setSelectedRegisterId("");
+    setShopError(false);
+    setRegisterError(false);
+    dispatch(clearSelection());
+  };
+
+  const handleDailyRegisterChange = (registerId: number | "") => {
+    setSelectedRegisterId(registerId);
+    setRegisterError(false);
     dispatch(clearSelection());
   };
 
@@ -198,6 +217,34 @@ export const CashboxSessionsReports: FC = () => {
 
   return (
     <div className={styles.cashboxReportWrapper}>
+      <TabGroup
+        variant="segmented"
+        className={styles.reportTabs}
+        role="tablist"
+        aria-label={t("reports.navigationGroups.cashbox")}
+      >
+        <Tab
+          variant="segmented"
+          text={t("cashbox.cashboxReport.title")}
+          active={activeTab === "report"}
+          onClick={() => setActiveTab("report")}
+        />
+        <Tab
+          variant="segmented"
+          text={t("cashbox.dailyTransactions.tab")}
+          active={activeTab === "daily"}
+          onClick={() => setActiveTab("daily")}
+        />
+      </TabGroup>
+      {activeTab === "daily" ? (
+        <DailyTransactions
+          initialShopId={selectedShopId}
+          initialRegisterId={selectedRegisterId}
+          onShopChange={handleDailyShopChange}
+          onRegisterChange={handleDailyRegisterChange}
+        />
+      ) : (
+        <>
       <header className={styles.header}>
         <div className={styles.titleGroup}>
           <span className={styles.titleIcon} aria-hidden="true">
@@ -497,7 +544,7 @@ export const CashboxSessionsReports: FC = () => {
               <span className={styles.transactionCount}>
                 <CreditCard size={15} aria-hidden="true" />
                 {t("cashbox.cashboxReport.transactionCount", {
-                  count: nonCashReport.transactions.length,
+                  count: nonCashTransactions.length,
                 })}
               </span>
             </header>
@@ -524,8 +571,8 @@ export const CashboxSessionsReports: FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {nonCashReport.transactions.length ? (
-                    nonCashReport.transactions.map((transaction) => {
+                  {nonCashTransactions.length ? (
+                    nonCashTransactions.map((transaction) => {
                       const createdAt = new Date(transaction.createdAt);
                       const transactionDate = Number.isNaN(createdAt.getTime())
                         ? transaction.createdAt
@@ -540,7 +587,7 @@ export const CashboxSessionsReports: FC = () => {
                           <td>
                             <span
                               className={styles.referenceText}
-                              title={transaction.comment || transaction.reference}
+                              title={transaction.comment || transaction.reference || ""}
                             >
                               {transaction.reference}
                             </span>
@@ -590,6 +637,8 @@ export const CashboxSessionsReports: FC = () => {
           </div>
         ) : null}
       </div>
+        </>
+      )}
     </div>
   );
 };

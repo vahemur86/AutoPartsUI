@@ -416,7 +416,6 @@ export const App = () => {
                   <Route path="products-list" element={<GeneralProducts />} />
                 </Route>
 
-                <Route path="shops" element={<Shops />} />
                 <Route path="users" element={<UserManagement />} />
                 <Route path="agents" element={<AgentWorkspace />}>
                   <Route index element={<Agents />} />
@@ -519,6 +518,18 @@ export const App = () => {
                 <Route path="catalytic-suppliers" element={<CatalyticSuppliers />} />
                 <Route path="calculator" element={<NewCalculator />} />
                 <Route path="service-templates" element={<ServiceTemplatePage />} />
+              </Route>
+            </Route>
+
+            <Route
+              element={
+                <ProtectedRoute
+                  allowedRoles={["Admin", "SuperAdmin", "Warehouse"]}
+                />
+              }
+            >
+              <Route element={<Home />}>
+                <Route path="/shops" element={<Shops />} />
               </Route>
             </Route>
 

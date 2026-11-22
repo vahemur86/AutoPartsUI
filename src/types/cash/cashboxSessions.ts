@@ -125,10 +125,11 @@ export interface CashboxReport {
 
 export interface NonCashTransaction {
   id: number;
-  sessionId: number;
+  sessionId: number | null;
+  type: string | null;
   amountAmd: number;
-  reference: string;
-  comment: string;
+  reference: string | null;
+  comment: string | null;
   createdAt: string;
 }
 
@@ -137,7 +138,8 @@ export interface NonCashReport {
   dateFrom: string;
   dateTo: string;
   totalNonCashAmd: number;
-  transactions: NonCashTransaction[];
+  totalNonCashOutAmd: number;
+  transactions: NonCashTransaction[] | null;
 }
 
 export interface CombinedCashboxReport {

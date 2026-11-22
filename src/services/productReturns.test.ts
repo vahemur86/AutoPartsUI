@@ -14,6 +14,7 @@ import {
   confirmProductReturnItemLoss,
   createProductReturn,
   getProductReturns,
+  getPendingProductReturnInspections,
   inspectProductReturnItem,
 } from "./productReturns";
 import {
@@ -84,6 +85,15 @@ describe("product return service", () => {
       "/pos/returns/21/items/33/loss-confirmation",
       { notes: "Broken" },
     );
+  });
+
+  it("loads pending inspections for the selected shop", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    await getPendingProductReturnInspections(2, 9);
+    expect(api.get).toHaveBeenCalledWith("/pos/returns/pending-inspection", {
+      params: { shopId: 2 },
+      headers: { "X-CashRegister-Id": "9" },
+    });
   });
 });
 

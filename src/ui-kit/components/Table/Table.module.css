@@ -11,8 +11,14 @@
   overflow: auto;
   position: relative;
   -webkit-overflow-scrolling: touch;
-  background-color: var(--color-black-2);
-  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at top right, rgba(196, 169, 106, 0.035), transparent 42%),
+    #121814;
+  border: 1px solid rgba(196, 169, 106, 0.20);
+  border-radius: 10px;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
 .table {
@@ -54,16 +60,24 @@
 }
 
 .tableHeader {
-  background-color: rgba(255, 255, 255, 0.04);
+  background:
+    linear-gradient(180deg, rgba(196, 169, 106, 0.085), rgba(196, 169, 106, 0.035)),
+    #171d18;
 }
 
 .tableHeader .tableCell {
-  font-weight: 500;
-  padding: 12px 16px;
+  height: 44px;
+  color: #d2bf8a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  padding: 9px 14px;
   text-align: left;
   white-space: nowrap;
-  background-color: #1a1a1a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  background:
+    linear-gradient(180deg, rgba(196, 169, 106, 0.085), rgba(196, 169, 106, 0.035)),
+    #171d18;
+  border-bottom: 1px solid rgba(196, 169, 106, 0.24);
 }
 
 .tableHeader .groupHeaderCell {
@@ -77,7 +91,7 @@
 
 .frozenCell {
   position: sticky;
-  background-color: #1a1a1a;
+  background-color: #171d18;
   z-index: 2;
 }
 
@@ -93,19 +107,31 @@
 }
 
 .tableBody {
-  background-color: var(--color-black-2);
+  background:
+    radial-gradient(ellipse at top right, rgba(196, 169, 106, 0.018), transparent 38%),
+    #121814;
 }
 
 .tableRow {
-  transition: background-color 0.2s ease-in-out;
+  height: 48px;
+  transition: background-color 140ms ease-in-out, box-shadow 140ms ease-in-out;
+}
+
+.tableRow:nth-child(even) {
+  background: rgba(196, 169, 106, 0.025);
 }
 
 .tableRow .tableCell {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 48px;
+  border-bottom: 1px solid rgba(196, 169, 106, 0.085);
+  transition: background 140ms ease-in-out;
 }
 
 .tableRow:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(90deg, rgba(196, 169, 106, 0.09), transparent 38%),
+    rgba(196, 169, 106, 0.035);
+  box-shadow: inset 3px 0 0 rgba(210, 191, 138, 0.42);
 }
 
 .tableRow:hover .frozenCell {
@@ -179,13 +205,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
-  color: var(--color-white);
+  min-height: 44px;
+  padding: 10px 12px;
+  color: #aab2a9;
   font-family: "Manrope", sans-serif;
   font-size: 14px;
-  background-color: var(--color-black-2);
+  background:
+    linear-gradient(180deg, rgba(196, 169, 106, 0.035), transparent),
+    #151b17;
   flex-shrink: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(196, 169, 106, 0.16);
 }
 
 .footerLeft {

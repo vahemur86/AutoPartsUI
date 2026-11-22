@@ -6,6 +6,11 @@
   padding: 16px;
 }
 
+.reportTabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
 .header {
   display: flex;
   align-items: center;

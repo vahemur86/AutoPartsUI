@@ -1,0 +1,169 @@
+.modal {
+  max-width: 680px;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.lookupGrid {
+  display: grid;
+  grid-template-columns: 0.75fr 1.25fr;
+  gap: 10px;
+}
+
+.lookupGrid {
+  align-items: end;
+}
+
+.loadSaleButton {
+  min-height: 38px;
+  align-self: end;
+  justify-self: start;
+  border-radius: 7px;
+  box-shadow: 0 5px 14px rgba(170, 137, 65, 0.12);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  color: #ffd2c9;
+  border: 1px solid rgba(224, 130, 112, 0.26);
+  border-radius: 8px;
+  background: rgba(173, 75, 58, 0.11);
+  font-size: 12px;
+}
+
+.matchedProduct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(196, 169, 106, 0.18);
+  border-radius: 8px;
+  background: rgba(196, 169, 106, 0.055);
+}
+
+.matchedIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  color: #d8c17f;
+  border: 1px solid rgba(196, 169, 106, 0.24);
+  border-radius: 8px;
+  background: rgba(196, 169, 106, 0.08);
+}
+
+.matchedProduct div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.matchedProduct small {
+  color: #abb4a8;
+}
+
+.saleLines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.saleLine {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  color: #dfe3dc;
+  border: 1px solid rgba(196, 169, 106, 0.16);
+  border-radius: 8px;
+  background: rgba(196, 169, 106, 0.04);
+  cursor: pointer;
+  text-align: left;
+}
+
+.saleLine:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.saleLineSelected {
+  border-color: rgba(210, 191, 138, 0.58);
+  background: rgba(196, 169, 106, 0.11);
+  box-shadow: inset 3px 0 0 #d2bf8a;
+}
+
+.saleLine div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.saleLine small {
+  color: #abb4a8;
+}
+
+.returnFields {
+  display: grid;
+  grid-template-columns: 1fr 150px;
+  gap: 10px;
+  align-items: end;
+}
+
+.pendingNotice {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #c6b98f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.success {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+
+.success .icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  color: #cfe1c7;
+  border: 1px solid rgba(154, 186, 137, 0.42);
+  border-radius: 50%;
+  background: rgba(154, 186, 137, 0.1);
+}
+
+.success > div {
+  display: grid;
+  gap: 5px;
+  color: #bdc5ba;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .lookupGrid,
+  .returnFields {
+    grid-template-columns: 1fr;
+  }
+
+  .pendingNotice {
+    grid-column: 1;
+  }
+
+  .error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

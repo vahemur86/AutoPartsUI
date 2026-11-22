@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClipboardList, History } from "lucide-react";
+import { ClipboardList, History, PackageMinus } from "lucide-react";
 import { toast } from "react-toastify";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout } from "@/store/slices/authSlice";
@@ -14,6 +14,7 @@ import { CashierNotifications } from "@/pages/AgentPortal/CashierNotifications";
 import styles from "./ShopOperatorPage.module.css";
 import { CallingHistory } from "@/components/calling/CallingHistory";
 import { CashierCallingStatus } from "@/components/calling/CallingProvider";
+import { SkuProductReturnDialog } from "@/components/pos/SkuProductReturnDialog";
 
 export const ShopOperatorPage = () => {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ export const ShopOperatorPage = () => {
   const accessToken = useAppSelector((state) => state.auth.token);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
   const [isCallingHistoryOpen, setIsCallingHistoryOpen] = useState(false);
+  const [isSkuReturnOpen, setIsSkuReturnOpen] = useState(false);
   const {
     uiState,
     setUiState,
@@ -86,6 +88,17 @@ export const ShopOperatorPage = () => {
       <div className={styles.contentArea}>
         {userRole === "cashier" && (
           <div className={styles.cashierActions}>
+            <button
+              type="button"
+              className={styles.returnActionButton}
+              onClick={() => setIsSkuReturnOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={isSkuReturnOpen}
+              aria-label={t("productReturns.skuOpen")}
+            >
+              <PackageMinus size={17} aria-hidden="true" />
+              <span>{t("productReturns.skuOpen")}</span>
+            </button>
             <Link
               to="/shop-operator/agent-order-requests"
               className={styles.agentRequestsLink}
@@ -129,6 +142,14 @@ export const ShopOperatorPage = () => {
         >
           <CallingHistory />
         </FormDrawer>
+      )}
+
+      {userRole === "cashier" && (
+        <SkuProductReturnDialog
+          open={isSkuReturnOpen}
+          onOpenChange={setIsSkuReturnOpen}
+          cashRegisterId={Number(userData?.cashRegisterId ?? 0)}
+        />
       )}
 
       {!!selectors.cashRegisters.pendingDetails && (

@@ -4,6 +4,7 @@ import type {
   ConfirmProductReturnLossRequest,
   CreateProductReturnRequest,
   InspectProductReturnRequest,
+  PendingProductReturnInspection,
   ProductReturn,
 } from "@/types/productReturns";
 
@@ -27,6 +28,20 @@ export const getProductReturns = async (
   const response = await api.get<ProductReturn[]>(
     `/pos/sales/${saleId}/returns`,
     { headers: getHeaders(cashRegisterId) },
+  );
+  return response.data;
+};
+
+export const getPendingProductReturnInspections = async (
+  shopId?: number,
+  cashRegisterId?: number,
+): Promise<PendingProductReturnInspection[]> => {
+  const response = await api.get<PendingProductReturnInspection[]>(
+    "/pos/returns/pending-inspection",
+    {
+      params: shopId != null ? { shopId } : undefined,
+      headers: getHeaders(cashRegisterId),
+    },
   );
   return response.data;
 };

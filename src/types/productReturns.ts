@@ -35,6 +35,7 @@ export interface ProductReturnItem {
   lossConfirmedBy?: string | number | null;
   lossConfirmedAt?: string | null;
   lossConfirmationNotes?: string | null;
+  lossNotes?: string | null;
 }
 
 export interface ProductReturn {
@@ -46,9 +47,18 @@ export interface ProductReturn {
   reason: string;
   createdBy: string | number;
   createdAt: string;
-  totalRefundAmountAmd: number;
-  cashRefundAmountAmd: number;
-  nonCashRefundAmountAmd: number;
+  totalRefundAmountAmd?: number;
+  cashRefundAmountAmd?: number;
+  nonCashRefundAmountAmd?: number;
   items: ProductReturnItem[];
+}
+
+export interface PendingProductReturnInspection {
+  returnId: number;
+  posSaleId: number;
+  shopId: number;
+  reason: string | null;
+  returnedAt: string;
+  item: ProductReturnItem;
 }
 
