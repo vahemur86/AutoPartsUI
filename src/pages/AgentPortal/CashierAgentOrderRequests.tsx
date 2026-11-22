@@ -7,6 +7,7 @@ import { Button, TextField } from "@/ui-kit";
 import { agentPortalService } from "@/services/agentPortal";
 import { agentContractsService } from "@/services/agentContracts";
 import { CashierNotifications } from "./CashierNotifications";
+import { ProductImage } from "@/components/products/ProductImage";
 import { getProducts } from "@/services/products";
 import { getShops } from "@/services/settings/shop";
 import i18n from "@/i18n/config";
@@ -475,6 +476,12 @@ export const CashierAgentOrderRequests = () => {
                 return (
                   <div className={styles.cashierOrderItem} key={`${item.productId}-${index}`}>
                     <span className={styles.cashierOrderItemIndex}>{String(index + 1).padStart(2, "0")}</span>
+                    <ProductImage
+                      productId={item.productId}
+                      imageUrl={product?.imageUrl}
+                      alt={t("productImages.alt", { product: productName })}
+                      className={styles.cashierOrderProductImage}
+                    />
                     <span className={styles.cashierOrderProduct}>
                       <strong>{productName}</strong>
                       {productMeta && productMeta !== productName && <small>{productMeta}</small>}

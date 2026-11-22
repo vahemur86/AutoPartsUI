@@ -25,6 +25,7 @@ import {
   EyeOff,
   FileText,
   FilePlus2,
+  Info,
   Languages,
   LoaderCircle,
   LogOut,
@@ -46,6 +47,7 @@ import { Button, ConfirmationModal, TextField } from "@/ui-kit";
 import { agentPortalService } from "@/services/agentPortal";
 import { AgentNotifications } from "./AgentNotifications";
 import { getProducts } from "@/services/products";
+import { ProductImage } from "@/components/products/ProductImage";
 import { getShops } from "@/services/settings/shop";
 import i18n from "@/i18n/config";
 import { logout } from "@/store/slices/authSlice";
@@ -67,6 +69,36 @@ type PageResult<T> = PagedResult<T>;
 
 const PAGE_SIZE = 10;
 const ORDER_REQUEST_PAGE_SIZE = 50;
+const AGENT_STATUS_BY_VALUE: Record<number, string> = {
+  [AgentStatus.Active]: "Active",
+  [AgentStatus.Inactive]: "Inactive",
+  [AgentStatus.Suspended]: "Suspended",
+  [AgentStatus.Blocked]: "Blocked",
+};
+const RECORD_STATUS_BY_VALUE: Record<number, string> = {
+  1: "Draft",
+  2: "Valuated",
+  3: "Confirmed",
+  4: "Cancelled",
+};
+const REQUEST_STATUS_BY_VALUE: Record<number, string> = {
+  0: "Pending",
+  1: "Approved",
+  2: "Rejected",
+};
+const FINANCIAL_CHART_COLORS = {
+  grid: "#E5E7EB",
+  axis: "#64748B",
+  tooltipText: "#FFFFFF",
+  tooltipHeading: "#FFFFFF",
+  tooltipBackground: "#171A21",
+  primary: "#F5B400",
+  positive: "#16A34A",
+  negative: "#EF4444",
+  balance: "#3B82F6",
+  secondary: "#64748B",
+  neutral: "#9CA3AF",
+} as const;
 const isTabletViewport = () =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
@@ -139,19 +171,40 @@ const getStatusText = (status: string | number | null | undefined, translate: (k
 };
 
 const getRecordStatus = (status: string | number, translate: (key: string) => string) => {
-  const powderStatuses: Record<number, string> = {
-    1: "Draft",
-    2: "Valuated",
-    3: "Confirmed",
-    4: "Cancelled",
-  };
   const resolved = typeof status === "number"
-    ? powderStatuses[status]
+    ? RECORD_STATUS_BY_VALUE[status]
     : status;
   return resolved && ["Draft", "Valuated", "Confirmed", "Cancelled", "Active", "Completed", "Defaulted"]
     .includes(resolved)
     ? translate(`agentPortal.recordStatuses.${resolved}`)
     : String(status);
+};
+
+const getStatusToneClass = (
+  status: string | number | null | undefined,
+  numericStatuses?: Record<number, string>,
+) => {
+  const numericStatus = typeof status === "number"
+    ? status
+    : typeof status === "string" && /^\d+$/.test(status.trim())
+      ? Number(status)
+      : null;
+  const resolved = numericStatus !== null
+    ? numericStatuses?.[numericStatus]
+    : status;
+  const normalized = String(resolved ?? "").trim().toLowerCase();
+
+  if (normalized === "pending") return styles.statusPending;
+  if (["approved", "active", "completed", "confirmed"].includes(normalized)) {
+    return styles.statusApproved;
+  }
+  if (["rejected", "cancelled", "canceled", "defaulted", "blocked", "suspended"].includes(normalized)) {
+    return styles.statusRejected;
+  }
+  if (["valuated", "in progress", "inprogress"].includes(normalized)) {
+    return styles.statusInProgress;
+  }
+  return styles.statusDraft;
 };
 
 const getRequestStatus = (status: AgentOrderRequest["status"]): AgentOrderRequestStatus | "Unknown" => {
@@ -531,10 +584,11 @@ export const AgentPortal = () => {
   }, [section, selectedShopId, shopsLoaded, retry, t]);
 
   useEffect(() => {
-    if (section !== "myRequests" || productDirectoryLoaded) return;
+    if (!["orders", "myRequests"].includes(section) || productDirectoryLoaded) return;
     let active = true;
     const loadProductDirectory = async () => {
       setProductDirectoryError("");
+      if (section === "orders") setCatalogError("");
       try {
         const result: unknown = await getProducts();
         if (!active) return;
@@ -549,7 +603,8 @@ export const AgentPortal = () => {
         setProductDirectoryLoaded(true);
       } catch (error: unknown) {
         if (active) {
-          setProductDirectoryError(error instanceof Error ? error.message : t("agentPortal.productNamesUnavailable"));
+          const message = error instanceof Error ? error.message : t("agentPortal.productNamesUnavailable");
+          setProductDirectoryError(message);
           setProductDirectoryLoaded(true);
         }
       }
@@ -627,19 +682,38 @@ export const AgentPortal = () => {
     return () => { active = false; };
   }, [section, contractsPage, advancesPage, deliveriesPage, deliveryStatus, deliveryDateFrom, deliveryDateTo, salesPage, debtContract, orderFilter, ordersPage, retry, t]);
 
+  const shopProductsWithCatalog = useMemo(
+    () => products.map((item) => {
+      const productId = item.productId ?? item.product?.id;
+      const catalogProduct = productId == null
+        ? undefined
+        : productDirectory.find((product) => product.id === productId);
+      return catalogProduct && item.product
+        ? {
+            ...item,
+            product: {
+              ...item.product,
+              ...catalogProduct,
+              imageUrl: catalogProduct.imageUrl,
+            },
+          }
+        : item;
+    }),
+    [products, productDirectory],
+  );
   const visibleProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
-    return products.filter((item) =>
+    return shopProductsWithCatalog.filter((item) =>
       [item.product?.code, item.product?.sku, item.product?.brandName, item.product?.categoryName]
         .some((value) => value?.toLowerCase().includes(query)),
     ).slice(0, 40);
-  }, [products, productSearch]);
+  }, [shopProductsWithCatalog, productSearch]);
 
   const selectedProductSummary = useMemo(
     () => Object.entries(selectedItems)
-      .map(([id, quantity]) => ({ item: products.find((product) => product.productId === Number(id)), id, quantity }))
+      .map(([id, quantity]) => ({ item: shopProductsWithCatalog.find((product) => product.productId === Number(id)), id, quantity }))
       .filter((entry) => entry.quantity > 0),
-    [products, selectedItems],
+    [shopProductsWithCatalog, selectedItems],
   );
   const selectedCreditSales = creditSales?.results.filter((sale) => sale.contractId === debtContract) ?? [];
   const selectedDebtPayments = debtPayments.filter((payment) => payment.agentContractId === debtContract);
@@ -764,25 +838,29 @@ export const AgentPortal = () => {
     return (
       <div className={styles.financialChart} role="img" aria-label={t("agentPortal.financialDashboard.chartLabel")}>
         <ResponsiveContainer width="100%" height={260}>
-          <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 8 }}>
-            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-            <XAxis dataKey="contract" tick={{ fill: "#b8c0b5", fontSize: 10 }} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
+          <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 12 }} barCategoryGap="20%">
+            <CartesianGrid stroke={FINANCIAL_CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="contract" tick={{ fill: FINANCIAL_CHART_COLORS.axis, fontSize: 11 }} tickLine={false} axisLine={{ stroke: FINANCIAL_CHART_COLORS.grid }} />
             <YAxis
               width={78}
-              tick={{ fill: "#9da99c", fontSize: 10 }}
+              tick={{ fill: FINANCIAL_CHART_COLORS.axis, fontSize: 11 }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(value: number) => Number(value).toLocaleString(i18n.resolvedLanguage?.startsWith("am") ? "hy-AM" : i18n.resolvedLanguage || undefined)}
             />
             <Tooltip
               formatter={(value) => formatAmd(Number(value))}
-              contentStyle={{ border: "1px solid rgba(196,169,106,0.28)", borderRadius: 9, background: "#151d17", color: "#eee9db" }}
-              labelStyle={{ color: "#e5d29a" }}
+              contentStyle={{ border: `1px solid #303640`, borderRadius: 6, background: FINANCIAL_CHART_COLORS.tooltipBackground, color: FINANCIAL_CHART_COLORS.tooltipText }}
+              itemStyle={{ color: FINANCIAL_CHART_COLORS.tooltipText }}
+              labelStyle={{ color: FINANCIAL_CHART_COLORS.tooltipHeading }}
             />
-            <Legend wrapperStyle={{ color: "#c5cdc1", fontSize: 11 }} />
-            <Bar dataKey="advanced" name={t("agentPortal.totalAdvanced")} fill="#c6a75e" stroke="#f0d998" strokeWidth={1} radius={[5, 5, 0, 0]} />
-            <Bar dataKey="repaid" name={t("agentPortal.totalRepaid")} fill="#3c9f9b" stroke="#78d8ce" strokeWidth={1} radius={[5, 5, 0, 0]} />
-            <Bar dataKey="outstanding" name={t("agentPortal.contractBalance")} fill="#b86c58" stroke="#e6a18a" strokeWidth={1} radius={[5, 5, 0, 0]} />
+            <Legend
+              formatter={(value) => <span style={{ color: FINANCIAL_CHART_COLORS.axis }}>{value}</span>}
+              wrapperStyle={{ color: FINANCIAL_CHART_COLORS.axis, fontSize: 12 }}
+            />
+            <Bar dataKey="advanced" name={t("agentPortal.totalAdvanced")} fill={FINANCIAL_CHART_COLORS.secondary} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+            <Bar dataKey="repaid" name={t("agentPortal.totalRepaid")} fill={FINANCIAL_CHART_COLORS.positive} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+            <Bar dataKey="outstanding" name={t("agentPortal.contractBalance")} fill={FINANCIAL_CHART_COLORS.balance} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -805,25 +883,29 @@ export const AgentPortal = () => {
     return (
       <div className={styles.financialChart} role="img" aria-label={t("agentPortal.financialDashboard.creditBalanceChartLabel")}>
         <ResponsiveContainer width="100%" height={260}>
-          <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 8 }}>
-            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
-            <XAxis dataKey="contract" tick={{ fill: "#b8c0b5", fontSize: 10 }} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
+          <BarChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 12 }} barCategoryGap="20%">
+            <CartesianGrid stroke={FINANCIAL_CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="contract" tick={{ fill: FINANCIAL_CHART_COLORS.axis, fontSize: 11 }} tickLine={false} axisLine={{ stroke: FINANCIAL_CHART_COLORS.grid }} />
             <YAxis
               width={78}
-              tick={{ fill: "#9da99c", fontSize: 10 }}
+              tick={{ fill: FINANCIAL_CHART_COLORS.axis, fontSize: 11 }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(value: number) => Number(value).toLocaleString(i18n.resolvedLanguage?.startsWith("am") ? "hy-AM" : i18n.resolvedLanguage || undefined)}
             />
             <Tooltip
               formatter={(value) => formatAmd(Number(value))}
-              contentStyle={{ border: "1px solid rgba(196,169,106,0.28)", borderRadius: 9, background: "#151d17", color: "#eee9db" }}
-              labelStyle={{ color: "#e5d29a" }}
+              contentStyle={{ border: `1px solid #303640`, borderRadius: 6, background: FINANCIAL_CHART_COLORS.tooltipBackground, color: FINANCIAL_CHART_COLORS.tooltipText }}
+              itemStyle={{ color: FINANCIAL_CHART_COLORS.tooltipText }}
+              labelStyle={{ color: FINANCIAL_CHART_COLORS.tooltipHeading }}
             />
-            <Legend wrapperStyle={{ color: "#c5cdc1", fontSize: 11 }} />
-            <Bar dataKey="limit" name={t("agentPortal.productCreditLimit")} fill="#c6a75e" stroke="#f0d998" strokeWidth={1} radius={[5, 5, 0, 0]} />
-            <Bar dataKey="outstanding" name={t("agentPortal.financialDashboard.productCreditOutstanding")} fill="#b86c58" stroke="#e6a18a" strokeWidth={1} radius={[5, 5, 0, 0]} />
-            <Bar dataKey="available" name={t("agentPortal.productCreditBalance")} fill="#3f9f70" stroke="#8be0ad" strokeWidth={1} radius={[5, 5, 0, 0]} />
+            <Legend
+              formatter={(value) => <span style={{ color: FINANCIAL_CHART_COLORS.axis }}>{value}</span>}
+              wrapperStyle={{ color: FINANCIAL_CHART_COLORS.axis, fontSize: 12 }}
+            />
+            <Bar dataKey="limit" name={t("agentPortal.productCreditLimit")} fill={FINANCIAL_CHART_COLORS.neutral} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+            <Bar dataKey="outstanding" name={t("agentPortal.financialDashboard.productCreditOutstanding")} fill={FINANCIAL_CHART_COLORS.negative} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
+            <Bar dataKey="available" name={t("agentPortal.productCreditBalance")} fill={FINANCIAL_CHART_COLORS.balance} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -839,7 +921,7 @@ export const AgentPortal = () => {
             <span className={styles.eyebrow}>{t(`agentPortal.financialDashboard.contractTypes.${type}`)}</span>
             <h4>{contract.contractNumber || "—"}</h4>
           </div>
-          <span className={`${styles.summaryStatus} ${contract.status === "Active" ? styles.summaryStatusActive : ""}`}>
+          <span className={`${styles.summaryStatus} ${getStatusToneClass(contract.status)}`}>
             {contract.status ? getRecordStatus(contract.status, t) : "—"}
           </span>
         </div>
@@ -1066,9 +1148,7 @@ export const AgentPortal = () => {
                 <div className={styles.identityTitle}>
                   <h1>{profile ? getFullName(profile) : authUser?.username || t("agentPortal.portalTitle")}</h1>
                   {profile && (
-                    <span className={`${styles.statusBadge} ${profile.status === AgentStatus.Active
-                      ? styles.identityStatusActive
-                      : styles[`status${getStatusText(profile.status, (key) => key)}`] || ""}`}>
+                    <span className={`${styles.statusBadge} ${getStatusToneClass(profile.status, AGENT_STATUS_BY_VALUE)}`}>
                       {getStatusText(profile.status, t)}
                     </span>
                   )}
@@ -1196,7 +1276,7 @@ export const AgentPortal = () => {
                         <span>{dustContracts.length}</span>
                       </div>
                       <div className={styles.typeBalanceGrid}>
-                        <article><span>{t("agentPortal.powderAdvanceBalance")}</span><strong>{summaryValue(summary.balances?.powderAdvanceOutstandingAmd)}</strong></article>
+                        <article className={styles.financialKpiNegative}><span>{t("agentPortal.powderAdvanceBalance")}</span><strong>{summaryValue(summary.balances?.powderAdvanceOutstandingAmd)}</strong></article>
                       </div>
                       {renderContractChart(dustContracts)}
                       <div className={styles.summaryContractList}>
@@ -1211,9 +1291,9 @@ export const AgentPortal = () => {
                         <span>{productCreditFinancialContracts.length}</span>
                       </div>
                       <div className={styles.typeBalanceGrid}>
-                        <article><span>{t("agentPortal.productCreditLimit")}</span><strong>{summaryValue(summary.balances?.productCreditLimitAmd)}</strong></article>
-                        <article><span>{t("agentPortal.financialDashboard.productCreditOutstanding")}</span><strong>{summaryValue(summary.balances?.productCreditOutstandingAmd)}</strong></article>
-                        <article><span>{t("agentPortal.productCreditBalance")}</span><strong>{summaryValue(summary.balances?.productCreditAvailableAmd)}</strong></article>
+                        <article className={styles.financialKpiNeutral}><span>{t("agentPortal.productCreditLimit")}</span><strong>{summaryValue(summary.balances?.productCreditLimitAmd)}</strong></article>
+                        <article className={styles.financialKpiNegative}><span>{t("agentPortal.financialDashboard.productCreditOutstanding")}</span><strong>{summaryValue(summary.balances?.productCreditOutstandingAmd)}</strong></article>
+                        <article className={styles.financialKpiBalance}><span>{t("agentPortal.productCreditBalance")}</span><strong>{summaryValue(summary.balances?.productCreditAvailableAmd)}</strong></article>
                       </div>
                       {renderProductCreditBalanceChart()}
                       {renderContractChart(productCreditFinancialContracts)}
@@ -1260,7 +1340,7 @@ export const AgentPortal = () => {
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.contracts")}</h2></div></div>
           {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : contracts?.results.length ? (
             <div className={styles.cardList}>{contracts.results.map((contract) => <article className={styles.dataCard} key={contract.id}>
-              <div className={styles.cardTitle}><strong>{contract.contractNumber}</strong><span className={styles.statusBadge}>{getRecordStatus(contract.status, t)}</span></div>
+              <div className={styles.cardTitle}><strong>{contract.contractNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(contract.status)}`}>{getRecordStatus(contract.status, t)}</span></div>
               <dl className={styles.contractTerms}>
                 <div>
                   <dt>{t("agentPortal.productCreditEnabled")}</dt>
@@ -1303,7 +1383,7 @@ export const AgentPortal = () => {
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.advances")}</h2></div></div>
           {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : advances?.results.length ? (
             <div className={styles.cardList}>{advances.results.map((advance) => <article className={styles.dataCard} key={advance.id}>
-              <div className={styles.cardTitle}><strong>{advance.advanceNumber}</strong><span className={styles.statusBadge}>{getRecordStatus(advance.status, t)}</span></div>
+              <div className={styles.cardTitle}><strong>{advance.advanceNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(advance.status)}`}>{getRecordStatus(advance.status, t)}</span></div>
               <p>{formatDate(advance.advanceDate)} · {advance.agent?.code || ""}</p>
               <div className={styles.cardMetrics}><strong>{formatAmd(advance.advancedAmount)}</strong>{advance.repaymentDeadline && <span>{t("agentPortal.dueDate")}: {formatDate(advance.repaymentDeadline)}</span>}</div>
             </article>)}</div>
@@ -1327,7 +1407,7 @@ export const AgentPortal = () => {
           </div>
           {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : deliveries?.results.length ? (
             <div className={styles.cardList}>{deliveries.results.map((delivery) => <article className={styles.dataCard} key={delivery.id}>
-              <div className={styles.cardTitle}><strong>{delivery.deliveryNumber}</strong><span className={styles.statusBadge}>{getRecordStatus(delivery.status, t)}</span></div>
+              <div className={styles.cardTitle}><strong>{delivery.deliveryNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(delivery.status, RECORD_STATUS_BY_VALUE)}`}>{getRecordStatus(delivery.status, t)}</span></div>
               <p>{formatDate(delivery.deliveryDate)} · {delivery.netWeightKg} kg</p>
               <div className={styles.cardMetrics}><strong>{formatAmd(delivery.totalValueAmd)}</strong><span>{delivery.contract?.contractNumber || ""}</span></div>
               <button
@@ -1408,7 +1488,7 @@ export const AgentPortal = () => {
               <div className={styles.debtPanelContent}>
                 {selectedCreditSales.length ? (
                   <div className={styles.cardList}>{selectedCreditSales.map((sale) => <article className={styles.dataCard} key={sale.saleId}>
-                    <div className={styles.cardTitle}><strong>#{sale.saleId}</strong><span className={styles.statusBadge}>{sale.status}</span></div>
+                    <div className={styles.cardTitle}><strong>#{sale.saleId}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(sale.status)}`}>{sale.status}</span></div>
                     <p>{formatDate(sale.saleDate)}</p>
                     <p>{t("agentPortal.contractNumber")}: {productCreditContracts.find((contract) => contract.id === sale.contractId)?.contractNumber ?? sale.contractId}</p>
                     <div className={styles.cardMetrics}><span>{t("agentPortal.total")}: {formatAmd(sale.totalAmount)}</span><span>{t("agentPortal.paid")}: {formatAmd(sale.paidAmount)}</span><strong>{t("agentPortal.balance")}: {formatAmd(sale.outstandingAmount)}</strong></div>
@@ -1440,13 +1520,29 @@ export const AgentPortal = () => {
 
       {section === "orders" && (
         <section className={styles.section}>
-          <div className={styles.sectionHeading}>
+          <div className={`${styles.sectionHeading} ${styles.orderSectionHeading}`}>
             <div>
               <span className={styles.eyebrow}>{t("agentPortal.orders")}</span>
               <h2 className={styles.orderSectionTitle}><FilePlus2 size={21} aria-hidden="true" />{t("agentPortal.createOrder")}</h2>
             </div>
+            <details className={styles.orderInfo}>
+              <summary aria-label={t("agentPortal.orderInfo")} title={t("agentPortal.orderInfo")}>
+                <Info size={18} aria-hidden="true" />
+              </summary>
+              <div className={styles.orderInfoPopover} role="note">
+                <p>{t("agentPortal.pricePreviewNotice")}</p>
+                {shopProductCreditContracts.map((contract) => (
+                  <p key={contract.id}>
+                    {t("agentPortal.contractPreviewTerms", {
+                      contract: contract.contractNumber,
+                      percent: contract.productCreditDiscountPercent ?? 0,
+                      limit: formatAmd(contract.productCreditLimitAmd),
+                    })}
+                  </p>
+                ))}
+              </div>
+            </details>
           </div>
-          <p className={styles.notice}>{t("agentPortal.pricePreviewNotice")}</p>
           {orderSuccess && <div className={styles.success} role="status">{orderSuccess}</div>}
           {shopError && <div className={styles.error} role="alert">
             <span>{shopError}</span>
@@ -1464,15 +1560,6 @@ export const AgentPortal = () => {
           {!shopProductCreditContractsLoading && !shopProductCreditContractsError && selectedShopId && shopProductCreditBlockReason && (
             <p className={styles.notice} role="status">{t(`agentPortal.productCreditBlockReasons.${shopProductCreditBlockReason}`)}</p>
           )}
-          {!shopProductCreditContractsLoading && !shopProductCreditContractsError && shopProductCreditContracts.map((contract) => (
-            <p className={styles.notice} key={contract.id}>
-              {t("agentPortal.contractPreviewTerms", {
-                contract: contract.contractNumber,
-                percent: contract.productCreditDiscountPercent ?? 0,
-                limit: formatAmd(contract.productCreditLimitAmd),
-              })}
-            </p>
-          ))}
           <div className={styles.orderBuilder}>
             <div className={styles.orderToolbar}>
               <label className={styles.shopSelect}>
@@ -1520,6 +1607,19 @@ export const AgentPortal = () => {
                   <div><strong>{selectedShop.code}</strong><span>{t("agentPortal.shopCatalogHint")}</span></div>
                   <TextField label={t("agentPortal.searchProducts")} placeholder={t("agentPortal.searchProducts")} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} />
                 </div>
+                {productDirectoryError && <div className={styles.error} role="alert">
+                  <span>{productDirectoryError}</span>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => {
+                      setProductDirectoryLoaded(false);
+                      setRetry((current) => current + 1);
+                    }}
+                  >
+                    {t("agentPortal.retry")}
+                  </Button>
+                </div>}
                 {catalogLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : (
                   <div className={styles.productList}>
                     {visibleProducts.map((item) => {
@@ -1532,6 +1632,12 @@ export const AgentPortal = () => {
                         className={`${styles.productRow} ${lastAddedProductId === productId ? styles.productJustAdded : ""}`}
                         key={`${productId}-${lastAddedProductId === productId ? addAnimationKey : 0}`}
                       >
+                        <ProductImage
+                          productId={productId}
+                          imageUrl={product.imageUrl}
+                          alt={t("productImages.alt", { product: product.code })}
+                          className={styles.agentCatalogImage}
+                        />
                         <div className={styles.productInfo}>
                           <strong>{product.code}</strong>
                           <span>{[product.brandName, product.categoryName, product.sku, product.boxSizeName].filter(Boolean).join(" · ")}</span>
@@ -1569,6 +1675,7 @@ export const AgentPortal = () => {
                           <span className={styles.addProductIcon} aria-hidden="true">
                             <Plus size={24} strokeWidth={3.5} />
                           </span>
+                          <span>{t("agentPortal.add")}</span>
                         </button>}
                       </article>;
                     })}
@@ -1591,6 +1698,12 @@ export const AgentPortal = () => {
                         const product = item?.product;
                         const productId = Number(id);
                         return <article className={styles.cartItem} key={id}>
+                          <ProductImage
+                            productId={productId}
+                            imageUrl={product?.imageUrl}
+                            alt={t("productImages.alt", { product: product?.code ?? id })}
+                            className={styles.agentCartImage}
+                          />
                           <div className={styles.cartProduct}>
                             <strong>{product?.code || `#${id}`}</strong>
                             <span>{[product?.brandName, product?.categoryName, product?.unitTypeName].filter(Boolean).join(" · ")}</span>
@@ -1697,7 +1810,7 @@ export const AgentPortal = () => {
               return <article className={styles.dataCard} key={order.id}>
                 <div className={`${styles.cardTitle} ${styles.requestCardTitle}`}>
                   <div className={styles.requestIdentity}><strong>{formatDate(order.requestedAt)}</strong><span>#{order.id.slice(0, 8)}</span></div>
-                  <span className={`${styles.statusBadge} ${styles[`status${status}`] || ""}`}>{t(`agentPortal.statuses.${status}`)}</span>
+                  <span className={`${styles.statusBadge} ${getStatusToneClass(status, REQUEST_STATUS_BY_VALUE)}`}>{t(`agentPortal.statuses.${status}`)}</span>
                 </div>
                 <div className={styles.requestCardMeta}>
                   <span>{t("agentPortal.itemCount", { count: order.items.length })}</span>
@@ -1745,6 +1858,12 @@ export const AgentPortal = () => {
                       product?.sku ? `${t("agentPortal.sku")}: ${product.sku}` : null,
                     ].filter(Boolean).join(" · ");
                     return <div className={styles.orderDetailItem} key={`${item.productId}-${index}`}>
+                      <ProductImage
+                        productId={item.productId}
+                        imageUrl={product?.imageUrl}
+                        alt={t("productImages.alt", { product: name })}
+                        className={styles.orderRequestProductImage}
+                      />
                       <span>
                         <strong>{name}</strong>
                         {description && <small>{description}</small>}

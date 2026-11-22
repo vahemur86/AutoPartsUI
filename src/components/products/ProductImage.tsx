@@ -6,6 +6,22 @@ import {
 } from "@/services/productImages";
 import styles from "./ProductImage.module.css";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined;
+
+const resolveImageUrl = (imageUrl: string, refreshKey: number) => {
+  const url = imageUrl.trim();
+  if (/^(?:https?:)?\/\//i.test(url) || /^(?:data|blob):/i.test(url)) {
+    return url;
+  }
+
+  const baseUrl = API_BASE_URL?.replace(/\/+$/, "");
+  const resolved = baseUrl
+    ? `${baseUrl}/${url.replace(/^\/+/, "")}`
+    : url;
+  if (refreshKey === 0) return resolved;
+  return `${resolved}${resolved.includes("?") ? "&" : "?"}v=${refreshKey}`;
+};
+
 interface ProductImageProps {
   productId: number;
   imageUrl?: string | null;
@@ -21,6 +37,9 @@ export const ProductImage = ({
 }: ProductImageProps) => {
   const [src, setSrc] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [fallbackAttemptKey, setFallbackAttemptKey] = useState<string | null>(null);
+  const imageRequestKey = JSON.stringify([productId, imageUrl?.trim() ?? "", refreshKey]);
+  const useImageEndpoint = !imageUrl?.trim() || fallbackAttemptKey === imageRequestKey;
 
   useEffect(() => {
     const handleImageChanged = (event: Event) => {
@@ -38,7 +57,10 @@ export const ProductImage = ({
     let objectUrl: string | null = null;
     setSrc(null);
 
-    if (!imageUrl && refreshKey === 0) return () => { active = false; };
+    if (imageUrl?.trim() && !useImageEndpoint) {
+      setSrc(resolveImageUrl(imageUrl, refreshKey));
+      return () => { active = false; };
+    }
 
     void getProductImage(productId)
       .then((data) => {
@@ -54,9 +76,9 @@ export const ProductImage = ({
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [productId, imageUrl, refreshKey]);
+  }, [productId, imageUrl, refreshKey, useImageEndpoint]);
 
-  const showImage = Boolean(imageUrl && src);
+  const showImage = Boolean(src);
 
   return (
     <span
@@ -71,8 +93,12 @@ export const ProductImage = ({
           alt={alt}
           loading="lazy"
           onError={() => {
-            URL.revokeObjectURL(src);
-            setSrc(null);
+            if (useImageEndpoint) {
+              if (src.startsWith("blob:")) URL.revokeObjectURL(src);
+              setSrc(null);
+              return;
+            }
+            setFallbackAttemptKey(imageRequestKey);
           }}
         />
       ) : (
