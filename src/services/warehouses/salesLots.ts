@@ -7,6 +7,8 @@ import { getApiErrorMessage } from "@/utils";
 // types
 import type {
   CreateSalesLotRequest,
+  CreateSalesLotPackagesRequest,
+  CreateSalesLotPackageResponse,
   DollarCalculatorRequest,
   DollarCalculatorResponse,
   GetLotDetailsResponse,
@@ -67,6 +69,21 @@ export const createSalesLot = ({
     (headers) => api.post<number>(`/admin/sales-lots`, body, { headers }),
     cashRegisterId,
     "Failed to create sales lot.",
+  );
+
+export const createSalesLotPackages = ({
+  cashRegisterId,
+  ...body
+}: CreateSalesLotPackagesRequest) =>
+  performRequest(
+    (headers) =>
+      api.post<CreateSalesLotPackageResponse[]>(
+        `/admin/sales-lots/packages`,
+        body,
+        { headers },
+      ),
+    cashRegisterId,
+    "Failed to create sales lot packages.",
   );
 
 export const sellSalesLot = ({

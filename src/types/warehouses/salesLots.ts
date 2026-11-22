@@ -56,6 +56,24 @@ export interface CreateSalesLotRequest {
   cashRegisterId: number;
 }
 
+export interface CreateSalesLotPackageItem {
+  sealNumber: string;
+  powderKg: number;
+}
+
+export interface CreateSalesLotPackagesRequest {
+  warehouseId: number;
+  items: CreateSalesLotItem[];
+  packages: CreateSalesLotPackageItem[];
+  cashRegisterId: number;
+}
+
+export interface CreateSalesLotPackageResponse {
+  salesLotId: number;
+  sealNumber: string;
+  totalPowderKg: number;
+}
+
 export interface SellSalesLotRequest {
   id: number;
   cashRegisterId: number;

@@ -1883,6 +1883,7 @@
       "previewAndCreateSale": "Հաշվարկել վաճառքը",
       "selectedWeight": "Ընտրված քաշ",
       "unitKg": "կգ",
+      "profit": "Շահույթ",
       "statuses": {
         "available": "Հասանելի",
         "depleted": "Սպառված",
@@ -1892,6 +1893,28 @@
       },
       "previewTitle": "Վաճառքի նախադիտում",
       "sealNumber": "Պլոմբի համար",
+      "packaging": {
+        "title": "Պարկերի ստեղծում",
+        "packageCount": "Պարկերի քանակ",
+        "packageNumber": "Պարկ {{number}}",
+        "sealNumber": "Կնիքի համար",
+        "packageWeight": "Պարկի քաշ",
+        "selectedTotal": "Ընտրված ընդհանուր քաշ",
+        "packagesTotal": "Պարկերի գումար",
+        "remaining": "Մնացորդ",
+        "create": "Ստեղծել պարկերը",
+        "confirmTitle": "Հաստատել պարկերի ստեղծումը",
+        "confirmDescription": "Ստուգեք ընտրված պահեստը, ընդհանուր քաշը և յուրաքանչյուր պարկի տվյալները։",
+        "confirmCreate": "Հաստատել",
+        "back": "Վերադառնալ",
+        "successTitle": "Պարկերը ստեղծված են",
+        "successDescription": "Փոշու պարկերը հաջողությամբ ստեղծվել են որպես վաճառքի խմբեր։",
+        "remainingRequired": "Ստեղծելու համար պարկերի գումարը պետք է լինի նույնը, ինչ ընտրված lot-երի ընդհանուր քաշը։",
+        "adjustLots": "Խմբագրել lot-երի քաշը",
+        "errors": {
+          "createFailed": "Չհաջողվեց ստեղծել փոշու պարկերը։"
+        }
+      },
       "details": {
         "individualIntakes": "Առանձին մուտքեր",
         "itemCost": "Ինքնարժեք",

@@ -1886,6 +1886,7 @@
       "previewAndCreateSale": "Calculate Sale",
       "selectedWeight": "Selected weight",
       "unitKg": "kg",
+      "profit": "Profit",
       "statuses": {
         "available": "Available",
         "depleted": "Depleted",
@@ -1895,6 +1896,28 @@
       },
       "previewTitle": "Sale Preview",
       "sealNumber": "Seal number",
+      "packaging": {
+        "title": "Create powder packages",
+        "packageCount": "Package count",
+        "packageNumber": "Package {{number}}",
+        "sealNumber": "Seal number",
+        "packageWeight": "Package weight",
+        "selectedTotal": "Selected total weight",
+        "packagesTotal": "Packages total",
+        "remaining": "Remaining",
+        "create": "Create packages",
+        "confirmTitle": "Confirm package creation",
+        "confirmDescription": "Review the warehouse, total weight, and each package before creating them.",
+        "confirmCreate": "Confirm",
+        "back": "Back",
+        "successTitle": "Packages created",
+        "successDescription": "Powder packages were successfully created as sales lots.",
+        "remainingRequired": "The package total must match the selected lot weight before creation.",
+        "adjustLots": "Adjust lot weights",
+        "errors": {
+          "createFailed": "Failed to create powder packages."
+        }
+      },
       "totalPowder": "Total Powder",
       "totalCost": "Total Cost",
       "details": {

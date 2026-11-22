@@ -1886,6 +1886,7 @@
       "previewAndCreateSale": "Рассчитать продажу",
       "selectedWeight": "Выбранный вес",
       "unitKg": "кг",
+      "profit": "Прибыль",
       "statuses": {
         "available": "Доступна",
         "depleted": "Израсходована",
@@ -1895,6 +1896,28 @@
       },
       "previewTitle": "Предпросмотр продажи",
       "sealNumber": "Номер пломбы",
+      "packaging": {
+        "title": "Создание мешков",
+        "packageCount": "Количество мешков",
+        "packageNumber": "Мешок {{number}}",
+        "sealNumber": "Номер пломбы",
+        "packageWeight": "Вес мешка",
+        "selectedTotal": "Выбранный общий вес",
+        "packagesTotal": "Сумма мешков",
+        "remaining": "Остаток",
+        "create": "Создать мешки",
+        "confirmTitle": "Подтвердить создание мешков",
+        "confirmDescription": "Проверьте склад, общий вес и данные каждого мешка.",
+        "confirmCreate": "Подтвердить",
+        "back": "Назад",
+        "successTitle": "Мешки созданы",
+        "successDescription": "Мешки с порошком успешно созданы как лоты для продажи.",
+        "remainingRequired": "Для создания сумма весов мешков должна совпадать с общим весом выбранных лотов.",
+        "adjustLots": "Изменить веса лотов",
+        "errors": {
+          "createFailed": "Не удалось создать мешки с порошком."
+        }
+      },
       "totalPowder": "Всего порошка",
       "totalCost": "Общая стоимость",
       "details": {

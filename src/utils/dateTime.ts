@@ -66,13 +66,8 @@ export const installDateTimeFormattingGuard = (): void => {
     delete sanitized.timeStyle;
     delete sanitized.dateStyle;
 
-    if (options?.hour === undefined && options?.minute === undefined) {
-      sanitized.hour = "numeric";
-      sanitized.minute = "2-digit";
-    } else {
-      sanitized.hour = sanitized.hour ?? "numeric";
-      sanitized.minute = sanitized.minute ?? "2-digit";
-    }
+    sanitized.hour = "numeric";
+    sanitized.minute = "2-digit";
 
     if (!hasDateFields && !("year" in sanitized)) {
       sanitized.year = "numeric";

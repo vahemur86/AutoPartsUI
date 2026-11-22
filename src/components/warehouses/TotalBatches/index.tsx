@@ -17,9 +17,14 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchInventoryLotsReport } from "@/store/slices/warehouses/reportsSlice";
 import { fetchWarehouses } from "@/store/slices/warehousesSlice";
 import {
-  createNewSalesLot,
   clearPreviewData,
 } from "@/store/slices/warehouses/salesLotsSlice";
+import { fetchSalesLots } from "@/store/slices/warehouses/salesLotsSlice";
+import { createSalesLotPackages } from "@/services/warehouses/salesLots";
+import type {
+  CreateSalesLotPackageItem,
+  CreateSalesLotPackageResponse,
+} from "@/types/warehouses/salesLots";
 
 // utils
 import { getCashRegisterId, getApiErrorMessage, checkIsToday } from "@/utils";
@@ -36,10 +41,6 @@ export const TotalBatches = () => {
   );
   const showTableSkeleton = useMinimumLoadingDuration(isLoading);
   const { warehouses } = useAppSelector((state) => state.warehouses);
-  const { isLoading: isCreatingSalesLot } = useAppSelector(
-    (state) => state.salesLots,
-  );
-
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(
     null,
   );
@@ -53,6 +54,7 @@ export const TotalBatches = () => {
   const [selectedSpecialCustomerId, setSelectedSpecialCustomerId] = useState<
     number | null
   >(null);
+  const [isCreatingPackages, setIsCreatingPackages] = useState(false);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
 
@@ -186,43 +188,43 @@ export const TotalBatches = () => {
   }, []);
 
   const handleConfirmSale = async (
+    packages: CreateSalesLotPackageItem[],
     updatedItems: Array<{ inventoryLotId: number; powderKg: number }>,
-    sealNumber: string,
-  ) => {
-    if (!selectedWarehouseId) return;
+  ): Promise<CreateSalesLotPackageResponse[]> => {
+    if (!selectedWarehouseId) throw new Error("Warehouse is not selected");
 
-    const normalizedSealNumber = sealNumber.trim();
-    if (!normalizedSealNumber || normalizedSealNumber.length > 50) {
-      toast.error(t("warehouses.totalBatches.error.invalidSealNumber"));
-      return;
-    }
-
+    setIsCreatingPackages(true);
     try {
-      await dispatch(
-        createNewSalesLot({
-          warehouseId: selectedWarehouseId,
-          sealNumber: normalizedSealNumber,
-          items: updatedItems,
-          cashRegisterId,
-        }),
-      ).unwrap();
+      const createdPackages = await createSalesLotPackages({
+        warehouseId: selectedWarehouseId,
+        items: updatedItems,
+        packages,
+        cashRegisterId,
+      });
 
-      toast.success(t("warehouses.totalBatches.success.saleCreated"));
-
-      setIsPreviewModalOpen(false);
+      toast.success(t("warehouses.totalBatches.packaging.successDescription"));
       setSelectedItems([]);
       setSelectedKg({});
       dispatch(clearPreviewData());
-
       dispatch(
         fetchInventoryLotsReport({ id: selectedWarehouseId, cashRegisterId }),
       );
-    } catch (error) {
-      const errorMessage = getApiErrorMessage(
-        error,
-        t("warehouses.totalBatches.error.failedToCreateSale"),
+      dispatch(
+        fetchSalesLots({
+          warehouseId: selectedWarehouseId,
+          cashRegisterId,
+        }),
       );
-      toast.error(errorMessage);
+      return createdPackages;
+    } catch (error) {
+      throw new Error(
+        getApiErrorMessage(
+          error,
+          t("warehouses.totalBatches.packaging.errors.createFailed"),
+        ),
+      );
+    } finally {
+      setIsCreatingPackages(false);
     }
   };
 
@@ -252,14 +254,14 @@ export const TotalBatches = () => {
           className={styles.previewButton}
           onClick={() => setIsPreviewModalOpen(true)}
           disabled={
-            isCreatingSalesLot ||
+            isCreatingPackages ||
             selectedItems.length === 0 ||
             !selectedWarehouseId
           }
         >
-          {!isCreatingSalesLot && <Calculator size={17} aria-hidden="true" />}
+          {!isCreatingPackages && <Calculator size={17} aria-hidden="true" />}
           <span>
-            {isCreatingSalesLot
+            {isCreatingPackages
               ? t("warehouses.totalBatches.creating")
               : t("warehouses.totalBatches.previewAndCreateSale")}
           </span>
@@ -378,12 +380,16 @@ export const TotalBatches = () => {
           open={isPreviewModalOpen}
           onOpenChange={setIsPreviewModalOpen}
           warehouseId={selectedWarehouseId}
+          warehouseName={
+            warehouses.find((warehouse) => warehouse.id === selectedWarehouseId)?.code ??
+            ""
+          }
           inventoryLots={inventoryLots}
           items={selectedItems}
           cashRegisterId={cashRegisterId}
-          onConfirm={handleConfirmSale}
           onRemoveItem={handleRemoveItem}
-          isCreating={isCreatingSalesLot}
+          onConfirm={handleConfirmSale}
+          isCreating={isCreatingPackages}
         />
       )}
     </div>

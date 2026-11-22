@@ -177,7 +177,7 @@
 
 .tableShell {
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid rgba(196, 169, 106, 0.22);
   border-radius: 10px;
   background:
