@@ -67,4 +67,16 @@ describe("powder packages API", () => {
 
     expect(api.post).toHaveBeenCalledWith("/admin/powder-packages/17/invalidate");
   });
+
+  it("sends selected powder packages in one request", async () => {
+    const packageIds = [101, 102, 103];
+    vi.mocked(api.post).mockResolvedValue({ data: [] });
+
+    await powderPackagesService.sendManyToWarehouse(packageIds);
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/admin/powder-packages/send-to-warehouse",
+      { packageIds },
+    );
+  });
 });

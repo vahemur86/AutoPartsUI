@@ -35,7 +35,6 @@ const valueAsMilliKg = (value: string) => {
 };
 const formatKg = (value: number) =>
   (milliKg(value) / 1000).toLocaleString(undefined, {
-    minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 const formatDate = (value: string) => new Date(value).toLocaleString();
@@ -65,18 +64,55 @@ export const PowderPackages = () => {
   const [loadingData, setLoadingData] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyPackageId, setBusyPackageId] = useState<number | null>(null);
+  const [selectedPackageIds, setSelectedPackageIds] = useState<number[]>([]);
+  const [bulkPackagesToSend, setBulkPackagesToSend] = useState<PowderPackage[] | null>(null);
+  const [bulkSendMode, setBulkSendMode] = useState<"selected" | "all">("selected");
+  const [isBulkSending, setIsBulkSending] = useState(false);
+  const [isPreparingAllPending, setIsPreparingAllPending] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
     item: PowderPackage;
     action: "send" | "cancel" | "invalidate";
   } | null>(null);
   const [sendingAnimation, setSendingAnimation] = useState<PowderPackage | null>(null);
   const [loadError, setLoadError] = useState("");
+  const bulkSendInFlightRef = useRef(false);
+  const prepareAllPendingRef = useRef(false);
+  const selectAllPendingRef = useRef<HTMLInputElement>(null);
   const warehouseIdRef = useRef(Number(warehouseId));
   const packageSourceRef = useRef(packageSource);
   const statusFilterRef = useRef(statusFilter);
   warehouseIdRef.current = Number(warehouseId);
   packageSourceRef.current = packageSource;
   statusFilterRef.current = statusFilter;
+
+  const pendingPackages = useMemo(
+    () => packages.filter((item) => item.status === 1),
+    [packages],
+  );
+  const selectedPendingPackages = useMemo(
+    () => pendingPackages.filter((item) => selectedPackageIds.includes(item.id)),
+    [pendingPackages, selectedPackageIds],
+  );
+  const allPendingSelected =
+    pendingPackages.length > 0 &&
+    selectedPendingPackages.length === pendingPackages.length;
+  const bulkTotalKg = useMemo(
+    () => bulkPackagesToSend?.reduce((total, item) => total + item.totalPowderKg, 0) ?? 0,
+    [bulkPackagesToSend],
+  );
+  const bulkFlowBusy =
+    loadingData ||
+    saving ||
+    isBulkSending ||
+    isPreparingAllPending ||
+    bulkPackagesToSend !== null;
+
+  useEffect(() => {
+    if (selectAllPendingRef.current) {
+      selectAllPendingRef.current.indeterminate =
+        selectedPendingPackages.length > 0 && !allPendingSelected;
+    }
+  }, [allPendingSelected, selectedPendingPackages.length]);
 
   const selectedBatch = packageSource === "catalyst"
     ? sourceBatches.find((batch) => String(batch.powderBatchId) === batchId)
@@ -364,12 +400,134 @@ export const PowderPackages = () => {
     item: PowderPackage,
     action: "send" | "cancel" | "invalidate",
   ) => {
-    if (busyPackageId !== null) return;
+    if (busyPackageId !== null || bulkFlowBusy || pendingAction !== null) return;
     setPendingAction({ item, action });
   };
 
+  const togglePackageSelection = (packageId: number) => {
+    setSelectedPackageIds((current) =>
+      current.includes(packageId)
+        ? current.filter((id) => id !== packageId)
+        : [...current, packageId],
+    );
+  };
+
+  const handleSelectAllPending = (checked: boolean) => {
+    setSelectedPackageIds(checked ? pendingPackages.map((item) => item.id) : []);
+  };
+
+  const openSelectedPackagesConfirmation = () => {
+    if (
+      selectedPendingPackages.length === 0 ||
+      busyPackageId !== null ||
+      pendingAction !== null ||
+      bulkFlowBusy
+    ) {
+      return;
+    }
+
+    setBulkSendMode("selected");
+    setBulkPackagesToSend(selectedPendingPackages);
+  };
+
+  const openAllPendingConfirmation = async () => {
+    if (
+      !warehouseId ||
+      busyPackageId !== null ||
+      pendingAction !== null ||
+      bulkFlowBusy ||
+      prepareAllPendingRef.current
+    ) {
+      return;
+    }
+
+    prepareAllPendingRef.current = true;
+    setIsPreparingAllPending(true);
+    try {
+      const currentWarehouseId = Number(warehouseId);
+      const allPending = (await powderPackagesService.list(currentWarehouseId, 1))
+        .filter((item) => item.warehouseId === currentWarehouseId && item.status === 1);
+      if (allPending.length === 0) {
+        toast.info(t("warehouses.packages.bulk.noPendingPackages"));
+        return;
+      }
+
+      setBulkSendMode("all");
+      setBulkPackagesToSend(allPending);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(
+        error,
+        t("warehouses.packages.errors.loadPendingForBulkSend"),
+      ));
+    } finally {
+      prepareAllPendingRef.current = false;
+      setIsPreparingAllPending(false);
+    }
+  };
+
+  const executeBulkSend = async () => {
+    if (
+      !bulkPackagesToSend?.length ||
+      bulkSendInFlightRef.current ||
+      busyPackageId !== null
+    ) {
+      return;
+    }
+
+    bulkSendInFlightRef.current = true;
+    setIsBulkSending(true);
+    try {
+      const sentPackages = await powderPackagesService.sendManyToWarehouse(
+        bulkPackagesToSend.map((item) => item.id),
+      );
+      const sentById = new Map(sentPackages.map((item) => [item.id, item]));
+      setPackages((current) =>
+        current.flatMap((item) => {
+          const sentPackage = sentById.get(item.id);
+          if (!sentPackage) return [item];
+
+          const updatedPackage = {
+            ...item,
+            status: sentPackage.status,
+            sentAt: sentPackage.sentAt,
+          };
+          return statusFilter && Number(statusFilter) !== updatedPackage.status
+            ? []
+            : [updatedPackage];
+        }),
+      );
+      setSelectedPackageIds([]);
+      setBulkPackagesToSend(null);
+      toast.success(t("warehouses.packages.success.bulkSent", {
+        count: sentPackages.length,
+      }));
+
+      try {
+        await Promise.all([
+          loadSourceBatches(Number(warehouseId), packageSource),
+          loadPackages(Number(warehouseId), statusFilter),
+        ]);
+      } catch (refreshError: unknown) {
+        toast.error(t("warehouses.packages.errors.bulkActionRefreshFailed", {
+          error: getApiErrorMessage(
+            refreshError,
+            t("warehouses.packages.errors.refresh"),
+          ),
+        }));
+      }
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(
+        error,
+        t("warehouses.packages.errors.bulkSend"),
+      ));
+    } finally {
+      bulkSendInFlightRef.current = false;
+      setIsBulkSending(false);
+    }
+  };
+
   const executePendingAction = async () => {
-    if (!pendingAction || busyPackageId !== null) return;
+    if (!pendingAction || busyPackageId !== null || bulkFlowBusy) return;
     const { item, action } = pendingAction;
     setPendingAction(null);
     setBusyPackageId(item.id);
@@ -410,6 +568,9 @@ export const PowderPackages = () => {
         if (!matchesFilter) return current.filter((entry) => entry.id !== updated.id);
         return [updated, ...current.filter((entry) => entry.id !== updated.id)];
       });
+      setSelectedPackageIds((current) =>
+        current.filter((packageId) => packageId !== updated.id),
+      );
       toast.success(t(`warehouses.packages.success.${action === "send"
         ? "sent"
         : action === "cancel"
@@ -445,6 +606,7 @@ export const PowderPackages = () => {
     ) return;
     setDraftPackages([]);
     setPackageCount("");
+    setSelectedPackageIds([]);
     setWarehouseId(nextWarehouseId);
   };
 
@@ -486,7 +648,7 @@ export const PowderPackages = () => {
         <Select
           label={t("warehouses.packages.packageSource")}
           value={packageSource}
-          disabled={saving || busyPackageId !== null}
+          disabled={saving || busyPackageId !== null || bulkFlowBusy || pendingAction !== null}
           onChange={(event) => {
             const nextSource = event.target.value;
             if (nextSource === "catalyst" || nextSource === "iron") {
@@ -500,7 +662,14 @@ export const PowderPackages = () => {
         <Select
           label={t("warehouses.form.warehouse")}
           value={warehouseId}
-          disabled={loadingWarehouses || warehouses.length === 0 || saving || busyPackageId !== null}
+          disabled={
+            loadingWarehouses ||
+            warehouses.length === 0 ||
+            saving ||
+            busyPackageId !== null ||
+            bulkFlowBusy ||
+            pendingAction !== null
+          }
           onChange={(event) => changeWarehouse(event.target.value)}
         >
           <option value="">{t("warehouses.form.selectWarehouse")}</option>
@@ -511,8 +680,11 @@ export const PowderPackages = () => {
         <Select
           label={t("warehouses.packages.packageFilter")}
           value={statusFilter}
-          disabled={saving || busyPackageId !== null}
-          onChange={(event) => setStatusFilter(event.target.value)}
+          disabled={saving || busyPackageId !== null || bulkFlowBusy || pendingAction !== null}
+          onChange={(event) => {
+            setSelectedPackageIds([]);
+            setStatusFilter(event.target.value);
+          }}
         >
           <option value="">{t("warehouses.packages.filters.all")}</option>
           <option value="1">{t("warehouses.packages.statuses.1")}</option>
@@ -789,6 +961,59 @@ export const PowderPackages = () => {
           <h2>{t("warehouses.packages.savedTitle")}</h2>
           {loadingData && <span className={styles.loading}>{t("warehouses.packages.loading")}</span>}
         </div>
+        <div className={styles.bulkActions}>
+          <label className={styles.selectAllPackages}>
+            <input
+              ref={selectAllPendingRef}
+              type="checkbox"
+              checked={allPendingSelected}
+              disabled={
+                pendingPackages.length === 0 ||
+                busyPackageId !== null ||
+                pendingAction !== null ||
+                bulkFlowBusy
+              }
+              onChange={(event) => handleSelectAllPending(event.target.checked)}
+            />
+            <span>{t("warehouses.packages.bulk.selectAllPending", {
+              count: pendingPackages.length,
+            })}</span>
+          </label>
+          <div className={styles.bulkButtons}>
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={
+                selectedPendingPackages.length === 0 ||
+                busyPackageId !== null ||
+                pendingAction !== null ||
+                bulkFlowBusy
+              }
+              onClick={openSelectedPackagesConfirmation}
+            >
+              <Send size={14} aria-hidden="true" />
+              {t("warehouses.packages.bulk.sendSelected", {
+                count: selectedPendingPackages.length,
+              })}
+            </Button>
+            <Button
+              size="small"
+              disabled={
+                !warehouseId ||
+                loadingData ||
+                busyPackageId !== null ||
+                pendingAction !== null ||
+                bulkFlowBusy
+              }
+              onClick={() => void openAllPendingConfirmation()}
+            >
+              <Send size={14} aria-hidden="true" />
+              {isPreparingAllPending
+                ? t("warehouses.packages.sending")
+                : t("warehouses.packages.bulk.sendAllPending")}
+            </Button>
+          </div>
+        </div>
         {packages.length === 0 && !loadingData ? (
           <p className={styles.emptyState}>{t("warehouses.packages.noPackages")}</p>
         ) : (
@@ -807,9 +1032,27 @@ export const PowderPackages = () => {
               return (
                 <article className={styles.packageCard} key={item.id}>
                   <div className={styles.savedPackageHeading}>
-                    <div>
-                      <h3>{t("warehouses.packages.savedPackage", { seal: item.sealNumber })}</h3>
-                      <p>{sourceLabel} · {sourceBatchLabel} · {formatDate(item.createdAt)}</p>
+                    <div className={styles.packageHeadingIdentity}>
+                      {item.status === 1 && (
+                        <input
+                          className={styles.packageCheckbox}
+                          type="checkbox"
+                          checked={selectedPackageIds.includes(item.id)}
+                          disabled={
+                            busyPackageId !== null ||
+                            pendingAction !== null ||
+                            bulkFlowBusy
+                          }
+                          aria-label={t("warehouses.packages.bulk.selectPackage", {
+                            seal: item.sealNumber,
+                          })}
+                          onChange={() => togglePackageSelection(item.id)}
+                        />
+                      )}
+                      <div>
+                        <h3>{t("warehouses.packages.savedPackage", { seal: item.sealNumber })}</h3>
+                        <p>{sourceLabel} · {sourceBatchLabel} · {formatDate(item.createdAt)}</p>
+                      </div>
                     </div>
                     <span className={`${styles.status} ${styles[`status${item.status}`]}`}>
                       {packageStatusLabel(item.status, t)}
@@ -832,7 +1075,11 @@ export const PowderPackages = () => {
                           <Button
                             size="small"
                             onClick={() => void runPackageAction(item, "send")}
-                            disabled={busyPackageId !== null}
+                            disabled={
+                              busyPackageId !== null ||
+                              pendingAction !== null ||
+                              bulkFlowBusy
+                            }
                           >
                             <Send size={14} aria-hidden="true" />
                             {busyPackageId === item.id ? t("warehouses.packages.sending") : t("warehouses.packages.send")}
@@ -842,7 +1089,11 @@ export const PowderPackages = () => {
                             variant="danger"
                             className={styles.cancelPackageButton}
                             onClick={() => void runPackageAction(item, "cancel")}
-                            disabled={busyPackageId !== null}
+                            disabled={
+                              busyPackageId !== null ||
+                              pendingAction !== null ||
+                              bulkFlowBusy
+                            }
                           >
                             <CircleX size={14} aria-hidden="true" />
                             {t("warehouses.packages.cancel")}
@@ -854,7 +1105,11 @@ export const PowderPackages = () => {
                         variant="secondary"
                         className={styles.invalidatePackageButton}
                         onClick={() => void runPackageAction(item, "invalidate")}
-                        disabled={busyPackageId !== null}
+                        disabled={
+                          busyPackageId !== null ||
+                          pendingAction !== null ||
+                          bulkFlowBusy
+                        }
                       >
                         <Ban size={14} aria-hidden="true" />
                         {t("warehouses.packages.invalidate")}
@@ -931,6 +1186,43 @@ export const PowderPackages = () => {
               <PackageCheck size={28} />
             </div>
           )}
+        </ConfirmationModal>
+      )}
+
+      {bulkPackagesToSend && (
+        <ConfirmationModal
+          open
+          preventClose
+          onOpenChange={(open) => {
+            if (!open && !isBulkSending) setBulkPackagesToSend(null);
+          }}
+          title={t(
+            bulkSendMode === "all"
+              ? "warehouses.packages.bulk.confirmAllTitle"
+              : "warehouses.packages.bulk.confirmSelectedTitle",
+          )}
+          description={t("warehouses.packages.bulk.confirmDescription", {
+            count: bulkPackagesToSend.length,
+            weight: formatKg(bulkTotalKg),
+          })}
+          confirmText={t("warehouses.packages.send")}
+          cancelText={t("common.cancel")}
+          confirmVariant="primary"
+          confirmLoading={isBulkSending}
+          confirmIcon={<Send size={16} aria-hidden="true" />}
+          onConfirm={() => void executeBulkSend()}
+        >
+          <div className={styles.bulkConfirmationList}>
+            <strong>{t("warehouses.packages.bulk.packageListTitle")}</strong>
+            <ul>
+              {bulkPackagesToSend.map((item) => (
+                <li key={item.id}>
+                  <span>{item.sealNumber}</span>
+                  <strong>{formatKg(item.totalPowderKg)} kg</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
         </ConfirmationModal>
       )}
 

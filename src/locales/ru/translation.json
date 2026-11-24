@@ -1817,6 +1817,17 @@
       "loading": "Загрузка данных...",
       "send": "Отправить на склад",
       "sending": "Отправка...",
+      "bulk": {
+        "selectAllPending": "Выбрать все ожидающие пакеты ({{count}})",
+        "selectPackage": "Выбрать пакет с пломбой {{seal}}",
+        "sendSelected": "Отправить выбранные ({{count}})",
+        "sendAllPending": "Отправить все ожидающие",
+        "confirmSelectedTitle": "Отправить выбранные пакеты на склад?",
+        "confirmAllTitle": "Отправить все ожидающие пакеты на склад?",
+        "confirmDescription": "Отправить на склад {{count}} пакетов? Общий вес: {{weight}} кг.",
+        "packageListTitle": "Номера пломб пакетов",
+        "noPendingPackages": "Нет пакетов, ожидающих отправки."
+      },
       "cancel": "Отменить пакет",
       "confirmCancel": "Отменить пакет {{weight}} кг с пломбой {{seal}}?",
       "confirmSendTitle": "Отправить на склад?",
@@ -1831,6 +1842,7 @@
       "success": {
         "created": "Пакеты успешно созданы.",
         "sent": "Пакет {{seal}} отправлен на склад.",
+        "bulkSent": "На склад отправлено пакетов: {{count}}.",
         "cancelled": "Пакет {{seal}} отменён.",
         "invalidated": "Пакет {{seal}} признан недействительным."
       },
@@ -1843,6 +1855,9 @@
         "createdRefreshFailed": "Пакеты созданы, но данные не обновились. {{error}}",
         "actionRefreshFailed": "Действие с пакетом {{seal}} выполнено, но данные не удалось обновить. {{error}}",
         "send": "Не удалось отправить пакет на склад.",
+        "bulkSend": "Не удалось отправить пакеты на склад.",
+        "loadPendingForBulkSend": "Не удалось загрузить пакеты, ожидающие отправки.",
+        "bulkActionRefreshFailed": "Пакеты отправлены, но данные не удалось обновить. {{error}}",
         "cancel": "Не удалось отменить пакет.",
         "invalidate": "Не удалось признать пакет недействительным.",
         "invalidCount": "Укажите целое количество пакетов, не меньше 1.",
@@ -1961,7 +1976,8 @@
       "filters": {
         "showGeneralLots": "Показать общие партии",
         "showSpecialLots": "Показать партии особых клиентов",
-        "allSpecialCustomers": "Все особые клиенты"
+        "allSpecialCustomers": "Все особые клиенты",
+        "searchSealNumber": "Найти по номеру пломбы"
       },
       "preview": {
         "totalCostAmd": "Стоимость продажи",

@@ -3,11 +3,14 @@ import { useTranslation } from "react-i18next";
 
 import { createStatusMap, getStatusConfig } from "@/utils/statusMapping";
 import type { InventoryLot } from "@/types/warehouses/reports";
+import { getInventoryLotSealNumbers } from "./lotUtils";
+import { SealNumbersDisplay } from "./SealNumbersDisplay";
 
 import styles from "./TotalBatches.module.css";
 
 export const InventoryLotDetails = ({ lot }: { lot: InventoryLot }) => {
   const { t } = useTranslation();
+  const sealNumbers = getInventoryLotSealNumbers(lot);
   const statusConfig = getStatusConfig(lot.status, createStatusMap(styles));
   const statusKey: Record<number, string> = {
     1: "available",
@@ -34,7 +37,7 @@ export const InventoryLotDetails = ({ lot }: { lot: InventoryLot }) => {
       </div>
       <div className={styles.lotDetail}>
         <span>{i18next.t("warehouses.totalBatches.columns.sealNumber")}</span>
-        <strong>{lot.sealNumber || "—"}</strong>
+        <SealNumbersDisplay sealNumbers={sealNumbers} />
       </div>
       <div className={styles.lotDetail}>
         <span>{i18next.t("warehouses.totalBatches.columns.lotType")}</span>

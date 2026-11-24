@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
-import { Boxes, Calculator, Filter, Scale, Sparkles } from "lucide-react";
+import { Boxes, Calculator, Filter, Scale, Search, Sparkles } from "lucide-react";
 
 // ui-kit
-import { DataTable, Select, Button } from "@/ui-kit";
+import { DataTable, Select, Button, TextField } from "@/ui-kit";
 
 // components
 import { getInventoryLotColumns } from "./columns";
 import { InventoryLotDetails } from "./InventoryLotDetails";
 import { SalesLotPreviewModal } from "./actions/SalesLotPreviewModal";
+import { getInventoryLotSealNumbers } from "./lotUtils";
 
 // stores
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -51,6 +52,7 @@ export const TotalBatches = () => {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [showGeneralLots, setShowGeneralLots] = useState(true);
   const [showSpecialLots, setShowSpecialLots] = useState(true);
+  const [sealNumberSearch, setSealNumberSearch] = useState("");
   const [selectedSpecialCustomerId, setSelectedSpecialCustomerId] = useState<
     number | null
   >(null);
@@ -71,6 +73,7 @@ export const TotalBatches = () => {
     return Array.from(map, ([id, name]) => ({ id, name }));
   }, [inventoryLots]);
 
+  const normalizedSealSearch = sealNumberSearch.trim().toLowerCase();
   const filteredLots = useMemo(
     () =>
       inventoryLots.filter((lot) => {
@@ -83,6 +86,14 @@ export const TotalBatches = () => {
         ) {
           return false;
         }
+        if (
+          normalizedSealSearch &&
+          !getInventoryLotSealNumbers(lot).some((sealNumber) =>
+            sealNumber.toLowerCase().includes(normalizedSealSearch),
+          )
+        ) {
+          return false;
+        }
         return true;
       }),
     [
@@ -90,6 +101,7 @@ export const TotalBatches = () => {
       showGeneralLots,
       showSpecialLots,
       selectedSpecialCustomerId,
+      normalizedSealSearch,
     ],
   );
 
@@ -323,6 +335,15 @@ export const TotalBatches = () => {
               </option>
             ))}
           </Select>
+        </div>
+        <div className={styles.sealNumberFilter}>
+          <Search size={16} aria-hidden="true" />
+          <TextField
+            className={styles.sealNumberSearch}
+            label={t("warehouses.totalBatches.filters.searchSealNumber")}
+            value={sealNumberSearch}
+            onChange={(event) => setSealNumberSearch(event.target.value)}
+          />
         </div>
       </div>
 

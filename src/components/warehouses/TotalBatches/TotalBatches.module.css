@@ -212,6 +212,53 @@
   margin-left: auto;
 }
 
+.sealNumberFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.sealNumberFilter > svg {
+  flex: 0 0 auto;
+  color: #d2bf8a;
+}
+
+.sealNumberSearch {
+  width: 100%;
+}
+
+.sealNumbers {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 4px;
+}
+
+.sealNumberTag {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 180px;
+  padding: 3px 7px;
+  border: 1px solid rgba(196, 169, 106, 0.24);
+  border-radius: 999px;
+  background: rgba(196, 169, 106, 0.08);
+  color: #eee2bf;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sealNumberCount {
+  flex: 0 0 auto;
+  max-width: none;
+  color: #d2bf8a;
+  font-weight: 700;
+}
+
 .tableSkeleton {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;

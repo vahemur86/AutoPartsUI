@@ -1817,6 +1817,17 @@
       "loading": "Loading data...",
       "send": "Send to warehouse",
       "sending": "Sending...",
+      "bulk": {
+        "selectAllPending": "Select all pending packages ({{count}})",
+        "selectPackage": "Select package with seal {{seal}}",
+        "sendSelected": "Send selected ({{count}})",
+        "sendAllPending": "Send all pending",
+        "confirmSelectedTitle": "Send selected packages to warehouse?",
+        "confirmAllTitle": "Send all pending packages to warehouse?",
+        "confirmDescription": "Send {{count}} packages to the warehouse? Total weight: {{weight}} kg.",
+        "packageListTitle": "Package seal numbers",
+        "noPendingPackages": "There are no packages waiting to be sent."
+      },
       "cancel": "Cancel package",
       "confirmCancel": "Cancel the {{weight}} kg package with seal {{seal}}?",
       "confirmSendTitle": "Send to warehouse?",
@@ -1831,6 +1842,7 @@
       "success": {
         "created": "Packages created successfully.",
         "sent": "Package {{seal}} sent to the warehouse.",
+        "bulkSent": "Packages sent to the warehouse: {{count}}.",
         "cancelled": "Package {{seal}} cancelled.",
         "invalidated": "Package {{seal}} invalidated."
       },
@@ -1843,6 +1855,9 @@
         "createdRefreshFailed": "The packages were created, but the data could not be refreshed. {{error}}",
         "actionRefreshFailed": "The package action for seal {{seal}} succeeded, but the data could not be refreshed. {{error}}",
         "send": "Failed to send package to warehouse.",
+        "bulkSend": "Failed to send packages to the warehouse.",
+        "loadPendingForBulkSend": "Failed to load packages waiting to be sent.",
+        "bulkActionRefreshFailed": "The packages were sent, but the data could not be refreshed. {{error}}",
         "cancel": "Failed to cancel package.",
         "invalidate": "Failed to invalidate package.",
         "invalidCount": "Enter a whole number of bags, at least 1.",
@@ -1961,7 +1976,8 @@
       "filters": {
         "showGeneralLots": "Show General Lots",
         "showSpecialLots": "Show Special Customer Lots",
-        "allSpecialCustomers": "All Special Customers"
+        "allSpecialCustomers": "All Special Customers",
+        "searchSealNumber": "Search by seal number"
       },
       "preview": {
         "totalCostAmd": "Sale Price",

@@ -83,3 +83,12 @@ export interface PowderPackage {
   sourceType?: string | null;
   ironProcessingBatchId?: number | null;
 }
+
+export interface SendPackagesToWarehouseRequest {
+  packageIds: number[];
+}
+
+export type SentPowderPackage = Pick<
+  PowderPackage,
+  "id" | "warehouseId" | "sealNumber" | "totalPowderKg" | "status" | "sentAt"
+>;

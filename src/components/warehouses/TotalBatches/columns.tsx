@@ -4,6 +4,8 @@ import i18next from "i18next";
 
 // components
 import { SelectedKgCell } from "./SelectedKg";
+import { getInventoryLotSealNumbers } from "./lotUtils";
+import { SealNumbersDisplay } from "./SealNumbersDisplay";
 import { IconButton } from "@/ui-kit";
 
 // styles
@@ -38,9 +40,13 @@ export const getInventoryLotColumns = (): ColumnDef<InventoryLot, any>[] => {
     header: i18next.t("warehouses.totalBatches.columns.id"),
     cell: (info) => `#${info.getValue()}`,
   }),
-  columnHelper.accessor("sealNumber", {
+  columnHelper.display({
+    id: "sealNumbers",
     header: i18next.t("warehouses.totalBatches.columns.sealNumber"),
-    cell: (info) => info.getValue() || "—",
+    cell: ({ row }) => {
+      const sealNumbers = getInventoryLotSealNumbers(row.original);
+      return <SealNumbersDisplay sealNumbers={sealNumbers} />;
+    },
   }),
 
   columnHelper.accessor("initialPowderKg", {

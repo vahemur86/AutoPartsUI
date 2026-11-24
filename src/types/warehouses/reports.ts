@@ -45,6 +45,7 @@ export interface InventoryLot {
   rhPerKg?: number;
   powderBatchId: number;
   sealNumber?: string | null;
+  sealNumbers?: string[] | null;
   remainingPowderKg: number;
   remainingCostAmd: number;
   remainingPt_g: number;

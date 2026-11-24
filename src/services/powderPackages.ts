@@ -6,6 +6,8 @@ import type {
   IronPowderPackageSourceBatch,
   PowderPackage,
   PowderPackageSourceBatch,
+  SendPackagesToWarehouseRequest,
+  SentPowderPackage,
 } from "@/types/powderPackages";
 
 const IRON_SHOP = "/admin/iron-shop";
@@ -67,6 +69,16 @@ export const powderPackagesService = {
     request(
       () => api.post<PowderPackage>(`/admin/powder-packages/${id}/send-to-warehouse`),
       "Failed to send powder package to warehouse.",
+    ),
+
+  sendManyToWarehouse: (packageIds: number[]) =>
+    request(
+      () =>
+        api.post<SentPowderPackage[]>(
+          "/admin/powder-packages/send-to-warehouse",
+          { packageIds } satisfies SendPackagesToWarehouseRequest,
+        ),
+      "Failed to send powder packages.",
     ),
 
   cancel: (id: number) =>
