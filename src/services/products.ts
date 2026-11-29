@@ -1,7 +1,24 @@
-import api from ".";
+import api from "@/services";
 
 // utils
 import { getApiErrorMessage, getHeaders } from "@/utils";
+import type {
+  ProductSearchPage,
+  ProductSearchParams,
+} from "@/types/products";
+
+export const searchProducts = async (
+  params: ProductSearchParams,
+): Promise<ProductSearchPage> => {
+  try {
+    const response = await api.get<ProductSearchPage>("/Products/search", {
+      params,
+    });
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to search products."));
+  }
+};
 
 export const createProduct = async (
   code: string,

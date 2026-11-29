@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ColumnDef, Row } from "@tanstack/react-table";
+import type { Row } from "@tanstack/react-table";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
 
 // ui-kit
@@ -9,7 +9,10 @@ import { DataTable } from "@/ui-kit";
 // store
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchWarehouses } from "@/store/slices/warehousesSlice";
-import { fetchWarehouseProducts } from "@/store/slices/warehouses/productsSlice";
+import {
+  fetchWarehouseProducts,
+  updateWarehouseProductSalePrice,
+} from "@/store/slices/warehouses/productsSlice";
 import { fetchProducts } from "@/store/slices/productsSlice";
 
 // types
@@ -22,9 +25,20 @@ import { getCashRegisterId } from "@/utils";
 // columns
 import { getWarehouseProductColumns } from "./columns";
 import { WarehousePageSelect } from "../WarehousePageSelect";
+import {
+  SalePriceDialog,
+  SalePriceHistoryDialog,
+} from "./PriceDialogs";
 
 // styles
 import styles from "./WarehouseProducts.module.css";
+
+type SalePriceActionContext = {
+  item: WarehouseProductItem;
+  product: { id: number; name: string; code: string };
+  warehouseId: number;
+  warehouseName: string;
+};
 
 export const WarehouseProducts = () => {
   const { t } = useTranslation();
@@ -39,26 +53,63 @@ export const WarehouseProducts = () => {
   } = useAppSelector((state) => state.warehouseProducts);
   const showTableSkeleton = useMinimumLoadingDuration(isLoadingProducts);
   const { products } = useAppSelector((state) => state.products);
+  const user = useAppSelector((state) => state.auth.user);
 
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(
     null,
   );
+  const [salePriceContext, setSalePriceContext] =
+    useState<SalePriceActionContext | null>(null);
+  const [historyContext, setHistoryContext] =
+    useState<SalePriceActionContext | null>(null);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
+  const userRole = user?.role?.toLowerCase() ?? "";
+  const userType = user?.userType?.toLowerCase() ?? "";
+  const isAdministrator =
+    userRole === "admin" ||
+    userRole === "superadmin" ||
+    userType === "admin" ||
+    userType === "superadmin";
+  const isWarehouseUser =
+    !isAdministrator && (userRole === "warehouse" || userType === "warehouse");
+  const canManageSalePrices = isAdministrator || isWarehouseUser;
+
+  const availableWarehouses = useMemo(() => {
+    if (isAdministrator) return warehouses;
+    if (!isWarehouseUser || user?.warehouseId == null) return [];
+    const assignedWarehouse = warehouses.find(
+      (warehouse) => warehouse.id === user.warehouseId,
+    );
+    return [{
+      id: user.warehouseId,
+      code: assignedWarehouse?.code ?? `#${user.warehouseId}`,
+    }];
+  }, [isAdministrator, isWarehouseUser, user?.warehouseId, warehouses]);
 
   useEffect(() => {
-    dispatch(fetchWarehouses());
+    if (canManageSalePrices) dispatch(fetchWarehouses());
     dispatch(fetchProducts());
-  }, [dispatch]);
+  }, [canManageSalePrices, dispatch]);
 
   useEffect(() => {
-    if (warehouses.length > 0 && selectedWarehouseId === null) {
-      setSelectedWarehouseId(warehouses[0].id);
+    if (isWarehouseUser) {
+      setSelectedWarehouseId(user?.warehouseId ?? null);
+      return;
     }
-  }, [warehouses, selectedWarehouseId]);
+    if (!isAdministrator) {
+      setSelectedWarehouseId(null);
+      return;
+    }
+    setSelectedWarehouseId((current) =>
+      current != null && availableWarehouses.some((warehouse) => warehouse.id === current)
+        ? current
+        : availableWarehouses[0]?.id ?? null,
+    );
+  }, [availableWarehouses, isAdministrator, isWarehouseUser, user?.warehouseId]);
 
   useEffect(() => {
-    if (selectedWarehouseId) {
+    if (canManageSalePrices && selectedWarehouseId) {
       dispatch(
         fetchWarehouseProducts({
           warehouseId: selectedWarehouseId,
@@ -66,14 +117,15 @@ export const WarehouseProducts = () => {
         }),
       );
     }
-  }, [dispatch, selectedWarehouseId, cashRegisterId]);
+  }, [canManageSalePrices, dispatch, selectedWarehouseId, cashRegisterId]);
 
   const handleWarehouseChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
+      if (!isAdministrator) return;
       const warehouseId = Number(e.target.value);
       setSelectedWarehouseId(warehouseId || null);
     },
-    [],
+    [isAdministrator],
   );
 
   const handleProductClick = useCallback(
@@ -91,13 +143,57 @@ export const WarehouseProducts = () => {
     [products],
   );
 
-  const columns = useMemo<ColumnDef<WarehouseProductItem, any>[]>(
+  const getPriceActionContext = useCallback(
+    (item: WarehouseProductItem) => {
+      const product = products.find((candidate) => candidate.id === item.productId);
+      return {
+        item,
+        product: {
+          id: item.productId,
+          name: product?.name || product?.code || `#${item.productId}`,
+          code: product?.code || "",
+        },
+        warehouseId: item.warehouseId,
+        warehouseName:
+          availableWarehouses.find((warehouse) => warehouse.id === item.warehouseId)?.code ??
+          `#${item.warehouseId}`,
+      };
+    },
+    [availableWarehouses, products],
+  );
+
+  const handleOpenSalePrice = useCallback((item: WarehouseProductItem) => {
+    if (!canManageSalePrices) return;
+    const context = getPriceActionContext(item);
+    if (context) setSalePriceContext(context);
+  }, [canManageSalePrices, getPriceActionContext]);
+
+  const handleOpenPriceHistory = useCallback((item: WarehouseProductItem) => {
+    if (!canManageSalePrices) return;
+    const context = getPriceActionContext(item);
+    if (context) setHistoryContext(context);
+  }, [canManageSalePrices, getPriceActionContext]);
+
+  const columns = useMemo(
     () =>
       getWarehouseProductColumns({
         onProductClick: handleProductClick,
         getProductCode: getProductCodeById,
+        t,
+        onChangeSalePrice:
+          canManageSalePrices && !isLoadingProducts ? handleOpenSalePrice : undefined,
+        onShowPriceHistory:
+          canManageSalePrices && !isLoadingProducts ? handleOpenPriceHistory : undefined,
       }),
-    [handleProductClick, getProductCodeById],
+    [
+      canManageSalePrices,
+      isLoadingProducts,
+      handleOpenPriceHistory,
+      handleOpenSalePrice,
+      handleProductClick,
+      getProductCodeById,
+      t,
+    ],
   );
 
   const getSkuValue = (product: Product | undefined): string => {
@@ -178,7 +274,22 @@ export const WarehouseProducts = () => {
   );
 
   const renderContent = () => {
+    if (!canManageSalePrices) {
+      return (
+        <div className={styles.emptyState} role="alert">
+          {t("warehouses.products.permissionDenied")}
+        </div>
+      );
+    }
+
     if (!selectedWarehouseId) {
+      if (isWarehouseUser && user?.warehouseId == null) {
+        return (
+          <div className={styles.emptyState} role="alert">
+            {t("warehouses.products.warehouseNotAssigned")}
+          </div>
+        );
+      }
       return (
         <div className={styles.emptyState}>
           {t("warehouses.form.selectWarehouse")}
@@ -233,8 +344,14 @@ export const WarehouseProducts = () => {
           placeholder={t("warehouses.form.selectWarehouse")}
           value={selectedWarehouseId?.toString() || ""}
           onChange={handleWarehouseChange}
-          disabled={isLoadingWarehouses}
-          options={warehouses.map((warehouse) => ({
+          disabled={
+            isLoadingWarehouses ||
+            isWarehouseUser ||
+            !isAdministrator ||
+            salePriceContext !== null ||
+            historyContext !== null
+          }
+          options={availableWarehouses.map((warehouse) => ({
             value: String(warehouse.id),
             label: warehouse.code,
           }))}
@@ -242,6 +359,25 @@ export const WarehouseProducts = () => {
       </div>
 
       <div className={styles.tableSection}>{renderContent()}</div>
+      {salePriceContext && (
+        <SalePriceDialog
+          {...salePriceContext}
+          onClose={() => setSalePriceContext(null)}
+          onSaved={(salePrice) => {
+            dispatch(updateWarehouseProductSalePrice({
+              warehouseId: salePriceContext.warehouseId,
+              productId: salePriceContext.item.productId,
+              salePrice,
+            }));
+          }}
+        />
+      )}
+      {historyContext && (
+        <SalePriceHistoryDialog
+          {...historyContext}
+          onClose={() => setHistoryContext(null)}
+        />
+      )}
     </div>
   );
 };

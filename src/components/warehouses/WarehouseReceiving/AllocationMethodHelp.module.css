@@ -1,0 +1,51 @@
+.help {
+  display: grid;
+  gap: 0.45rem;
+  color: rgba(235, 239, 245, 0.72);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.description {
+  margin: 0;
+}
+
+.examples {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.examples summary {
+  padding: 0.55rem 0.7rem;
+  color: #e8d39e;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exampleCard {
+  margin: 0 0.65rem 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-left: 2px solid #d7ad55;
+  border-radius: 0.35rem;
+  background: rgba(215, 173, 85, 0.06);
+}
+
+.exampleIntro {
+  margin: 0 0 0.45rem;
+  color: #f0c76f;
+  font-weight: 600;
+}
+
+.exampleText {
+  margin: 0;
+  color: rgba(245, 246, 248, 0.86);
+  white-space: pre-line;
+}
+
+.note {
+  margin: 0.45rem 0 0;
+  color: rgba(235, 239, 245, 0.58);
+  font-size: 0.78rem;
+}

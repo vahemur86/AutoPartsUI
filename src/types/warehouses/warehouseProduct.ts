@@ -1,27 +1,9 @@
-export interface AddProductToWarehouseRequest {
-  warehouseId: number;
-  productId: number;
-  originalPrice: number;
-  salePrice: number;
-  quantity: number;
-  cashRegisterId: number;
-}
-
 export interface TransferProductRequest {
   warehouseId: number;
   shopId: number;
   productId: number;
   quantity: number;
   cashRegisterId: number;
-}
-
-export interface AddProductToWarehouseResponse {
-  id?: number;
-  warehouseId: number;
-  productId: number;
-  originalPrice: number;
-  salePrice: number;
-  quantity: number;
 }
 
 export interface TransferProductResponse {
@@ -46,6 +28,20 @@ export interface GetWarehouseProductsParams {
 }
 
 export type GetWarehouseProductsResponse = WarehouseProductItem[];
+
+export interface UpdateWarehouseSalePriceResponse {
+  salePrice: number;
+}
+
+export interface WarehouseSalePriceHistoryItem {
+  changedAt: string;
+  previousSalePrice: number | null;
+  newSalePrice: number;
+  source: string;
+  reason: string | null;
+  changedByUserId: number | null;
+  changedByUserName: string | null;
+}
 
 export interface ShopProductItem {
   id: number;

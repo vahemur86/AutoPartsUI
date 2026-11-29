@@ -105,6 +105,156 @@
   color: #a1d4ff;
 }
 
+.salePriceValue {
+  color: #f0d48b;
+  white-space: nowrap;
+}
+
+.salePriceActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.priceDialog,
+.historyDialog {
+  display: grid;
+  gap: 16px;
+}
+
+.priceProductDetails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(196, 169, 106, 0.2);
+  border-radius: 10px;
+  background: rgba(196, 169, 106, 0.06);
+}
+
+.priceProductDetails div {
+  min-width: 0;
+}
+
+.priceProductDetails dt,
+.priceProductDetails dd {
+  margin: 0;
+}
+
+.priceProductDetails dt {
+  color: rgba(235, 239, 245, 0.62);
+  font-size: 12px;
+}
+
+.priceProductDetails dd {
+  margin-top: 3px;
+  color: #f3f4f6;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.priceWarning {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(240, 199, 111, 0.32);
+  border-radius: 9px;
+  background: rgba(240, 199, 111, 0.09);
+  color: #f0d48b;
+  line-height: 1.5;
+}
+
+.priceFieldError {
+  margin: 0;
+  color: #ff9a9a;
+}
+
+.priceDialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.historyProduct {
+  margin: 0;
+  color: rgba(235, 239, 245, 0.72);
+}
+
+.priceHistoryTableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+}
+
+.priceHistoryTable {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+}
+
+.priceHistoryTable th,
+.priceHistoryTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.priceHistoryTable th {
+  background: rgba(255, 255, 255, 0.04);
+  color: #d7c58e;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.priceHistoryTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.priceSourceBadge {
+  display: inline-flex;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #dfe3dc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.manualSource {
+  border-color: rgba(124, 196, 255, 0.28);
+  background: rgba(124, 196, 255, 0.1);
+  color: #a1d4ff;
+}
+
+.receiptSource {
+  border-color: rgba(156, 221, 178, 0.28);
+  background: rgba(156, 221, 178, 0.1);
+  color: #a6e5bb;
+}
+
+.priceHistoryError,
+.priceHistoryEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(235, 239, 245, 0.72);
+}
+
+.priceHistoryError {
+  border: 1px solid rgba(255, 154, 154, 0.28);
+  color: #ffb0b0;
+}
+
 .detailsGrid {
   display: grid;
   gap: 12px;
@@ -135,4 +285,22 @@
   font-size: 14px;
 }
 
+@media (max-width: 600px) {
+  .priceProductDetails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .priceDialogActions {
+    flex-direction: column-reverse;
+  }
+
+  .priceDialogActions button {
+    width: 100%;
+  }
+
+  .priceHistoryError {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
 

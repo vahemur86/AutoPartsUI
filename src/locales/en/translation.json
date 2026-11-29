@@ -1725,6 +1725,361 @@
     }
   },
   "warehouses": {
+    "products": {
+      "permissionDenied": "You are not authorized to manage warehouse products and sale prices.",
+      "warehouseNotAssigned": "No warehouse is assigned to your account.",
+      "emptyState": "No products were found in this warehouse.",
+      "columns": {
+        "productId": "Product ID",
+        "originalPrice": "Original price",
+        "salePrice": "Sale price",
+        "quantity": "Quantity",
+        "createdAt": "Created",
+        "updatedAt": "Updated",
+        "priceActions": "Price actions"
+      },
+      "price": {
+        "change": "Change price",
+        "history": "Price history",
+        "changeActionFor": "Change {{product}} sale price",
+        "historyActionFor": "View {{product}} price history",
+        "changeTitle": "Change sale price",
+        "historyTitle": "Sale price history",
+        "product": "Product",
+        "productCode": "Product code",
+        "warehouse": "Warehouse",
+        "currentPrice": "Current sale price",
+        "newPrice": "New sale price",
+        "reason": "Reason for change (optional)",
+        "reasonLimit": "{{count}} / 500 characters",
+        "warning": "Only this product's sale price in this warehouse will change. The quantity, cost, and prices in other warehouses will not change.",
+        "success": "Sale price updated successfully.",
+        "historyLoading": "Loading price history...",
+        "historyEmpty": "There is no sale price history.",
+        "retry": "Retry",
+        "unknownUser": "Unknown user",
+        "sources": {
+          "manual": "Manual",
+          "receiptApproval": "Receipt approval"
+        },
+        "columns": {
+          "date": "Date",
+          "previousPrice": "Previous price",
+          "newPrice": "New price",
+          "source": "Source",
+          "reason": "Reason",
+          "user": "User"
+        },
+        "validation": {
+          "required": "Sale price is required.",
+          "negative": "Sale price cannot be negative.",
+          "precision": "Sale price can have at most two decimal places.",
+          "invalidPrice": "Enter a valid sale price.",
+          "reasonTooLong": "Reason cannot be longer than 500 characters."
+        },
+        "errors": {
+          "invalidRequest": "Check the sale price and reason.",
+          "forbidden": "You are not authorized to change this price or view its history.",
+          "notFound": "The product's stock record was not found in this warehouse.",
+          "server": "The request failed because of a server error. Try again later.",
+          "request": "The sale price request failed."
+        }
+      }
+    },
+    "receiving": {
+      "eyebrow": "Warehouse operations",
+      "title": "Warehouse receiving",
+      "description": "Record purchase items and expenses, calculate landed costs, and confirm received stock.",
+      "tabs": {
+        "label": "Warehouse receiving sections",
+        "receipt": "Product receipt",
+        "expenseTypes": "Expense types"
+      },
+      "warehouseNotAssigned": "No warehouse assigned",
+      "receipts": "Receipts",
+      "noReceipts": "No receipts for this warehouse yet.",
+      "selectReceipt": "Select a receipt or create a new one.",
+      "receiptStart": {
+        "title": "Choose a receipt or create one",
+        "description": "Continue an unfinished receipt or record newly purchased products and expenses.",
+        "activeTitle": "Continue an unfinished receipt",
+        "noActiveReceipts": "There are no unfinished receipts. Choose a confirmed receipt or create a new one.",
+        "confirmedTitle": "Confirmed receipts",
+        "newTitle": "Create a new receipt",
+        "newDescription": "Choose the receipt date. The new receipt will open at the product entry step."
+      },
+      "receiptNumber": "Receipt #{{id}}",
+      "listSummary": "{{items}} items · Landed cost {{landedCost}}",
+      "discardChanges": "Discard unsaved receipt changes?",
+      "unsavedChanges": "You have unsaved changes.",
+      "itemsTitle": "Purchased products",
+      "expensesTitle": "Additional expenses",
+      "selectProduct": "Select product",
+      "searchProducts": "Search products",
+      "productSelection": {
+        "categoriesTitle": "Categories",
+        "allCategories": "All categories",
+        "noCategories": "No categories are available.",
+        "categoryLoadError": "Could not load categories.",
+        "expandCategory": "Expand {{category}} category",
+        "searchLabel": "Product catalog",
+        "searchPlaceholder": "Search by name, code, or SKU",
+        "selectPage": "Select results on this page",
+        "clearSelection": "Clear selection",
+        "selectedCount": "Selected: {{count}}",
+        "pageSummary": "Page {{page}} / {{totalPages}} · {{totalItems}} products total",
+        "removeSelected": "Remove {{product}} from selection",
+        "noResults": "No products match this search.",
+        "retry": "Try again",
+        "selectProduct": "Select product: {{product}}",
+        "alreadyAdded": "Already in receipt",
+        "code": "Code",
+        "sku": "SKU",
+        "previousPage": "Previous",
+        "nextPage": "Next",
+        "addSelected": "Add selected products",
+        "addResult": "Added: {{added}} products. Already in receipt: {{existing}}."
+      },
+      "selectExpenseType": "Add expense type",
+      "noItems": "No products added.",
+      "noExpenses": "No expenses added.",
+      "noExpenseTypesAdmin": "No expense types are configured yet. Create one to add expenses to this receipt.",
+      "noExpenseTypesWarehouse": "No expense types are available. Ask an administrator to configure them.",
+      "manageExpenseTypes": "Manage expense types",
+      "capitalizableExpenses": "Capitalizable expenses",
+      "nonCapitalizableExpenses": "Non-capitalizable expenses",
+      "totalQuantity": "Total quantity",
+      "priceProposalHint": "The proposed price is calculated from the product's landed unit cost and markup. It is not applied until an administrator approves it.",
+      "preview": {
+        "title": "Preview by product",
+        "beforeCalculate": "Preview only - final allocation comes from Calculate",
+        "show": "View allocation preview"
+      },
+      "processSteps": {
+        "label": "Receipt steps",
+        "products": {
+          "title": "Products",
+          "description": "Search, add, and enter quantities and purchase prices"
+        },
+        "expenses": {
+          "title": "Additional expenses",
+          "description": "Add expenses and choose how to allocate them"
+        },
+        "review": {
+          "title": "Calculate and confirm",
+          "description": "Review landed cost, calculate, and confirm the receipt"
+        }
+      },
+      "confirmedReadOnly": "This receipt is confirmed. Products and expenses are read-only.",
+      "reviewCostDetails": "View capitalizable and other expense details",
+      "lastCalculatedTotal": "Last calculated landed cost",
+      "calculateToSeeResults": "Calculate the receipt to see each product's landed cost and any sale-price proposal here.",
+      "productSettingsGeneralHint": "Weight and volume are only needed for their matching allocation method. Markup is optional: leave it blank to skip a proposed sale price. These values do not change current stock or the current selling price.",
+      "productSettingsHints": {
+        "weight": "Weight of one unit in kilograms. Used for weight-based expense allocation.",
+        "volume": "Volume of one unit in cubic metres. Used for volume-based expense allocation.",
+        "markup": "Blank means no markup is set and no proposed price is calculated. 0% proposes the landed cost; a positive value is added to it. For example, 30% on 10,000 AMD gives a 13,000 AMD proposed price."
+      },
+      "productSettingsExampleTitle": "Example: markup is not profit margin",
+      "productSettingsExample": "Landed cost 10,000 AMD, markup 30%, proposed sale price 13,000 AMD.",
+      "capitalizable": "Capitalizable",
+      "nonCapitalizable": "Non-capitalizable",
+      "nonCapitalizableHint": "This expense is recorded but is not included in product landed cost.",
+      "measureSnapshots": "Weight: {{weight}} kg · Volume: {{volume}}",
+      "missingMeasures": "To calculate with {{method}} allocation, fill in the required product measurements.",
+      "measureReady": "All required product measures are available.",
+      "manualAllocationTitle": "Allocate this expense by product",
+      "manualAllocationFor": "Manual allocation for {{product}}",
+      "manualAllocated": "Allocated",
+      "manualRemaining": "Remaining: {{amount}}",
+      "manualOverBy": "Over by: {{amount}}",
+      "manualAllocationReady": "Allocation complete: remaining 0.00 AMD",
+      "costBreakdown": "Expense breakdown",
+      "expenseAmount": "Expense amount",
+      "finalAllocations": "Calculated product allocations",
+      "totals": "Receipt totals",
+      "totalPurchaseAmount": "Purchase amount",
+      "totalAdditionalExpenses": "Additional expenses",
+      "totalLandedCost": "Total landed cost",
+      "totalCostExplanation": "Only capitalizable expenses are included in landed cost.",
+      "costResults": "Landed cost by product",
+      "priceProposalsTitle": "Sale price proposals",
+      "noPriceProposals": "No price proposals are available.",
+      "noPriceProposal": "No proposal",
+      "priceApproved": "Approved",
+      "pricePending": "Pending approval",
+      "confirmTitle": "Confirm receipt",
+      "confirmDescription": "Confirm receipt #{{id}} with {{items}} product lines and {{quantity}} units. Purchase amount: {{purchase}}. Total landed cost: {{total}}.",
+      "confirmStockWarning": "Confirming this receipt adds its products to warehouse stock. This action cannot be undone.",
+      "deleteTitle": "Delete receipt?",
+      "deleteDescription": "You are about to delete receipt #{{id}}. Its products, expenses, and calculations will also be deleted. This action cannot be undone. Continue?",
+      "approvePricesTitle": "Approve sale prices",
+      "approvePricesDescription": "Approve {{count}} proposed product prices?",
+      "approvePricesHint": "Only proposals with a calculated price can be approved.",
+      "productSettingsTitle": "Cost settings · {{product}}",
+      "productSettingsSnapshotHint": "Changes apply to future receipt calculations. Existing calculated receipts keep their saved snapshots.",
+      "statuses": {
+        "draft": "Draft",
+        "calculated": "Calculated",
+        "confirmed": "Confirmed"
+      },
+      "fields": {
+        "receiptDate": "Receipt date",
+        "expenseType": "Expense type",
+        "amount": "Amount",
+        "allocationMethod": "Allocation method",
+        "weightKg": "Weight per unit",
+        "volume": "Volume per unit",
+        "markupPercentage": "Markup percentage"
+      },
+      "columns": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "purchaseUnitPrice": "Purchase unit price",
+        "purchaseTotal": "Purchase total",
+        "receivingSettings": "Cost settings",
+        "allocatedCapitalizable": "Capitalizable expenses",
+        "landedCost": "Landed cost",
+        "landedUnitCost": "Landed unit cost",
+        "markup": "Markup",
+        "proposedPrice": "Proposed sale price",
+        "currentPrice": "Current sale price",
+        "priceApproval": "Approval"
+      },
+      "methods": {
+        "1": "Equally per product",
+        "2": "By quantity",
+        "3": "By weight",
+        "4": "By volume",
+        "5": "By purchase value",
+        "6": "Manual allocation"
+      },
+      "methodHelp": {
+        "equal": "The expense is divided equally among product lines, regardless of each line's quantity, weight, or purchase value.",
+        "quantity": "The expense is split in proportion to the number of units on each product line.",
+        "weight": "The expense is split by each line's total weight: WeightKg per unit multiplied by quantity.",
+        "volume": "The expense is split by each line's total volume: Volume per unit multiplied by quantity.",
+        "purchaseValue": "The expense is split in proportion to each product line's total purchase value.",
+        "manual": "Enter the exact amount allocated to each product. The allocations must add up to the expense total."
+      },
+      "methodExamples": {
+        "title": "Worked example",
+        "expense": "Total transportation expense: 12,000 AMD.",
+        "note": "For illustration only; these figures are not used in the actual calculation.",
+        "equal": "12,000 AMD ÷ 3 product lines = 4,000 AMD per line.\nProduct A — 4,000 AMD\nProduct B — 4,000 AMD\nProduct C — 4,000 AMD\nTotal: 12,000 AMD.",
+        "quantity": "Total quantity: 10 + 20 + 30 = 60 units.\nProduct A (10 units) — 2,000 AMD\nProduct B (20 units) — 4,000 AMD\nProduct C (30 units) — 6,000 AMD\nTotal: 12,000 AMD.",
+        "weight": "Total weight: 10 + 20 + 30 = 60 kg (weight per unit × quantity).\nProduct A (10 kg) — 2,000 AMD\nProduct B (20 kg) — 4,000 AMD\nProduct C (30 kg) — 6,000 AMD\nTotal: 12,000 AMD.",
+        "volume": "Total volume: 10 + 20 + 30 = 60 m³ (volume per unit × quantity).\nProduct A (10 m³) — 2,000 AMD\nProduct B (20 m³) — 4,000 AMD\nProduct C (30 m³) — 6,000 AMD\nTotal: 12,000 AMD.",
+        "purchaseValue": "Purchase values: 100,000 + 200,000 + 300,000 = 600,000 AMD.\nProduct A (100,000 AMD) — 2,000 AMD\nProduct B (200,000 AMD) — 4,000 AMD\nProduct C (300,000 AMD) — 6,000 AMD\nTotal: 12,000 AMD.",
+        "manual": "Amounts assigned by the administrator:\nProduct A — 5,000 AMD\nProduct B — 3,000 AMD\nProduct C — 4,000 AMD\nTotal: 12,000 AMD."
+      },
+      "actions": {
+        "creating": "Creating...",
+        "newReceipt": "New receipt",
+        "toggleReceipts": "Expand or collapse receipt list",
+        "removeItem": "Remove product",
+        "removeExpense": "Remove expense",
+        "saveItems": "Save products",
+        "saveExpenses": "Save expenses",
+        "calculate": "Calculate landed cost",
+        "confirm": "Confirm receipt",
+        "receivingSettings": "Cost settings",
+        "costSettings": "Cost settings",
+        "productMoreActions": "More actions for {{product}}",
+        "fillProductData": "Fill in data",
+        "approveAll": "Approve all prices",
+        "approveSelected": "Approve selected ({{count}})",
+        "approve": "Approve prices",
+        "deleteReceipt": "Delete receipt"
+      },
+      "success": {
+        "receiptCreated": "Receipt created.",
+        "itemsSaved": "Receipt products saved.",
+        "expensesSaved": "Receipt expenses saved.",
+        "calculated": "Landed costs calculated.",
+        "confirmed": "Receipt confirmed and stock updated.",
+        "receiptDeleted": "Receipt deleted.",
+        "pricesApproved": "Sale prices approved.",
+        "productSettingsSaved": "Product receiving settings saved."
+      },
+      "errors": {
+        "loadProducts": "Could not load products.",
+        "searchProducts": "Could not search products.",
+        "loadReceipts": "Could not load warehouse receipts.",
+        "refreshReceipts": "The receipt was saved, but the list could not be refreshed: {{error}}",
+        "loadReceipt": "Could not load the receipt.",
+        "refreshReceiptDetails": "The prices were approved, but receipt details could not be refreshed: {{error}}",
+        "loadExpenseTypes": "Could not load expense types.",
+        "loadPriceProposals": "Could not load price proposals.",
+        "loadProductSettings": "Could not load product receiving settings.",
+        "createReceipt": "Could not create the receipt.",
+        "duplicateProduct": "A product can only be added once to a receipt.",
+        "invalidItem": "Check the product, quantity, and purchase price on line {{number}}.",
+        "saveItems": "Could not save receipt products.",
+        "invalidExpense": "Check the expense type, amount, and allocation method on line {{number}}.",
+        "manualAllocationMismatch": "Manual allocations on expense line {{number}} must equal its amount.",
+        "manualAllocationMismatchDetailed": "Expense line {{number}} is {{expense}}. Allocated {{allocated}}; remaining {{remaining}}.",
+        "missingAllocationMeasures": "To calculate with {{method}} allocation, enter the required data for these products:{{products}}\nFill in the data to continue.",
+        "itemsRequired": "Add at least one product before calculating landed cost.",
+        "saveExpenses": "Could not save receipt expenses.",
+        "calculate": "Could not calculate landed costs.",
+        "confirm": "Could not confirm the receipt.",
+        "deleteReceipt": "Could not delete the receipt.",
+        "deleteNotFound": "The receipt was not found or has already been deleted. Refresh the list.",
+        "deleteForbidden": "You do not have permission to delete this receipt.",
+        "deleteNotAllowed": "This receipt cannot be deleted; it may already be confirmed.",
+        "deleteServer": "The receipt could not be deleted because of a server error. Try again later.",
+        "approvePrices": "Could not approve sale prices.",
+        "invalidProductSettings": "Enter valid non-negative receiving settings."
+      }
+    },
+    "expenseTypes": {
+      "title": "Warehouse expense types",
+      "description": "Manage the expense categories and default allocation rules used on receipts.",
+      "formIntro": "Create the expense once, then select it on future warehouse receipts.",
+      "hints": {
+        "name": "Use a clear name such as Transport, Customs, or Insurance.",
+        "defaultAllocation": "This is only the suggested allocation method for future receipts. The method can be changed for each receipt.",
+        "capitalizable": "When enabled, the expense will be included in the product cost calculation. When disabled, it will be recorded as a separate expense but will not be added to the product cost."
+      },
+
+      "empty": "No expense types have been created.",
+      "createTitle": "Create expense type",
+      "editTitle": "Edit expense type",
+      "deactivateTitle": "Deactivate expense type",
+      "deactivateDescription": "Deactivate {{name}}? Existing receipts will retain their saved expense snapshots.",
+      "columns": {
+        "name": "Name",
+        "method": "Default allocation",
+        "capitalizable": "Included in landed cost",
+        "status": "Status"
+      },
+      "fields": {
+        "name": "Expense type name",
+        "capitalizable": "Capitalizable expense"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "actions": {
+        "add": "Add expense type",
+        "editNamed": "Edit {{name}}",
+        "deactivateNamed": "Deactivate {{name}}",
+        "deactivate": "Deactivate"
+      },
+      "success": {
+        "created": "Expense type created.",
+        "updated": "Expense type updated.",
+        "deactivated": "Expense type deactivated."
+      },
+      "errors": {
+        "nameRequired": "Enter an expense type name.",
+        "create": "Could not create the expense type.",
+        "update": "Could not update the expense type.",
+        "deactivate": "Could not deactivate the expense type."
+      }
+    },
     "confirmation": {
       "deleteTitle": "Delete warehouse",
       "deleteDescription": "Are you sure you want to delete warehouse {{name}}?"
@@ -1734,6 +2089,7 @@
       "list": "Registered warehouses"
     },
     "navigation": {
+      "receiving": "Warehouse Receiving",
       "totalBatches": "Total Batches",
       "powderPackages": "Powder Packaging",
       "batchesToSale": "Batches To Sale",
@@ -2142,25 +2498,8 @@
       }
     },
     "addProduct": {
-      "loading": "Loading products...",
-      "emptyState": "No products found.",
       "columns": {
-        "id": "ID",
-        "code": "Code",
-        "sku": "SKU",
-        "brand": "Brand",
-        "category": "Category",
-        "unitType": "Unit Type",
-        "originalPrice": "Original Price",
-        "salePrice": "Sale Price",
-        "quantity": "Quantity"
-      },
-      "success": {
-        "productAdded": "Product {{code}} successfully added to warehouse"
-      },
-      "error": {
-        "invalidInputs": "Please fill in all fields (original price, sale price, and quantity)",
-        "failedToAdd": "Failed to add product to warehouse"
+        "salePrice": "Sale Price"
       }
     },
     "products": {

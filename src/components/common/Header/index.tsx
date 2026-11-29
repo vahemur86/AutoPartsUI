@@ -70,6 +70,7 @@ export const Header: FC = () => {
   const dispatch = useAppDispatch();
   const { languages } = useAppSelector((state) => state.languages);
   const user = useAppSelector((state) => state.auth.user);
+  const isWarehouseUser = user?.role?.toLowerCase() === "warehouse";
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<
@@ -110,7 +111,10 @@ export const Header: FC = () => {
     isActive("/agent-classification-rules") ||
     isActive("/agents/repayment-rules");
   const isLocationsActive =
-    isActive("/warehouses") || isActive("/shops") || isActive("/service-templates");
+    isActive("/warehouses") ||
+    isActive("/warehouse-receiving") ||
+    isActive("/shops") ||
+    isActive("/service-templates");
   const isAnalyticsActive =
     isActive("/reports") ||
     (isActive("/finance-reports") && !isDashboardActive) ||
@@ -483,17 +487,31 @@ export const Header: FC = () => {
               side="bottom"
               contentClassName={styles.menuDropdown}
             >
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/warehouses") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/warehouses");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Archive className={styles.menuItemIcon} size={16} />
-                {t("header.warehouses")}
-              </button>
+              {isWarehouseUser ? (
+                <button
+                  type="button"
+                  className={`${styles.menuItem} ${isActive("/warehouse-receiving") ? styles.menuItemActive : ""}`}
+                  onClick={() => {
+                    navigate("/warehouse-receiving");
+                    setOpenDropdown(null);
+                  }}
+                >
+                  <Archive className={styles.menuItemIcon} size={16} />
+                  {t("warehouses.navigation.receiving")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.menuItem} ${isActive("/warehouses") ? styles.menuItemActive : ""}`}
+                  onClick={() => {
+                    navigate("/warehouses");
+                    setOpenDropdown(null);
+                  }}
+                >
+                  <Archive className={styles.menuItemIcon} size={16} />
+                  {t("header.warehouses")}
+                </button>
+              )}
               <button
                 type="button"
                 className={`${styles.menuItem} ${isActive("/shops") ? styles.menuItemActive : ""}`}

@@ -56,7 +56,7 @@ export const Warehouses = () => {
       items: [
         {
           path: "/add-product",
-          label: t("warehouses.navigation.addProduct"),
+          label: t("warehouses.navigation.receiving"),
           icon: Package,
         },
         {

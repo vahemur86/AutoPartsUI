@@ -135,6 +135,7 @@ import "@/index.css";
 import { OtpGateProvider } from "./components/otpGateProvider/OtpGateProvider";
 import { CatalystPricings } from "./components/settings/CatalystPricing";
 import { AdjustedSales } from "./components/warehouses/AdjustedSales/AdjustedSales";
+import { WarehouseReceiving } from "./components/warehouses/WarehouseReceiving";
 import { NewCalculator } from "./pages/Calculator";
 import { SetPassword } from "./pages/SetPassword/SetPassword";
 import { AgentPortal } from "./pages/AgentPortal/AgentPortal";
@@ -397,6 +398,14 @@ export const App = () => {
                     index
                     element={<Navigate to="total-batches" replace />}
                   />
+                  <Route
+                    path="receiving"
+                    element={<Navigate to="/warehouses/add-product" replace />}
+                  />
+                  <Route
+                    path="expense-types"
+                    element={<Navigate to="/warehouses/add-product?tab=expenses" replace />}
+                  />
                   <Route path="total-batches" element={<TotalBatches />} />
                   <Route path="powder-packages" element={<PowderPackages />} />
                   <Route path="batches-to-sale" element={<BatchesToSale />} />
@@ -529,6 +538,10 @@ export const App = () => {
               }
             >
               <Route element={<Home />}>
+                <Route
+                  path="/warehouse-receiving"
+                  element={<WarehouseReceiving />}
+                />
                 <Route path="/shops" element={<Shops />} />
               </Route>
             </Route>

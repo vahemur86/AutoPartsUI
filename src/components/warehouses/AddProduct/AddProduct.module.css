@@ -1,101 +1,121 @@
-.addProductWrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.title {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.tableSection {
-  width: 100%;
-}
-
-.loading,
-.emptyState {
-  padding: 40px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.tableSkeleton {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.45);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.tableSkeletonHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.tableSkeletonRows {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tableSkeletonRow {
+.page {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 0.6fr;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.skeletonLine {
-  height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.16), rgba(255,255,255,0.08));
-  background-size: 200% 100%;
-  animation: skeletonPulse 1.2s infinite linear;
+.tabBar {
+  padding: 1.25rem 1.5rem 0.25rem;
+  background: #111418;
 }
 
-.skeletonLineWide {
-  width: 180px;
-}
-
-.skeletonLineMedium {
-  width: 100%;
-}
-
-.skeletonLineShort {
-  width: 70px;
-}
-
-@keyframes skeletonPulse {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-.inputCell {
-  min-width: 120px;
-}
-
-.actionButtonsCell {
+.tabs {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.65rem;
 }
 
+.tab,
+.tabActive {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  min-height: 3.2rem;
+  padding: 0.55rem 1rem 0.55rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #1d222a, #171b21);
+  color: rgba(235, 239, 245, 0.72);
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tab:hover {
+  border-color: rgba(215, 173, 85, 0.38);
+  background: linear-gradient(145deg, #252a32, #1c2026);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.tabActive {
+  border-color: rgba(215, 173, 85, 0.65);
+  background: linear-gradient(145deg, #352f20, #242118);
+  color: #f5d992;
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.2),
+    inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.tabActive::after {
+  position: absolute;
+  right: 1rem;
+  bottom: -1px;
+  left: 1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: #d7ad55;
+  content: "";
+}
+
+.tabIcon {
+  display: grid;
+  flex: 0 0 2.1rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.045);
+  color: #c4cad2;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.tabActive .tabIcon {
+  border-color: rgba(215, 173, 85, 0.4);
+  background: rgba(215, 173, 85, 0.14);
+  color: #f0c76f;
+}
+
+.tab:focus-visible,
+.tabActive:focus-visible {
+  outline: 2px solid #f0c76f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .tabBar {
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .tabs {
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .tab,
+  .tabActive {
+    flex: 1;
+    justify-content: center;
+    gap: 0.45rem;
+    padding-inline: 0.45rem;
+    font-size: 0.9rem;
+  }
+
+  .tabIcon {
+    flex-basis: 1.9rem;
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+}

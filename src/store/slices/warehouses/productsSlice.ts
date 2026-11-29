@@ -50,6 +50,21 @@ const warehouseProductsSlice = createSlice({
     clearWarehouseProductsError: (state) => {
       state.error = null;
     },
+    updateWarehouseProductSalePrice: (
+      state,
+      action: PayloadAction<{
+        warehouseId: number;
+        productId: number;
+        salePrice: number;
+      }>,
+    ) => {
+      const item = state.items.find(
+        (entry) =>
+          entry.warehouseId === action.payload.warehouseId &&
+          entry.productId === action.payload.productId,
+      );
+      if (item) item.salePrice = action.payload.salePrice;
+    },
     resetWarehouseProductsState: () => initialState,
   },
   extraReducers: (builder) => {
@@ -82,8 +97,11 @@ const warehouseProductsSlice = createSlice({
   },
 });
 
-export const { clearWarehouseProductsError, resetWarehouseProductsState } =
-  warehouseProductsSlice.actions;
+export const {
+  clearWarehouseProductsError,
+  updateWarehouseProductSalePrice,
+  resetWarehouseProductsState,
+} = warehouseProductsSlice.actions;
 
 export default warehouseProductsSlice.reducer;
 

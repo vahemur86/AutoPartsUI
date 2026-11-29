@@ -6,8 +6,6 @@ import { getApiErrorMessage } from "@/utils";
 
 // types
 import type {
-  AddProductToWarehouseRequest,
-  AddProductToWarehouseResponse,
   TransferProductRequest,
   TransferProductResponse,
   GetWarehouseProductsParams,
@@ -15,6 +13,8 @@ import type {
   GetShopProductsParams,
   GetShopProductsResponse,
   SearchShopProductsParams,
+  UpdateWarehouseSalePriceResponse,
+  WarehouseSalePriceHistoryItem,
 } from "@/types/warehouses/warehouseProduct";
 
 const performRequest = async <T>(
@@ -29,21 +29,6 @@ const performRequest = async <T>(
     throw new Error(getApiErrorMessage(error, defaultErrorMessage));
   }
 };
-
-export const addProductToWarehouse = ({
-  cashRegisterId,
-  ...body
-}: AddProductToWarehouseRequest) =>
-  performRequest(
-    (headers) =>
-      api.post<AddProductToWarehouseResponse>(
-        `/WarehouseProduct/add-product`,
-        body,
-        { headers },
-      ),
-    cashRegisterId,
-    "Failed to add product to warehouse.",
-  );
 
 export const transferProduct = ({
   cashRegisterId,
@@ -73,6 +58,34 @@ export const getWarehouseProducts = ({
     cashRegisterId,
     "Failed to fetch warehouse products.",
   );
+
+export const updateWarehouseProductSalePrice = async ({
+  warehouseId,
+  productId,
+  salePrice,
+  reason,
+}: {
+  warehouseId: number;
+  productId: number;
+  salePrice: number;
+  reason: string | null;
+}): Promise<UpdateWarehouseSalePriceResponse> => {
+  const response = await api.put<UpdateWarehouseSalePriceResponse>(
+    `/admin/warehouses/${warehouseId}/products/${productId}/sale-price`,
+    { salePrice, reason },
+  );
+  return response.data;
+};
+
+export const getWarehouseProductSalePriceHistory = async (
+  warehouseId: number,
+  productId: number,
+): Promise<WarehouseSalePriceHistoryItem[]> => {
+  const response = await api.get<WarehouseSalePriceHistoryItem[]>(
+    `/admin/warehouses/${warehouseId}/products/${productId}/sale-price-history`,
+  );
+  return response.data;
+};
 
 export const getShopProducts = ({
   shopId,

@@ -14,12 +14,25 @@ const resolveImageUrl = (imageUrl: string, refreshKey: number) => {
     return url;
   }
 
-  const baseUrl = API_BASE_URL?.replace(/\/+$/, "");
-  const resolved = baseUrl
-    ? `${baseUrl}/${url.replace(/^\/+/, "")}`
-    : url;
+  let resolved = url;
+  try {
+    if (API_BASE_URL) {
+      const base = new URL(API_BASE_URL);
+      resolved = url.startsWith("/")
+        ? new URL(url, base.origin).toString()
+        : new URL(url, `${API_BASE_URL.replace(/\/+$/, "")}/`).toString();
+    }
+  } catch {
+    resolved = url;
+  }
   if (refreshKey === 0) return resolved;
-  return `${resolved}${resolved.includes("?") ? "&" : "?"}v=${refreshKey}`;
+  try {
+    const refreshedUrl = new URL(resolved, window.location.origin);
+    refreshedUrl.searchParams.set("v", String(refreshKey));
+    return refreshedUrl.toString();
+  } catch {
+    return resolved;
+  }
 };
 
 interface ProductImageProps {
@@ -27,6 +40,7 @@ interface ProductImageProps {
   imageUrl?: string | null;
   alt: string;
   className?: string;
+  fallbackToProductEndpoint?: boolean;
 }
 
 export const ProductImage = ({
@@ -34,12 +48,14 @@ export const ProductImage = ({
   imageUrl,
   alt,
   className,
+  fallbackToProductEndpoint = true,
 }: ProductImageProps) => {
   const [src, setSrc] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [fallbackAttemptKey, setFallbackAttemptKey] = useState<string | null>(null);
   const imageRequestKey = JSON.stringify([productId, imageUrl?.trim() ?? "", refreshKey]);
-  const useImageEndpoint = !imageUrl?.trim() || fallbackAttemptKey === imageRequestKey;
+  const useImageEndpoint = fallbackToProductEndpoint &&
+    (!imageUrl?.trim() || fallbackAttemptKey === imageRequestKey);
 
   useEffect(() => {
     const handleImageChanged = (event: Event) => {
@@ -61,6 +77,10 @@ export const ProductImage = ({
       setSrc(resolveImageUrl(imageUrl, refreshKey));
       return () => { active = false; };
     }
+    if (!fallbackToProductEndpoint) {
+      setSrc(null);
+      return () => { active = false; };
+    }
 
     void getProductImage(productId)
       .then((data) => {
@@ -76,7 +96,7 @@ export const ProductImage = ({
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [productId, imageUrl, refreshKey, useImageEndpoint]);
+  }, [productId, imageUrl, refreshKey, useImageEndpoint, fallbackToProductEndpoint]);
 
   const showImage = Boolean(src);
 
@@ -93,7 +113,7 @@ export const ProductImage = ({
           alt={alt}
           loading="lazy"
           onError={() => {
-            if (useImageEndpoint) {
+            if (useImageEndpoint || !fallbackToProductEndpoint) {
               if (src.startsWith("blob:")) URL.revokeObjectURL(src);
               setSrc(null);
               return;
