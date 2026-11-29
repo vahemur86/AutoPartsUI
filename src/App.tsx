@@ -230,7 +230,7 @@ export const App = () => {
             <Route
               element={<ProtectedRoute allowedRoles={["Agent"]} />}
             >
-              <Route path="/agent-portal" element={<AgentPortal />} />
+              <Route path="/agent-portal/*" element={<AgentPortal />} />
             </Route>
 
             {/* OPERATOR / CASHIER SPECIFIC ROUTES */}

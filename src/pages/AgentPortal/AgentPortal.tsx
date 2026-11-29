@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useMatch, useNavigate } from "react-router-dom";
 import {
   Bar,
   BarChart,
@@ -15,6 +15,8 @@ import {
   YAxis,
 } from "recharts";
 import {
+  ArrowUpDown,
+  Check,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -37,16 +39,20 @@ import {
   PanelLeftOpen,
   Plus,
   RefreshCw,
+  Search,
+  SlidersHorizontal,
   ShoppingCart,
   Send,
   Store,
   UserRound,
+  Wallet,
   X,
 } from "lucide-react";
 import { Button, ConfirmationModal, TextField } from "@/ui-kit";
 import { agentPortalService } from "@/services/agentPortal";
 import { AgentNotifications } from "./AgentNotifications";
 import { getProducts } from "@/services/products";
+import { getCategoriesTree } from "@/services/settings/productSettings";
 import { ProductImage } from "@/components/products/ProductImage";
 import { getShops } from "@/services/settings/shop";
 import i18n from "@/i18n/config";
@@ -58,7 +64,7 @@ import type { AgentDto, AgentProductCreditSaleDto, AgentProductDebtDto, AgentPro
 import type { AgentAdvanceDto, AgentContractListItemDto } from "@/types/agentContracts";
 import type { PowderDeliveryDto, PowderDeliveryListItemDto } from "@/types/powderDeliveries";
 import type { AgentNotification, AgentOrderRequest, AgentOrderRequestStatus, AgentPortalFinancialContract, AgentPortalFinancialSummary } from "@/types/agentPortal";
-import type { Shop } from "@/types/settings";
+import type { CategoryNode, Shop } from "@/types/settings";
 import type { ShopProductItem } from "@/types/warehouses/warehouseProduct";
 import styles from "./AgentPortal.module.css";
 import { CallingHistory } from "@/components/calling/CallingHistory";
@@ -66,6 +72,113 @@ import { CallingStatusButton } from "@/components/calling/CallingProvider";
 
 type PortalSection = "overview" | "profile" | "contracts" | "advances" | "deliveries" | "debt" | "orders" | "myRequests";
 type PageResult<T> = PagedResult<T>;
+const PORTAL_SECTION_PATHS: Record<PortalSection, string> = {
+  overview: "/agent-portal/overview",
+  profile: "/agent-portal/profile",
+  contracts: "/agent-portal/contracts",
+  advances: "/agent-portal/advances",
+  deliveries: "/agent-portal/deliveries",
+  debt: "/agent-portal/debt",
+  orders: "/agent-portal/orders",
+  myRequests: "/agent-portal/my-requests",
+};
+const PORTAL_SECTION_IDS = Object.keys(PORTAL_SECTION_PATHS) as PortalSection[];
+const PORTAL_MORE_PATH = "/agent-portal/more";
+const isPortalSection = (value: unknown): value is PortalSection =>
+  PORTAL_SECTION_IDS.some((section) => section === value);
+const getPortalSectionFromPath = (pathname: string): PortalSection =>
+  PORTAL_SECTION_IDS.find((section) => {
+    const sectionPath = PORTAL_SECTION_PATHS[section];
+    return pathname === sectionPath || pathname.startsWith(`${sectionPath}/`);
+  }) ?? "orders";
+type ShopCatalogItem = ShopProductItem & {
+  product?: NonNullable<ShopProductItem["product"]> & Pick<Product, "name">;
+};
+type ProductCategoryOption = {
+  id: number;
+  name: string;
+  depth: number;
+  parentCategoryId: number | null;
+  productCategoryIds: number[];
+};
+type CategoryFilterNode = ProductCategoryOption & {
+  children: CategoryFilterNode[];
+};
+
+interface CategoryFilterTreeProps {
+  categories: CategoryFilterNode[];
+  expandedCategoryIds: Set<number>;
+  selectedCategoryId: number | null;
+  onSelect: (categoryId: number) => void;
+  onToggle: (categoryId: number) => void;
+}
+
+function CategoryFilterTree({
+  categories,
+  expandedCategoryIds,
+  selectedCategoryId,
+  onSelect,
+  onToggle,
+}: CategoryFilterTreeProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className={styles.categoryTreeLevel}>
+      {categories.map((category) => {
+        const isExpanded = expandedCategoryIds.has(category.id);
+        const hasChildren = category.children.length > 0;
+
+        return (
+          <div className={styles.categoryTreeNode} key={category.id}>
+            <div className={styles.categoryTreeRow}>
+              <label
+                className={styles.categoryChoice}
+                data-selected={selectedCategoryId === category.id}
+              >
+                <input
+                  className={styles.categoryInput}
+                  type="radio"
+                  name="agent-catalog-category"
+                  checked={selectedCategoryId === category.id}
+                  onChange={() => onSelect(category.id)}
+                />
+                <span className={styles.categoryCheckbox} aria-hidden="true" />
+                <span className={styles.categoryChoiceText}>{category.name}</span>
+              </label>
+              {hasChildren && (
+                <button
+                  type="button"
+                  className={styles.categoryTreeExpand}
+                  aria-expanded={isExpanded}
+                  aria-label={t(
+                    isExpanded ? "agentPortal.collapseCategory" : "agentPortal.expandCategory",
+                    { category: category.name },
+                  )}
+                  onClick={() => onToggle(category.id)}
+                >
+                  {isExpanded
+                    ? <ChevronDown size={17} aria-hidden="true" />
+                    : <ChevronRight size={17} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+            {hasChildren && isExpanded && (
+              <div className={styles.categoryTreeChildren}>
+                <CategoryFilterTree
+                  categories={category.children}
+                  expandedCategoryIds={expandedCategoryIds}
+                  selectedCategoryId={selectedCategoryId}
+                  onSelect={onSelect}
+                  onToggle={onToggle}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const PAGE_SIZE = 10;
 const ORDER_REQUEST_PAGE_SIZE = 50;
@@ -99,6 +212,14 @@ const FINANCIAL_CHART_COLORS = {
   secondary: "#64748B",
   neutral: "#9CA3AF",
 } as const;
+const PRODUCT_CARD_TONES = [
+  { accent: "#6d8d72", surface: "#f2f6f0" },
+  { accent: "#6b87a0", surface: "#f1f5f8" },
+  { accent: "#b78655", surface: "#fbf5ee" },
+  { accent: "#8b79a5", surface: "#f5f2f8" },
+  { accent: "#778899", surface: "#f2f5f7" },
+  { accent: "#a36f69", surface: "#faf2f0" },
+] as const;
 const isTabletViewport = () =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
@@ -107,7 +228,139 @@ const PORTAL_LANGUAGES = [
   { code: "am", label: "Հայերեն" },
   { code: "en", label: "English" },
   { code: "ru", label: "Русский" },
-];
+] as const;
+type PortalLanguageCode = (typeof PORTAL_LANGUAGES)[number]["code"];
+
+interface PortalLanguageDropdownProps {
+  value: PortalLanguageCode;
+  onChange: (language: PortalLanguageCode) => void;
+}
+
+const PortalLanguageDropdown = ({ value, onChange }: PortalLanguageDropdownProps) => {
+  const { t } = useTranslation();
+  const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = Math.max(0, PORTAL_LANGUAGES.findIndex(({ code }) => code === value));
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(selectedIndex);
+  const selectedLanguage = PORTAL_LANGUAGES[selectedIndex];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      } else if (event.key === "Tab") {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) optionRefs.current[activeIndex]?.focus();
+  }, [activeIndex, isOpen]);
+
+  const openAtSelectedLanguage = () => {
+    setActiveIndex(selectedIndex);
+    setIsOpen((open) => !open);
+  };
+
+  const moveActiveOption = (index: number) => {
+    const nextIndex = (index + PORTAL_LANGUAGES.length) % PORTAL_LANGUAGES.length;
+    setActiveIndex(nextIndex);
+    optionRefs.current[nextIndex]?.focus();
+  };
+
+  const selectLanguage = (language: PortalLanguageCode) => {
+    onChange(language);
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  return (
+    <div className={styles.languageDropdown} ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.languageTrigger}
+        aria-label={`${t("header.language")}: ${selectedLanguage.label}`}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={listId}
+        onClick={openAtSelectedLanguage}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setActiveIndex(selectedIndex);
+            setIsOpen(true);
+          }
+        }}
+      >
+        <Languages size={15} className={styles.languageIcon} aria-hidden="true" />
+        <span className={styles.languageValue}>{selectedLanguage.label}</span>
+        <ChevronDown size={12} className={styles.languageChevron} aria-hidden="true" />
+      </button>
+      {isOpen && (
+        <div
+          id={listId}
+          className={styles.languageMenu}
+          role="listbox"
+          aria-label={t("header.language")}
+        >
+          <div className={styles.languageMenuHeading}>{t("header.language")}</div>
+          {PORTAL_LANGUAGES.map(({ code, label }, index) => {
+            const isSelected = code === value;
+            return (
+              <button
+                key={code}
+                ref={(element) => { optionRefs.current[index] = element; }}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={activeIndex === index ? 0 : -1}
+                lang={code}
+                className={`${styles.languageOption} ${isSelected ? styles.languageOptionSelected : ""}`}
+                onFocus={() => setActiveIndex(index)}
+                onClick={() => selectLanguage(code)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    moveActiveOption(index + 1);
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    moveActiveOption(index - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    moveActiveOption(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    moveActiveOption(PORTAL_LANGUAGES.length - 1);
+                  }
+                }}
+              >
+                <span className={styles.languageCode}>{code.toUpperCase()}</span>
+                <span className={styles.languageOptionLabel}>{label}</span>
+                {isSelected && <Check size={15} className={styles.languageOptionCheck} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const formatAmd = (value: number | null | undefined) =>
   `${Number(value ?? 0).toLocaleString()} AMD`;
@@ -249,10 +502,120 @@ const EmptyState = ({ text }: { text: string }) => (
   <div className={styles.emptyState}><Package size={22} aria-hidden="true" /><p>{text}</p></div>
 );
 
+type AgentPortalDropdownOption = {
+  value: string;
+  label: string;
+};
+
+const AgentPortalDropdown = ({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+  leadingIcon,
+  showLabel = true,
+  disabled = false,
+}: {
+  label: string;
+  value: string;
+  options: AgentPortalDropdownOption[];
+  onChange: (value: string) => void;
+  className?: string;
+  leadingIcon?: ReactNode;
+  showLabel?: boolean;
+  disabled?: boolean;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const selectedOption = options.find((option) => option.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={rootRef} className={`${styles.filterDropdown} ${className ?? ""}`}>
+      {showLabel && <span className={styles.filterDropdownLabel}>{label}</span>}
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.filterDropdownTrigger}
+        aria-label={`${label}: ${selectedOption?.label ?? ""}`}
+        aria-expanded={isOpen}
+        aria-controls={menuId}
+        disabled={disabled}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        {leadingIcon}
+        <span>{selectedOption?.label}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <div id={menuId} className={styles.filterDropdownMenu} role="group" aria-label={label} hidden={!isOpen}>
+        {options.map((option) => {
+          const isSelected = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`${styles.filterDropdownOption} ${isSelected ? styles.filterDropdownOptionSelected : ""}`}
+              aria-pressed={isSelected}
+              onClick={() => {
+                onChange(option.value);
+                setIsOpen(false);
+                triggerRef.current?.focus();
+              }}
+            >
+              <span>{option.label}</span>
+              {isSelected && <Check size={16} aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export const AgentPortal = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const productDetailRoute = useMatch("/agent-portal/shops/:shopId/products/:productId");
+  const detailsShopId = Number(productDetailRoute?.params.shopId);
+  const detailsProductId = Number(productDetailRoute?.params.productId);
+  const isMoreOpen = location.pathname === PORTAL_MORE_PATH;
+  const moreNavigationState = location.state as {
+    backgroundSection?: unknown;
+    backgroundPath?: unknown;
+    openedFromNavigation?: boolean;
+  } | null;
+  const section = isMoreOpen
+    ? isPortalSection(moreNavigationState?.backgroundSection)
+      ? moreNavigationState.backgroundSection
+      : "orders"
+    : productDetailRoute
+      ? "orders"
+      : getPortalSectionFromPath(location.pathname);
   const authUser = useAppSelector((state) => state.auth.user);
   const accessToken = useAppSelector((state) => state.auth.token);
   const allowedShopIds = useMemo(
@@ -261,12 +624,11 @@ export const AgentPortal = () => {
     [authUser],
   );
   const activeLanguage = (i18n.resolvedLanguage || i18n.language).split("-")[0];
-  const [section, setSection] = useState<PortalSection>("overview");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(isTabletViewport);
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreSheetRef = useRef<HTMLElement>(null);
+  const [isMobileHeaderExpanded, setIsMobileHeaderExpanded] = useState(false);
   const [profile, setProfile] = useState<AgentDto | null>(null);
   const [summary, setSummary] = useState<AgentPortalFinancialSummary | null>(null);
   const [profileError, setProfileError] = useState("");
@@ -308,7 +670,9 @@ export const AgentPortal = () => {
   const [retry, setRetry] = useState(0);
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopsLoaded, setShopsLoaded] = useState(false);
-  const [selectedShopId, setSelectedShopId] = useState<number | null>(null);
+  const [selectedShopId, setSelectedShopId] = useState<number | null>(() =>
+    Number.isSafeInteger(detailsShopId) && detailsShopId > 0 ? detailsShopId : null,
+  );
   const [shopLoading, setShopLoading] = useState(false);
   const [shopError, setShopError] = useState("");
   const [products, setProducts] = useState<ShopProductItem[]>([]);
@@ -322,11 +686,30 @@ export const AgentPortal = () => {
   const [shopProductCreditContractsLoading, setShopProductCreditContractsLoading] = useState(false);
   const [shopProductCreditContractsError, setShopProductCreditContractsError] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [minimumPrice, setMinimumPrice] = useState("");
+  const [maximumPrice, setMaximumPrice] = useState("");
+  const [catalogSort, setCatalogSort] = useState<"featured" | "priceAsc" | "priceDesc" | "name">("featured");
+  const [isCatalogSortOpen, setIsCatalogSortOpen] = useState(false);
+  const [isCatalogFilterOpen, setIsCatalogFilterOpen] = useState(false);
+  const [expandedCategoryIds, setExpandedCategoryIds] = useState<Set<number> | null>(null);
+  const [categoryTree, setCategoryTree] = useState<CategoryNode[]>([]);
+  const [categoryTreeLoadedLanguage, setCategoryTreeLoadedLanguage] = useState<string | null>(null);
+  const [categoryTreeError, setCategoryTreeError] = useState("");
+  const [categoryTreeLoading, setCategoryTreeLoading] = useState(false);
   const [selectedItems, setSelectedItems] = useState<Record<number, number>>({});
   const [orderStep, setOrderStep] = useState<"catalog" | "cart">("catalog");
   const [lastAddedProductId, setLastAddedProductId] = useState<number | null>(null);
   const [addAnimationKey, setAddAnimationKey] = useState(0);
   const [cartAnimationKey, setCartAnimationKey] = useState(0);
+  const productSearchInputRef = useRef<HTMLInputElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const catalogActionsRef = useRef<HTMLDivElement>(null);
+  const sortTriggerRef = useRef<HTMLButtonElement>(null);
+  const filterSheetRef = useRef<HTMLElement>(null);
+  const productCardRefs = useRef(new Map<number, HTMLElement>());
+  const pendingProductScrollId = useRef<number | null>(null);
   const [flyingProduct, setFlyingProduct] = useState<{
     productId: number;
     fromX: number;
@@ -343,6 +726,33 @@ export const AgentPortal = () => {
   const [catalogError, setCatalogError] = useState("");
   const [orderSuccess, setOrderSuccess] = useState("");
   const selectedShop = shops.find((shop) => shop.id === selectedShopId) ?? null;
+  const navigateToSection = useCallback((nextSection: PortalSection) => {
+    const targetPath = PORTAL_SECTION_PATHS[nextSection];
+    if (location.pathname !== targetPath) navigate(targetPath);
+  }, [location.pathname, navigate]);
+  const openMoreMenu = useCallback(() => {
+    if (isMoreOpen) return;
+    navigate(PORTAL_MORE_PATH, {
+      state: {
+        backgroundSection: section,
+        backgroundPath: `${location.pathname}${location.search}${location.hash}`,
+        openedFromNavigation: true,
+      },
+    });
+  }, [isMoreOpen, location.hash, location.pathname, location.search, navigate, section]);
+  const closeMoreMenu = useCallback(() => {
+    if (!isMoreOpen) return;
+    if (moreNavigationState?.openedFromNavigation) {
+      navigate(-1);
+      return;
+    }
+
+    const backgroundPath = typeof moreNavigationState?.backgroundPath === "string" &&
+      moreNavigationState.backgroundPath.startsWith("/agent-portal")
+      ? moreNavigationState.backgroundPath
+      : PORTAL_SECTION_PATHS[section];
+    navigate(backgroundPath, { replace: true });
+  }, [isMoreOpen, moreNavigationState, navigate, section]);
 
   const loadIdentity = useCallback(async () => {
     setProfileLoading(true);
@@ -402,15 +812,19 @@ export const AgentPortal = () => {
   }, [loadIdentity, retry]);
 
   useEffect(() => {
-    if (section === "overview") void loadFinancialSummary();
-  }, [section, retry, loadFinancialSummary]);
+    void loadFinancialSummary();
+  }, [retry, loadFinancialSummary]);
 
   useEffect(() => {
     if (!isMoreOpen) return;
     const moreButton = moreButtonRef.current;
+    const rootOverflow = document.documentElement.style.overflow;
+    const bodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsMoreOpen(false);
+        closeMoreMenu();
         return;
       }
 
@@ -433,9 +847,48 @@ export const AgentPortal = () => {
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      document.documentElement.style.overflow = rootOverflow;
+      document.body.style.overflow = bodyOverflow;
       moreButton?.focus();
     };
-  }, [isMoreOpen]);
+  }, [closeMoreMenu, isMoreOpen]);
+
+  useEffect(() => {
+    if (!isCatalogFilterOpen) return;
+    const filterButton = filterButtonRef.current;
+    const rootOverflow = document.documentElement.style.overflow;
+    const bodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsCatalogFilterOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusableElements = filterSheetRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled])',
+      );
+      if (!focusableElements?.length) return;
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    filterSheetRef.current?.querySelector<HTMLElement>("button")?.focus();
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.documentElement.style.overflow = rootOverflow;
+      document.body.style.overflow = bodyOverflow;
+      filterButton?.focus();
+    };
+  }, [isCatalogFilterOpen]);
 
   useEffect(() => {
     let wasTablet = isTabletViewport();
@@ -479,6 +932,40 @@ export const AgentPortal = () => {
     void loadAgentShops();
     return () => { active = false; };
   }, [section, shopsLoaded, allowedShopIds, retry, t]);
+
+  useEffect(() => {
+    if (!productDetailRoute || !shopsLoaded) return;
+    if (!shops.some((shop) => shop.id === detailsShopId)) {
+      navigate("/agent-portal", { replace: true });
+    }
+  }, [productDetailRoute, detailsShopId, shopsLoaded, shops, navigate]);
+
+  useEffect(() => {
+    if (
+      section !== "orders" ||
+      productDetailRoute ||
+      categoryTreeLoadedLanguage === activeLanguage
+    ) return;
+    let active = true;
+    setCategoryTreeLoading(true);
+    setCategoryTreeError("");
+    getCategoriesTree()
+      .then((response) => {
+        if (!active) return;
+        setCategoryTree(response.rootCategories);
+        setCategoryTreeLoadedLanguage(activeLanguage);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCategoryTree([]);
+        setCategoryTreeError(t("agentPortal.categoryTreeLoadError"));
+        setCategoryTreeLoadedLanguage(activeLanguage);
+      })
+      .finally(() => {
+        if (active) setCategoryTreeLoading(false);
+      });
+    return () => { active = false; };
+  }, [section, productDetailRoute, categoryTreeLoadedLanguage, activeLanguage, t]);
 
   useEffect(() => {
     if (
@@ -682,7 +1169,7 @@ export const AgentPortal = () => {
     return () => { active = false; };
   }, [section, contractsPage, advancesPage, deliveriesPage, deliveryStatus, deliveryDateFrom, deliveryDateTo, salesPage, debtContract, orderFilter, ordersPage, retry, t]);
 
-  const shopProductsWithCatalog = useMemo(
+  const shopProductsWithCatalog = useMemo<ShopCatalogItem[]>(
     () => products.map((item) => {
       const productId = item.productId ?? item.product?.id;
       const catalogProduct = productId == null
@@ -701,13 +1188,225 @@ export const AgentPortal = () => {
     }),
     [products, productDirectory],
   );
+  const productDetailsItem = productDetailRoute &&
+    selectedShopId === detailsShopId &&
+    catalogShopId === detailsShopId
+    ? shopProductsWithCatalog.find((item) => item.productId === detailsProductId)
+    : undefined;
+  const productCategories = useMemo(() => {
+    const categoryNames = new Map<number, string>();
+    for (const item of shopProductsWithCatalog) {
+      const categoryId = item.product?.categoryId;
+      const categoryName = item.product?.categoryName?.trim();
+      if (typeof categoryId === "number" && categoryName) {
+        categoryNames.set(categoryId, categoryName);
+      }
+    }
+    const options: ProductCategoryOption[] = [];
+    const visited = new Set<number>();
+
+    const collectProductCategoryIds = (node: CategoryNode): Set<number> => {
+      const ids = new Set<number>();
+      if (categoryNames.has(node.id)) ids.add(node.id);
+      node.subCategories?.forEach((child) => {
+        collectProductCategoryIds(child).forEach((id) => ids.add(id));
+      });
+      return ids;
+    };
+
+    const visit = (nodes: CategoryNode[], depth: number, parentId: number | null) => {
+      [...nodes]
+        .sort((left, right) => left.displayOrder - right.displayOrder)
+        .forEach((node) => {
+          visited.add(node.id);
+          const productCategoryIds = [...collectProductCategoryIds(node)];
+          if (productCategoryIds.length) {
+            options.push({
+              id: node.id,
+              name: node.name?.trim() || categoryNames.get(node.id) || node.code,
+              depth,
+              parentCategoryId: node.parentCategoryId ?? parentId,
+              productCategoryIds,
+            });
+          }
+          visit(node.subCategories ?? [], depth + 1, node.id);
+        });
+    };
+
+    visit(categoryTree, 0, null);
+    [...categoryNames.entries()]
+      .filter(([id]) => !visited.has(id))
+      .sort((left, right) => left[1].localeCompare(right[1], activeLanguage))
+      .forEach(([id, name]) => {
+        options.push({ id, name, depth: 0, parentCategoryId: null, productCategoryIds: [id] });
+      });
+    return options;
+  }, [shopProductsWithCatalog, categoryTree, activeLanguage]);
+  const categoryFilterTree = useMemo(() => {
+    const nodesById = new Map<number, CategoryFilterNode>();
+    const roots: CategoryFilterNode[] = [];
+
+    productCategories.forEach((category) => {
+      nodesById.set(category.id, { ...category, children: [] });
+    });
+    productCategories.forEach((category) => {
+      const filterNode = nodesById.get(category.id);
+      if (!filterNode) return;
+      const parent = category.parentCategoryId === null
+        ? undefined
+        : nodesById.get(category.parentCategoryId);
+      if (parent) parent.children.push(filterNode);
+      else roots.push(filterNode);
+    });
+    return roots;
+  }, [productCategories]);
+  const defaultExpandedCategoryIds = useMemo(
+    () => new Set(categoryFilterTree
+      .filter((category) => category.depth === 0 && category.children.length > 0)
+      .map((category) => category.id)),
+    [categoryFilterTree],
+  );
+  const visibleExpandedCategoryIds = expandedCategoryIds ?? defaultExpandedCategoryIds;
+  const selectedCategoryAncestors = useMemo(() => {
+    const ancestors = new Set<number>();
+    let category = productCategories.find((option) => option.id === selectedCategoryId);
+    while (category?.parentCategoryId != null) {
+      const parentId = category.parentCategoryId;
+      if (ancestors.has(parentId)) break;
+      ancestors.add(parentId);
+      category = productCategories.find((option) => option.id === parentId);
+    }
+    return ancestors;
+  }, [productCategories, selectedCategoryId]);
+
+  useEffect(() => {
+    if (!isCatalogFilterOpen || selectedCategoryAncestors.size === 0) return;
+    setExpandedCategoryIds((current) => {
+      const next = new Set(current ?? defaultExpandedCategoryIds);
+      let changed = false;
+      selectedCategoryAncestors.forEach((ancestorId) => {
+        if (!next.has(ancestorId)) {
+          next.add(ancestorId);
+          changed = true;
+        }
+      });
+      return changed ? next : current;
+    });
+  }, [
+    isCatalogFilterOpen,
+    selectedCategoryAncestors,
+    defaultExpandedCategoryIds,
+  ]);
+  const selectedCategoryProductIds = useMemo(() => {
+    const selectedCategory = productCategories.find(
+      (category) => category.id === selectedCategoryId,
+    );
+    return new Set(
+      selectedCategory?.productCategoryIds ??
+        (selectedCategoryId === null ? [] : [selectedCategoryId]),
+    );
+  }, [productCategories, selectedCategoryId]);
+  const brandOptions = useMemo(
+    () => [...new Set(shopProductsWithCatalog
+      .map((item) => item.product?.brandName?.trim())
+      .filter((brand): brand is string => Boolean(brand)))]
+      .sort((left, right) => left.localeCompare(right, activeLanguage)),
+    [shopProductsWithCatalog, activeLanguage],
+  );
+  const catalogSortOptions: { value: typeof catalogSort; label: string }[] = [
+    { value: "featured", label: t("agentPortal.sortRecommended") },
+    { value: "priceAsc", label: t("agentPortal.sortPriceAscending") },
+    { value: "priceDesc", label: t("agentPortal.sortPriceDescending") },
+    { value: "name", label: t("agentPortal.sortName") },
+  ];
+  const selectedSortLabel = catalogSortOptions.find(
+    (option) => option.value === catalogSort,
+  )?.label ?? t("agentPortal.sortBy");
+  const activeCatalogFilterCount =
+    Number(selectedCategoryId !== null) +
+    selectedBrands.length +
+    Number(Boolean(minimumPrice || maximumPrice));
   const visibleProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
-    return shopProductsWithCatalog.filter((item) =>
-      [item.product?.code, item.product?.sku, item.product?.brandName, item.product?.categoryName]
-        .some((value) => value?.toLowerCase().includes(query)),
-    ).slice(0, 40);
-  }, [shopProductsWithCatalog, productSearch]);
+    const minPriceValue = Number(minimumPrice);
+    const maxPriceValue = Number(maximumPrice);
+    const minPrice = minimumPrice.trim() && Number.isFinite(minPriceValue) ? minPriceValue : null;
+    const maxPrice = maximumPrice.trim() && Number.isFinite(maxPriceValue) ? maxPriceValue : null;
+    const filtered = shopProductsWithCatalog.filter((item) => {
+      const matchesCategory =
+        selectedCategoryId === null ||
+        (item.product?.categoryId != null &&
+          selectedCategoryProductIds.has(item.product.categoryId));
+      const matchesBrand =
+        selectedBrands.length === 0 ||
+        selectedBrands.includes(item.product?.brandName?.trim() ?? "");
+      const matchesPrice =
+        (minPrice === null || item.salePrice >= minPrice) &&
+        (maxPrice === null || item.salePrice <= maxPrice);
+      const matchesQuery = [
+        item.product?.name,
+        item.product?.code,
+        item.product?.sku,
+        item.product?.brandName,
+        item.product?.categoryName,
+      ]
+        .some((value) => value?.toLowerCase().includes(query));
+      return matchesCategory && matchesBrand && matchesPrice && matchesQuery;
+    });
+    if (catalogSort === "priceAsc") {
+      filtered.sort((left, right) => left.salePrice - right.salePrice);
+    } else if (catalogSort === "priceDesc") {
+      filtered.sort((left, right) => right.salePrice - left.salePrice);
+    } else if (catalogSort === "name") {
+      filtered.sort((left, right) =>
+        (left.product?.name?.trim() || left.product?.code || "")
+          .localeCompare(right.product?.name?.trim() || right.product?.code || "", activeLanguage),
+      );
+    }
+    return filtered.slice(0, 40);
+  }, [
+    shopProductsWithCatalog,
+    productSearch,
+    selectedCategoryId,
+    selectedCategoryProductIds,
+    selectedBrands,
+    minimumPrice,
+    maximumPrice,
+    catalogSort,
+    activeLanguage,
+  ]);
+
+  useEffect(() => {
+    if (!isCatalogSortOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !catalogActionsRef.current?.contains(event.target)
+      ) {
+        setIsCatalogSortOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsCatalogSortOpen(false);
+        sortTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCatalogSortOpen]);
+
+  useEffect(() => {
+    if (productDetailRoute || pendingProductScrollId.current === null) return;
+    const card = productCardRefs.current.get(pendingProductScrollId.current);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    pendingProductScrollId.current = null;
+  }, [productDetailRoute, visibleProducts]);
 
   const selectedProductSummary = useMemo(
     () => Object.entries(selectedItems)
@@ -990,15 +1689,15 @@ export const AgentPortal = () => {
   const handleOpenNotification = useCallback((notification: AgentNotification) => {
     if (notification.relatedEntityType === "AgentOrderRequest" || notification.type.startsWith("Order")) {
       setOrdersPage(1);
-      setSection("myRequests");
+      navigateToSection("myRequests");
     } else if (notification.relatedEntityType === "AgentAdvance") {
       setAdvancesPage(1);
-      setSection("advances");
+      navigateToSection("advances");
     } else if (notification.relatedEntityType === "AgentContract" || notification.type.startsWith("Contract")) {
       setContractsPage(1);
-      setSection("contracts");
+      navigateToSection("contracts");
     }
-  }, []);
+  }, [navigateToSection]);
 
   const submitOrder = async () => {
     const shopId = selectedShop?.id;
@@ -1031,7 +1730,7 @@ export const AgentPortal = () => {
       setOrderSuccess(t("agentPortal.orderSubmitted"));
       setOrdersPage(1);
       setExpandedOrderId(null);
-      setSection("myRequests");
+      navigateToSection("myRequests");
     } catch (error: unknown) {
       setSectionError(error instanceof Error ? error.message : t("agentPortal.submitError"));
     } finally {
@@ -1093,44 +1792,98 @@ export const AgentPortal = () => {
   const moreMobileSections = sections.filter(({ id }) =>
     !primaryMobileSections.some((primary) => primary.id === id),
   );
+  const mobileNavAccent: Record<PortalSection, string> = {
+    overview: "#269C91",
+    contracts: "#D69A32",
+    orders: "#DF7950",
+    myRequests: "#6D9B68",
+    advances: "#269C91",
+    deliveries: "#D69A32",
+    debt: "#528BC5",
+    profile: "#9274BD",
+  };
+  const mobileNavAccentSurface: Record<PortalSection, string> = {
+    overview: "#EAF6F4",
+    contracts: "#FBF2DF",
+    orders: "#FBEDE7",
+    myRequests: "#EDF5EA",
+    advances: "#E1F3EF",
+    deliveries: "#FBF0D9",
+    debt: "#E5EFFA",
+    profile: "#F0E9F8",
+  };
+  const moreTouchStartY = useRef<number | null>(null);
+  const hasBalanceContracts = dustContracts.length > 0 || productCreditFinancialContracts.length > 0;
+  const hasBalanceSummary = !summaryLoading && !summaryError && hasBalanceContracts;
+  const showBalanceToggle = summaryLoading || Boolean(summaryError) || hasBalanceContracts;
+  const headerRefreshButton = (
+    <Button
+      variant="secondary"
+      size="small"
+      className={styles.refreshButton}
+      aria-label={t("agentPortal.refresh")}
+      title={t("agentPortal.refresh")}
+      onClick={() => setRetry((current) => current + 1)}
+    >
+      <RefreshCw size={15} aria-hidden="true" />
+    </Button>
+  );
+  const headerBalanceToggleButton = (
+    <button
+      type="button"
+      className={styles.mobileHeaderToggle}
+      onClick={() => {
+        if (hasBalanceSummary) {
+          setIsMobileHeaderExpanded((expanded) => !expanded);
+        } else {
+          void loadFinancialSummary();
+        }
+      }}
+      aria-expanded={hasBalanceSummary && isMobileHeaderExpanded}
+      aria-busy={summaryLoading}
+      aria-label={t("agentPortal.accountBalance")}
+      title={t("agentPortal.accountBalance")}
+      disabled={summaryLoading}
+    >
+      <Wallet size={16} className={styles.mobileBalanceIcon} aria-hidden="true" />
+      {isMobileHeaderExpanded
+        ? <ChevronUp size={16} className={styles.desktopBalanceChevron} aria-hidden="true" />
+        : <ChevronDown size={16} className={styles.desktopBalanceChevron} aria-hidden="true" />}
+    </button>
+  );
 
   return (
     <main className={`${styles.page} ${styles.agentPortalPage}`}>
       <header className={styles.header}>
         <div className={styles.headerUtilityRow}>
-          <AgentNotifications
-            accessToken={accessToken}
-            onOpenNotification={handleOpenNotification}
-            onOrderRequestDecision={(notification) => void handleOrderDecisionNotification(notification)}
-            onRefreshOrderRequests={() => void refreshOrderRequests()}
-          />
-          <div className={styles.headerActions}>
+          <div className={styles.headerPrimaryActions}>
+            <AgentNotifications
+              accessToken={accessToken}
+              onOpenNotification={handleOpenNotification}
+              onOrderRequestDecision={(notification) => void handleOrderDecisionNotification(notification)}
+              onRefreshOrderRequests={() => void refreshOrderRequests()}
+            />
             <CallingStatusButton />
-            <label className={styles.languageControl}>
-              <Languages size={16} aria-hidden="true" />
-              <select
-                aria-label={t("header.language")}
-                value={PORTAL_LANGUAGES.some(({ code }) => code === activeLanguage) ? activeLanguage : "en"}
-                onChange={(event) => {
-                  const language = event.target.value;
-                  void i18n.changeLanguage(language);
-                  localStorage.setItem("i18nextLng", language);
-                }}
-              >
-                {PORTAL_LANGUAGES.map(({ code, label }) => (
-                  <option key={code} value={code}>{label}</option>
-                ))}
-              </select>
-            </label>
+          </div>
+          <div className={styles.headerActions}>
+            <PortalLanguageDropdown
+              value={PORTAL_LANGUAGES.find(({ code }) => code === activeLanguage)?.code ?? "en"}
+              onChange={(language) => {
+                void i18n.changeLanguage(language);
+                localStorage.setItem("i18nextLng", language);
+              }}
+            />
             <Button
               variant="secondary"
               size="small"
               className={styles.logoutButton}
+              aria-label={t("header.logout")}
               onClick={() => setIsLogoutConfirmOpen(true)}
               disabled={isLoggingOut}
               aria-busy={isLoggingOut}
             >
-              <LogOut size={15} aria-hidden="true" /> {t("header.logout")}
+              <LogOut size={15} aria-hidden="true" />
+              <span className={styles.logoutLabel}>{t("header.logout")}</span>
             </Button>
           </div>
         </div>
@@ -1149,54 +1902,61 @@ export const AgentPortal = () => {
                   <h1>{profile ? getFullName(profile) : authUser?.username || t("agentPortal.portalTitle")}</h1>
                   {profile && (
                     <span className={`${styles.statusBadge} ${getStatusToneClass(profile.status, AGENT_STATUS_BY_VALUE)}`}>
-                      {getStatusText(profile.status, t)}
+                      <span className={styles.statusLabel}>{getStatusText(profile.status, t)}</span>
                     </span>
                   )}
-                </div>
-                <div className={styles.identityMeta}>
-                  {profile && <p>{t("agentPortal.agentCode")}: <strong>{profile.code}</strong></p>}
-                  <Button variant="secondary" size="small" className={styles.refreshButton} onClick={() => setRetry((current) => current + 1)}>
-                    <RefreshCw size={15} aria-hidden="true" /> {t("agentPortal.refresh")}
-                  </Button>
                 </div>
               </div>
             </div>
           </div>
-          {!summaryLoading && !summaryError && (dustContracts.length > 0 || productCreditFinancialContracts.length > 0) && (
-            <div className={styles.balanceSummary}>
-              <span>{t("agentPortal.accountBalance")}</span>
-              <div className={`${styles.balanceValues} ${
-                (dustContracts.length > 0) !== (productCreditFinancialContracts.length > 0)
-                  ? styles.balanceValuesSingle
-                  : ""
-              }`}>
-                {productCreditFinancialContracts.length > 0 && (
-                  <div className={`${styles.balanceItem} ${styles.productBalanceItem}`}>
-                    <small>{t("agentPortal.productCreditBalance")}</small>
-                    <strong>{isBalanceVisible ? summaryValue(summary?.balances?.productCreditAvailableAmd) : "••••••"}</strong>
+          <div className={styles.headerBalanceActions}>
+            {hasBalanceSummary ? (
+              <div className={`${styles.balanceSummary} ${isMobileHeaderExpanded ? "" : styles.mobileHeaderCollapsed}`}>
+                <div className={styles.balanceSummaryHeading}>
+                  <span>{t("agentPortal.accountBalance")}</span>
+                  <div className={styles.balanceSummaryActions}>
+                    {headerRefreshButton}
+                    {headerBalanceToggleButton}
                   </div>
-                )}
-                {dustContracts.length > 0 && (
-                  <div className={`${styles.balanceItem} ${styles.powderBalanceItem}`}>
-                    <small>{t("agentPortal.powderAdvanceBalance")}</small>
-                    <strong>{isBalanceVisible ? summaryValue(summary?.balances?.powderAdvanceOutstandingAmd) : "••••••"}</strong>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className={styles.balanceToggle}
-                  onClick={() => void toggleBalanceVisibility()}
-                  aria-label={t(isBalanceVisible ? "agentPortal.hideBalance" : "agentPortal.showBalance")}
-                  aria-pressed={isBalanceVisible}
-                  aria-busy={isBalanceRefreshing}
-                  disabled={summaryLoading || isBalanceRefreshing}
-                >
-                  {isBalanceVisible ? <EyeOff size={17} aria-hidden="true" /> : isBalanceRefreshing ? <RefreshCw size={17} className={styles.balanceRefreshSpinner} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-                </button>
+                </div>
+                <div className={`${styles.balanceValues} ${
+                  (dustContracts.length > 0) !== (productCreditFinancialContracts.length > 0)
+                    ? styles.balanceValuesSingle
+                    : ""
+                }`}>
+                  {productCreditFinancialContracts.length > 0 && (
+                    <div className={`${styles.balanceItem} ${styles.productBalanceItem}`}>
+                      <small>{t("agentPortal.productCreditBalance")}</small>
+                      <strong>{isBalanceVisible ? summaryValue(summary?.balances?.productCreditAvailableAmd) : "••••••"}</strong>
+                    </div>
+                  )}
+                  {dustContracts.length > 0 && (
+                    <div className={`${styles.balanceItem} ${styles.powderBalanceItem}`}>
+                      <small>{t("agentPortal.powderAdvanceBalance")}</small>
+                      <strong>{isBalanceVisible ? summaryValue(summary?.balances?.powderAdvanceOutstandingAmd) : "••••••"}</strong>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.balanceToggle}
+                    onClick={() => void toggleBalanceVisibility()}
+                    aria-label={t(isBalanceVisible ? "agentPortal.hideBalance" : "agentPortal.showBalance")}
+                    aria-pressed={isBalanceVisible}
+                    aria-busy={isBalanceRefreshing}
+                    disabled={summaryLoading || isBalanceRefreshing}
+                  >
+                    {isBalanceVisible ? <EyeOff size={17} aria-hidden="true" /> : isBalanceRefreshing ? <RefreshCw size={17} className={styles.balanceRefreshSpinner} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                  </button>
+                </div>
+                {balanceRefreshError && <span className={styles.balanceError} role="alert">{balanceRefreshError}</span>}
               </div>
-              {balanceRefreshError && <span className={styles.balanceError} role="alert">{balanceRefreshError}</span>}
-            </div>
-          )}
+            ) : (
+              <div className={styles.balanceSummaryActions}>
+                {headerRefreshButton}
+                {showBalanceToggle && headerBalanceToggleButton}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -1220,7 +1980,7 @@ export const AgentPortal = () => {
                 key={id}
                 type="button"
                 className={section === id ? styles.navActive : ""}
-                onClick={() => setSection(id)}
+                onClick={() => navigateToSection(id)}
                 aria-current={section === id ? "page" : undefined}
                 aria-label={label}
                 title={isSidebarCollapsed ? label : undefined}
@@ -1396,12 +2156,18 @@ export const AgentPortal = () => {
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.deliveries")}</h2></div></div>
           <div className={styles.deliveryFilters}>
-            <label>{t("agentPortal.filterStatus")}<select value={deliveryStatus} onChange={(event) => { setDeliveryStatus(event.target.value); setDeliveriesPage(1); }}>
-              <option value="">{t("agentPortal.allStatuses")}</option>
-              {(["Draft", "Valuated", "Confirmed", "Cancelled"] as const).map((status) => (
-                <option key={status} value={status}>{t(`agentPortal.recordStatuses.${status}`)}</option>
-              ))}
-            </select></label>
+            <AgentPortalDropdown
+              label={t("agentPortal.filterStatus")}
+              value={deliveryStatus}
+              options={[
+                { value: "", label: t("agentPortal.allStatuses") },
+                ...(["Draft", "Valuated", "Confirmed", "Cancelled"] as const).map((status) => ({
+                  value: status,
+                  label: t(`agentPortal.recordStatuses.${status}`),
+                })),
+              ]}
+              onChange={(value) => { setDeliveryStatus(value); setDeliveriesPage(1); }}
+            />
             <label>{t("agentPortal.dateFrom")}<input type="date" value={deliveryDateFrom} onChange={(event) => { setDeliveryDateFrom(event.target.value); setDeliveriesPage(1); }} /></label>
             <label>{t("agentPortal.dateTo")}<input type="date" value={deliveryDateTo} onChange={(event) => { setDeliveryDateTo(event.target.value); setDeliveriesPage(1); }} /></label>
           </div>
@@ -1460,12 +2226,20 @@ export const AgentPortal = () => {
       {section === "debt" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.productDebt")}</span><h2>{t("agentPortal.debtOverview")}</h2></div></div>
-          <label className={`${styles.filter} ${styles.debtContractFilter}`}>{t("agentPortal.contract")}
-            <select value={debtContract} onChange={(event) => { setDebtContract(event.target.value); setSalesPage(1); }}>
-              <option value="">{t("agentPortal.selectProductContract")}</option>
-              {productCreditContracts.map((contract) => <option key={contract.id} value={contract.id}>{contract.contractNumber}</option>)}
-            </select>
-          </label>
+          <div className={styles.debtContractDropdown}>
+            <AgentPortalDropdown
+              label={t("agentPortal.contract")}
+              value={debtContract}
+              options={[
+                { value: "", label: t("agentPortal.selectProductContract") },
+                ...productCreditContracts.map((contract) => ({
+                  value: contract.id,
+                  label: contract.contractNumber,
+                })),
+              ]}
+              onChange={(value) => { setDebtContract(value); setSalesPage(1); }}
+            />
+          </div>
           {!sectionLoading && productCreditContracts.length === 0 && <EmptyState text={t("agentPortal.noContracts")} />}
           {!sectionLoading && productCreditContracts.length > 0 && !debtContract && (
             <p className={styles.notice}>{t("agentPortal.selectContractPrompt")}</p>
@@ -1523,25 +2297,41 @@ export const AgentPortal = () => {
           <div className={`${styles.sectionHeading} ${styles.orderSectionHeading}`}>
             <div>
               <span className={styles.eyebrow}>{t("agentPortal.orders")}</span>
-              <h2 className={styles.orderSectionTitle}><FilePlus2 size={21} aria-hidden="true" />{t("agentPortal.createOrder")}</h2>
+              <h2 className={styles.orderSectionTitle}>
+                {productDetailRoute ? null : <FilePlus2 size={21} aria-hidden="true" />}
+                {productDetailRoute
+                  ? t("agentPortal.productDetails")
+                  : t("agentPortal.createOrder")}
+              </h2>
             </div>
-            <details className={styles.orderInfo}>
-              <summary aria-label={t("agentPortal.orderInfo")} title={t("agentPortal.orderInfo")}>
-                <Info size={18} aria-hidden="true" />
-              </summary>
-              <div className={styles.orderInfoPopover} role="note">
-                <p>{t("agentPortal.pricePreviewNotice")}</p>
-                {shopProductCreditContracts.map((contract) => (
-                  <p key={contract.id}>
-                    {t("agentPortal.contractPreviewTerms", {
-                      contract: contract.contractNumber,
-                      percent: contract.productCreditDiscountPercent ?? 0,
-                      limit: formatAmd(contract.productCreditLimitAmd),
-                    })}
-                  </p>
-                ))}
-              </div>
-            </details>
+            {productDetailRoute ? (
+              <button
+                type="button"
+                className={styles.productDetailsBackButton}
+                onClick={() => navigate("/agent-portal")}
+              >
+                <ChevronLeft size={17} aria-hidden="true" />
+                {t("agentPortal.backToCatalog")}
+              </button>
+            ) : (
+              <details className={styles.orderInfo}>
+                <summary aria-label={t("agentPortal.orderInfo")} title={t("agentPortal.orderInfo")}>
+                  <Info size={18} aria-hidden="true" />
+                </summary>
+                <div className={styles.orderInfoPopover} role="note">
+                  <p>{t("agentPortal.pricePreviewNotice")}</p>
+                  {shopProductCreditContracts.map((contract) => (
+                    <p key={contract.id}>
+                      {t("agentPortal.contractPreviewTerms", {
+                        contract: contract.contractNumber,
+                        percent: contract.productCreditDiscountPercent ?? 0,
+                        limit: formatAmd(contract.productCreditLimitAmd),
+                      })}
+                    </p>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
           {orderSuccess && <div className={styles.success} role="status">{orderSuccess}</div>}
           {shopError && <div className={styles.error} role="alert">
@@ -1561,27 +2351,142 @@ export const AgentPortal = () => {
             <p className={styles.notice} role="status">{t(`agentPortal.productCreditBlockReasons.${shopProductCreditBlockReason}`)}</p>
           )}
           <div className={styles.orderBuilder}>
+            {productDetailRoute ? (
+              <div className={styles.productDetailsPage}>
+                {shopLoading || catalogLoading || !shopsLoaded || !catalogLoaded || !productDirectoryLoaded ? (
+                  <div className={styles.loading} role="status">{t("agentPortal.loading")}</div>
+                ) : productDetailsItem?.product ? (() => {
+                  const detailProduct = productDetailsItem.product;
+                  const available = Math.max(0, productDetailsItem.quantity);
+                  const quantity = selectedItems[detailsProductId] ?? 0;
+                  const productFacts = [
+                    { label: t("agentPortal.productBrand"), value: detailProduct.brandName },
+                    { label: t("agentPortal.productCategory"), value: detailProduct.categoryName },
+                    { label: t("agentPortal.productSku"), value: detailProduct.sku },
+                    { label: t("agentPortal.productBoxSize"), value: detailProduct.boxSizeName },
+                    { label: t("agentPortal.productUnitType"), value: detailProduct.unitTypeName },
+                  ].filter((fact) => fact.value);
+                  return (
+                    <>
+                      <div className={styles.productDetailHero}>
+                        <ProductImage
+                          productId={detailsProductId}
+                          imageUrl={detailProduct.imageUrl}
+                          alt={t("productImages.alt", { product: detailProduct.code })}
+                          className={styles.productDetailImage}
+                        />
+                        <div className={styles.productDetailInfo}>
+                          <h3>{detailProduct.code}</h3>
+                          <div className={styles.productDetailPrice}>
+                            <small>{t("agentPortal.salePrice")}</small>
+                            <strong>
+                              {formatAmdPrice(Math.round(productDetailsItem.salePrice * 100))}
+                              {detailProduct.unitTypeName ? ` / ${detailProduct.unitTypeName}` : ""}
+                            </strong>
+                          </div>
+                          <span className={`${styles.stockBadge} ${available > 0 ? styles.inStockBadge : styles.outOfStockBadge}`}>
+                            {available > 0
+                              ? t("agentPortal.inStock", { count: available })
+                              : t("agentPortal.outOfStock")}
+                          </span>
+                          {quantity ? (
+                            <div className={styles.productDetailQuantity}>
+                              <button
+                                type="button"
+                                aria-label={t("agentPortal.decreaseQuantity")}
+                                onClick={() => setSelectedItems((items) =>
+                                  quantity <= 1
+                                    ? Object.fromEntries(Object.entries(items).filter(([id]) => Number(id) !== detailsProductId))
+                                    : { ...items, [detailsProductId]: quantity - 1 },
+                                )}
+                              >
+                                <Minus size={16} aria-hidden="true" />
+                              </button>
+                              <strong>{quantity}</strong>
+                              <button
+                                type="button"
+                                aria-label={t("agentPortal.increaseQuantity")}
+                                disabled={quantity >= available}
+                                onClick={() => setSelectedItems((items) => ({
+                                  ...items,
+                                  [detailsProductId]: Math.min(quantity + 1, available),
+                                }))}
+                              >
+                                <Plus size={16} aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="primary"
+                              size="medium"
+                              className={styles.productDetailAddButton}
+                              disabled={selectedCount >= 50 || available < 1}
+                              onClick={(event) => addProductToCart(detailsProductId, event.currentTarget)}
+                            >
+                              <Plus size={18} aria-hidden="true" />
+                              {t("agentPortal.add")}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {productFacts.length > 0 && (
+                        <dl className={styles.productDetailFacts}>
+                          {productFacts.map((fact) => (
+                            <div key={fact.label}>
+                              <dt>{fact.label}</dt>
+                              <dd>{fact.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {shopProductCreditContracts.map((contract) => (
+                        <div className={styles.productDetailCreditPrice} key={contract.id}>
+                          <span>{t("agentPortal.agentPriceEstimate", {
+                            percent: contract.productCreditDiscountPercent ?? 0,
+                            contract: contract.contractNumber,
+                          })}</span>
+                          <strong>
+                            {formatAmdPrice(getDiscountedPriceInCents(
+                              productDetailsItem.salePrice,
+                              contract.productCreditDiscountPercent ?? 0,
+                            ))}
+                            {detailProduct.unitTypeName ? ` / ${detailProduct.unitTypeName}` : ""}
+                          </strong>
+                        </div>
+                      ))}
+                    </>
+                  );
+                })() : (
+                  <EmptyState text={t("agentPortal.productDetailsUnavailable")} />
+                )}
+              </div>
+            ) : <>
             <div className={styles.orderToolbar}>
-              <label className={styles.shopSelect}>
-                <span><Store size={16} aria-hidden="true" />{t("agentPortal.selectShop")}</span>
-                <select
-                  value={selectedShopId ?? ""}
-                  disabled={shopLoading || !shops.length}
-                  onChange={(event) => {
-                    const nextShopId = Number(event.target.value);
-                    setSelectedShopId(nextShopId);
-                    setProducts([]);
-                    setSelectedItems({});
-                    setOrderStep("catalog");
-                    setProductSearch("");
-                    setCatalogLoaded(false);
-                    setCatalogShopId(null);
-                    setCatalogError("");
-                  }}
-                >
-                  {shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.code}</option>)}
-                </select>
-              </label>
+              <AgentPortalDropdown
+                label={t("agentPortal.selectShop")}
+                value={selectedShopId?.toString() ?? ""}
+                options={shops.map((shop) => ({ value: shop.id.toString(), label: shop.code }))}
+                onChange={(value) => {
+                  const nextShopId = Number(value);
+                  setSelectedShopId(nextShopId);
+                  setProducts([]);
+                  setSelectedItems({});
+                  setSelectedCategoryId(null);
+                  setExpandedCategoryIds(null);
+                  setSelectedBrands([]);
+                  setMinimumPrice("");
+                  setMaximumPrice("");
+                  setOrderStep("catalog");
+                  setProductSearch("");
+                  setCatalogLoaded(false);
+                  setCatalogShopId(null);
+                  setCatalogError("");
+                }}
+                className={styles.shopSelect}
+                leadingIcon={<Store size={16} className={styles.shopSelectIcon} aria-hidden="true" />}
+                showLabel={false}
+                disabled={shopLoading || !shops.length}
+              />
               <button
                 type="button"
                 ref={cartButtonRef}
@@ -1604,8 +2509,154 @@ export const AgentPortal = () => {
             {orderStep === "catalog" && selectedShop && (
               <>
                 <div className={styles.catalogHeading}>
-                  <div><strong>{selectedShop.code}</strong><span>{t("agentPortal.shopCatalogHint")}</span></div>
-                  <TextField label={t("agentPortal.searchProducts")} placeholder={t("agentPortal.searchProducts")} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} />
+                  <div className={styles.catalogControls}>
+                    <div className={styles.catalogSearchPanel}>
+                      <Search size={19} className={styles.catalogSearchIcon} aria-hidden="true" />
+                      <TextField
+                        ref={productSearchInputRef}
+                        id="agent-product-search-input"
+                        type="search"
+                        aria-label={t("agentPortal.searchProducts")}
+                        placeholder={t("agentPortal.searchProducts")}
+                        value={productSearch}
+                        className={styles.catalogSearchField}
+                        containerClassName={styles.catalogSearchInputWrap}
+                        inputClassName={styles.catalogSearchInput}
+                        onChange={(event) => setProductSearch(event.target.value)}
+                      />
+                      {productSearch && (
+                        <button
+                          type="button"
+                          className={styles.clearProductSearch}
+                          aria-label={t("agentPortal.clearSearch")}
+                          onClick={() => {
+                            setProductSearch("");
+                            productSearchInputRef.current?.focus();
+                          }}
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    <div className={styles.catalogActions} ref={catalogActionsRef}>
+                      <button
+                        type="button"
+                        ref={filterButtonRef}
+                        className={styles.catalogFilterButton}
+                        aria-label={t("agentPortal.filters")}
+                        aria-expanded={isCatalogFilterOpen}
+                        aria-controls="agent-catalog-filter-sheet"
+                        onClick={() => {
+                          setIsCatalogSortOpen(false);
+                          setIsCatalogFilterOpen(true);
+                        }}
+                      >
+                        <SlidersHorizontal size={18} aria-hidden="true" />
+                        <span>{t("agentPortal.filters")}</span>
+                        {activeCatalogFilterCount > 0 && (
+                          <span className={styles.filterCount}>{activeCatalogFilterCount}</span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        ref={sortTriggerRef}
+                        className={styles.sortControl}
+                        aria-label={`${t("agentPortal.sortBy")}: ${selectedSortLabel}`}
+                        aria-expanded={isCatalogSortOpen}
+                        aria-controls="agent-catalog-sort-options"
+                        onClick={() => setIsCatalogSortOpen((open) => !open)}
+                      >
+                        <ArrowUpDown size={17} aria-hidden="true" />
+                        <span className={styles.sortLabel}>{t("agentPortal.sortBy")}</span>
+                        <span className={styles.sortValue} aria-hidden="true">
+                          {selectedSortLabel}
+                        </span>
+                        <span className={styles.sortCompactValue} aria-hidden="true">
+                          {catalogSort === "featured"
+                            ? t("agentPortal.sortRecommended")
+                            : catalogSort === "priceAsc"
+                              ? t("agentPortal.sortPriceAscendingCompact")
+                              : catalogSort === "priceDesc"
+                                ? t("agentPortal.sortPriceDescendingCompact")
+                                : t("agentPortal.sortName")}
+                        </span>
+                        <ChevronDown size={15} aria-hidden="true" />
+                      </button>
+                      <div
+                        id="agent-catalog-sort-options"
+                        className={styles.sortMenu}
+                        role="group"
+                        aria-label={t("agentPortal.sortBy")}
+                        hidden={!isCatalogSortOpen}
+                      >
+                        {catalogSortOptions.map((option) => {
+                          const isSelected = catalogSort === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              className={`${styles.sortOption} ${isSelected ? styles.sortOptionSelected : ""}`}
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setCatalogSort(option.value);
+                                setIsCatalogSortOpen(false);
+                                sortTriggerRef.current?.focus();
+                              }}
+                            >
+                              <span>{option.label}</span>
+                              {isSelected && <Check size={16} aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  {activeCatalogFilterCount > 0 && (
+                    <div className={styles.selectedFilters} aria-label={t("agentPortal.activeFilters")}>
+                      {selectedCategoryId !== null && (
+                        <button
+                          type="button"
+                          className={styles.selectedFilterChip}
+                          aria-label={t("agentPortal.removeFilter", { filter: productCategories.find((category) => category.id === selectedCategoryId)?.name ?? t("agentPortal.categoryFilter") })}
+                          onClick={() => setSelectedCategoryId(null)}
+                        >
+                          <span>{productCategories.find((category) => category.id === selectedCategoryId)?.name ?? t("agentPortal.categoryFilter")}</span>
+                          <X size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                      {selectedBrands.map((brand) => (
+                        <button
+                          key={brand}
+                          type="button"
+                          className={styles.selectedFilterChip}
+                          aria-label={t("agentPortal.removeFilter", { filter: brand })}
+                          onClick={() => setSelectedBrands((brands) => brands.filter((value) => value !== brand))}
+                        >
+                          <span>{brand}</span>
+                          <X size={14} aria-hidden="true" />
+                        </button>
+                      ))}
+                      {(minimumPrice || maximumPrice) && (
+                        <button
+                          type="button"
+                          className={styles.selectedFilterChip}
+                          aria-label={t("agentPortal.removeFilter", { filter: t("agentPortal.priceFilter") })}
+                          onClick={() => {
+                            setMinimumPrice("");
+                            setMaximumPrice("");
+                          }}
+                        >
+                          <span>{minimumPrice || "0"} – {maximumPrice || "∞"} AMD</span>
+                          <X size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {categoryTreeLoading && (
+                    <span className={styles.categoryTreeLoading} role="status">
+                      {t("agentPortal.loadingCategories")}
+                    </span>
+                  )}
                 </div>
                 {productDirectoryError && <div className={styles.error} role="alert">
                   <span>{productDirectoryError}</span>
@@ -1620,46 +2671,83 @@ export const AgentPortal = () => {
                     {t("agentPortal.retry")}
                   </Button>
                 </div>}
+                {categoryTreeError && <div className={styles.error} role="alert">
+                  <span>{categoryTreeError}</span>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => setCategoryTreeLoadedLanguage(null)}
+                  >
+                    {t("agentPortal.retry")}
+                  </Button>
+                </div>}
                 {catalogLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : (
+                  <>
+                  <p className={styles.catalogResultCount}>
+                    {t("agentPortal.productResultCount", { count: visibleProducts.length })}
+                  </p>
                   <div className={styles.productList}>
                     {visibleProducts.map((item) => {
                       const product = item.product;
                       const productId = item.productId ?? product?.id;
                       if (productId == null || !product) return null;
+                      const toneKey = product.categoryId ?? product.brandId ?? 0;
+                      const cardTone = PRODUCT_CARD_TONES[Math.abs(toneKey) % PRODUCT_CARD_TONES.length];
                       const quantity = selectedItems[productId] ?? 0;
                       const available = Math.max(0, item.quantity);
                       return <article
+                        ref={(node) => {
+                          if (node) productCardRefs.current.set(productId, node);
+                          else productCardRefs.current.delete(productId);
+                        }}
                         className={`${styles.productRow} ${lastAddedProductId === productId ? styles.productJustAdded : ""}`}
                         key={`${productId}-${lastAddedProductId === productId ? addAnimationKey : 0}`}
+                        style={{
+                          "--product-card-accent": cardTone.accent,
+                          "--product-card-surface": cardTone.surface,
+                        } as CSSProperties & {
+                          "--product-card-accent": string;
+                          "--product-card-surface": string;
+                        }}
                       >
-                        <ProductImage
-                          productId={productId}
-                          imageUrl={product.imageUrl}
-                          alt={t("productImages.alt", { product: product.code })}
-                          className={styles.agentCatalogImage}
-                        />
-                        <div className={styles.productInfo}>
-                          <strong>{product.code}</strong>
-                          <span>{[product.brandName, product.categoryName, product.sku, product.boxSizeName].filter(Boolean).join(" · ")}</span>
-                          <div className={styles.productMeta}>
-                            <span className={styles.priceLine}>
-                              <small>{t("agentPortal.salePrice")}</small>
-                              <b>{formatAmdPrice(Math.round(item.salePrice * 100))}{product.unitTypeName ? ` / ${product.unitTypeName}` : ""}</b>
-                            </span>
-                            {shopProductCreditContracts.map((contract) => (
-                              <span className={styles.priceLine} key={contract.id}>
-                                <small>{t("agentPortal.agentPriceEstimate", {
-                                  percent: contract.productCreditDiscountPercent ?? 0,
-                                  contract: contract.contractNumber,
-                                })}</small>
-                                <b className={styles.discountedPrice}>{formatAmdPrice(getDiscountedPriceInCents(item.salePrice, contract.productCreditDiscountPercent ?? 0))}{product.unitTypeName ? ` / ${product.unitTypeName}` : ""}</b>
+                        <button
+                          type="button"
+                          className={styles.productCardLink}
+                          aria-label={t(
+                            "agentPortal.viewProductDetails",
+                            { product: product.name?.trim() || product.code },
+                          )}
+                          onClick={() => {
+                            pendingProductScrollId.current = productId;
+                            navigate(`/agent-portal/shops/${selectedShop.id}/products/${productId}`);
+                          }}
+                        >
+                          <ProductImage
+                            productId={productId}
+                            imageUrl={product.imageUrl}
+                            alt={t("productImages.alt", { product: product.name?.trim() || product.code })}
+                            className={styles.agentCatalogImage}
+                          />
+                          <span className={styles.productInfo}>
+                            <strong>{product.name?.trim() || product.code}</strong>
+                            {product.name?.trim() && (
+                              <span className={styles.productCode}>{product.code}</span>
+                            )}
+                            <span className={styles.productPrimaryFacts}>
+                              <span className={styles.priceLine}>
+                                <small>{t("agentPortal.catalogPrice")}</small>
+                                <b>
+                                  {formatAmdPrice(Math.round(item.salePrice * 100))}
+                                </b>
                               </span>
-                            ))}
-                            <span className={`${styles.stockBadge} ${available > 0 ? styles.inStockBadge : styles.outOfStockBadge}`}>
-                              {available > 0 ? t("agentPortal.inStock", { count: available }) : t("agentPortal.outOfStock")}
                             </span>
-                          </div>
-                        </div>
+                            <span className={`${styles.stockBadge} ${available > 0 ? styles.inStockBadge : styles.outOfStockBadge}`}>
+                              {available > 0
+                                ? t("agentPortal.inStock", { count: available })
+                                : t("agentPortal.outOfStock")}
+                            </span>
+                          </span>
+                        </button>
                         {quantity ? <div className={styles.quantityControl}>
                           <button type="button" aria-label={t("agentPortal.decreaseQuantity")} onClick={() => setSelectedItems((items) => quantity <= 1 ? Object.fromEntries(Object.entries(items).filter(([id]) => Number(id) !== productId)) : { ...items, [productId]: quantity - 1 })}><Minus size={14} aria-hidden="true" /></button>
                           <strong>{quantity}</strong>
@@ -1672,15 +2760,13 @@ export const AgentPortal = () => {
                           disabled={selectedCount >= 50 || available < 1}
                           onClick={(event) => addProductToCart(productId, event.currentTarget)}
                         >
-                          <span className={styles.addProductIcon} aria-hidden="true">
-                            <Plus size={24} strokeWidth={3.5} />
-                          </span>
-                          <span>{t("agentPortal.add")}</span>
+                          <Plus size={20} strokeWidth={3.5} aria-hidden="true" />
                         </button>}
                       </article>;
                     })}
                     {!visibleProducts.length && <EmptyState text={products.length ? t("agentPortal.noProductsFound") : t("agentPortal.noProducts")} />}
                   </div>
+                  </>
                 )}
               </>
             )}
@@ -1758,6 +2844,7 @@ export const AgentPortal = () => {
                 ) : <EmptyState text={t("agentPortal.emptyCart")} />}
               </div>
             )}
+            </>}
           </div>
           {flyingProduct && createPortal(
             <span
@@ -1781,19 +2868,22 @@ export const AgentPortal = () => {
 
       {section === "myRequests" && (
         <section className={styles.section}>
-          <div className={styles.sectionHeading}>
+          <div className={`${styles.sectionHeading} ${styles.requestPageHeading}`}>
             <div><span className={styles.eyebrow}>{t("agentPortal.orders")}</span><h2>{t("agentPortal.myRequests")}</h2></div>
             <div className={styles.requestHeadingActions}>
-              <label className={styles.requestFilter}>
-                <span>{t("agentPortal.filterStatus")}</span>
-                <select aria-label={t("agentPortal.filterStatus")} value={orderFilter} onChange={(event) => { setOrderFilter(event.target.value as AgentOrderRequestStatus | ""); setOrdersPage(1); }}>
-                  <option value="">{t("agentPortal.allStatuses")}</option>
-                  {(["Pending", "Approved", "Rejected"] as const).map((status) => (
-                    <option key={status} value={status}>{t(`agentPortal.statuses.${status}`)}</option>
-                  ))}
-                </select>
-              </label>
-              <Button variant="primary" size="small" onClick={() => setSection("orders")}>
+              <AgentPortalDropdown
+                label={t("agentPortal.filterStatus")}
+                value={orderFilter}
+                options={[
+                  { value: "", label: t("agentPortal.allStatuses") },
+                  ...(["Pending", "Approved", "Rejected"] as const).map((status) => ({
+                    value: status,
+                    label: t(`agentPortal.statuses.${status}`),
+                  })),
+                ]}
+                onChange={(value) => { setOrderFilter(value as AgentOrderRequestStatus | ""); setOrdersPage(1); }}
+              />
+              <Button variant="primary" size="small" onClick={() => navigateToSection("orders")}>
                 <ShoppingCart size={15} aria-hidden="true" /> {t("agentPortal.createOrder")}
               </Button>
             </div>
@@ -1886,13 +2976,16 @@ export const AgentPortal = () => {
             <button
               key={id}
               type="button"
-              className={section === id ? styles.mobileNavActive : ""}
-              onClick={() => setSection(id)}
+              className={[
+                section === id ? styles.mobileNavActive : "",
+                id === "orders" ? styles.mobileNavCart : "",
+              ].filter(Boolean).join(" ")}
+              onClick={() => navigateToSection(id)}
               aria-current={section === id ? "page" : undefined}
               aria-label={t(`agentPortal.mobile.${id}`)}
+              title={t(`agentPortal.mobile.${id}`)}
             >
               <Icon size={19} aria-hidden="true" />
-              <span>{t(`agentPortal.mobile.${id}`)}</span>
             </button>
           ))}
           <button
@@ -1900,12 +2993,13 @@ export const AgentPortal = () => {
             ref={moreButtonRef}
             aria-controls="agent-portal-more-menu"
             className={isMoreOpen || moreMobileSections.some(({ id }) => id === section) ? styles.mobileNavActive : ""}
-            onClick={() => setIsMoreOpen(true)}
+            onClick={openMoreMenu}
             aria-expanded={isMoreOpen}
+            aria-current={isMoreOpen || moreMobileSections.some(({ id }) => id === section) ? "page" : undefined}
             aria-label={t("agentPortal.mobile.more")}
+            title={t("agentPortal.mobile.more")}
           >
             <MoreHorizontal size={20} aria-hidden="true" />
-            <span>{t("agentPortal.mobile.more")}</span>
           </button>
         </nav>
         {isMoreOpen && (
@@ -1914,7 +3008,7 @@ export const AgentPortal = () => {
               type="button"
               className={styles.moreBackdrop}
               aria-label={t("common.close")}
-              onClick={() => setIsMoreOpen(false)}
+              onClick={closeMoreMenu}
             />
             <section
               id="agent-portal-more-menu"
@@ -1923,10 +3017,21 @@ export const AgentPortal = () => {
               role="dialog"
               aria-modal="true"
               aria-label={t("agentPortal.mobile.more")}
+              onTouchStart={(event) => {
+                moreTouchStartY.current = event.touches[0]?.clientY ?? null;
+              }}
+              onTouchEnd={(event) => {
+                const startY = moreTouchStartY.current;
+                const endY = event.changedTouches[0]?.clientY ?? startY;
+                moreTouchStartY.current = null;
+                if (startY !== null && endY !== null && endY - startY > 70) {
+                  closeMoreMenu();
+                }
+              }}
             >
               <div className={styles.moreSheetHeading}>
                 <h2>{t("agentPortal.mobile.more")}</h2>
-                <button type="button" onClick={() => setIsMoreOpen(false)} aria-label={t("common.close")}>
+                <button type="button" onClick={closeMoreMenu} aria-label={t("common.close")}>
                   <X size={20} aria-hidden="true" />
                 </button>
               </div>
@@ -1936,17 +3041,177 @@ export const AgentPortal = () => {
                     key={id}
                     type="button"
                     className={section === id ? styles.moreLinkActive : ""}
+                    style={{
+                      "--nav-accent": mobileNavAccent[id],
+                      "--nav-accent-surface": mobileNavAccentSurface[id],
+                    } as CSSProperties}
                     onClick={() => {
-                      setSection(id);
-                      setIsMoreOpen(false);
+                      navigateToSection(id);
                     }}
                     aria-current={section === id ? "page" : undefined}
                   >
-                    <Icon size={18} aria-hidden="true" />
+                    <span className={styles.moreLinkIcon}>
+                      <Icon size={20} aria-hidden="true" />
+                    </span>
                     <span>{label}</span>
+                    <ChevronRight className={styles.moreLinkChevron} size={18} aria-hidden="true" />
                   </button>
                 ))}
               </nav>
+            </section>
+          </div>
+        )}
+        {isCatalogFilterOpen && (
+          <div className={styles.catalogFilterOverlay}>
+            <button
+              type="button"
+              className={styles.catalogFilterBackdrop}
+              aria-label={t("common.close")}
+              onClick={() => setIsCatalogFilterOpen(false)}
+            />
+            <section
+              id="agent-catalog-filter-sheet"
+              ref={filterSheetRef}
+              className={styles.catalogFilterSheet}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="agent-catalog-filter-title"
+            >
+              <div className={styles.filterSheetHeader}>
+                <h2 id="agent-catalog-filter-title">{t("agentPortal.filters")}</h2>
+                <button
+                  type="button"
+                  className={styles.filterSheetClose}
+                  aria-label={t("common.close")}
+                  onClick={() => setIsCatalogFilterOpen(false)}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </div>
+              <div className={styles.filterSheetBody}>
+                {categoryFilterTree.length > 0 && (
+                  <fieldset className={styles.filterSection}>
+                    <legend>{t("agentPortal.categoryFilter")}</legend>
+                    <div className={styles.categoryTreeRow}>
+                      <label
+                        className={`${styles.categoryChoice} ${styles.allCategoriesChoice}`}
+                        data-selected={selectedCategoryId === null}
+                      >
+                        <input
+                          className={styles.categoryInput}
+                          type="radio"
+                          name="agent-catalog-category"
+                          checked={selectedCategoryId === null}
+                          onChange={() => setSelectedCategoryId(null)}
+                        />
+                        <span className={styles.categoryCheckbox} aria-hidden="true" />
+                        <span className={styles.categoryChoiceText}>
+                          {t("agentPortal.allCategories")}
+                        </span>
+                      </label>
+                    </div>
+                    <CategoryFilterTree
+                      categories={categoryFilterTree}
+                      expandedCategoryIds={visibleExpandedCategoryIds}
+                      selectedCategoryId={selectedCategoryId}
+                      onSelect={setSelectedCategoryId}
+                      onToggle={(categoryId) => {
+                        const category = productCategories.find((option) => option.id === categoryId);
+                        const siblingIds = category
+                          ? productCategories
+                            .filter((option) => option.parentCategoryId === category.parentCategoryId)
+                            .map((option) => option.id)
+                          : [];
+                        setExpandedCategoryIds((current) => {
+                          const next = new Set(current ?? defaultExpandedCategoryIds);
+                          if (next.has(categoryId)) {
+                            next.delete(categoryId);
+                          } else {
+                            siblingIds.forEach((siblingId) => {
+                              if (!selectedCategoryAncestors.has(siblingId)) next.delete(siblingId);
+                            });
+                            next.add(categoryId);
+                          }
+                          return next;
+                        });
+                      }}
+                    />
+                  </fieldset>
+                )}
+                {brandOptions.length > 0 && (
+                  <fieldset className={styles.filterSection}>
+                    <legend>{t("agentPortal.brandFilter")}</legend>
+                    {brandOptions.map((brand) => (
+                      <label className={styles.filterOption} key={brand}>
+                        <input
+                          type="checkbox"
+                          checked={selectedBrands.includes(brand)}
+                          onChange={(event) => setSelectedBrands((brands) =>
+                            event.target.checked
+                              ? [...brands, brand]
+                              : brands.filter((value) => value !== brand),
+                          )}
+                        />
+                        <span>{brand}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <fieldset className={styles.filterSection}>
+                  <legend>{t("agentPortal.priceFilter")}</legend>
+                  <div className={styles.priceRangeFields}>
+                    <label>
+                      <span>{t("agentPortal.minimumPrice")}</span>
+                      <div className={styles.priceInputWrap}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="decimal"
+                          value={minimumPrice}
+                          onChange={(event) => setMinimumPrice(event.target.value)}
+                        />
+                        <span>AMD</span>
+                      </div>
+                    </label>
+                    <label>
+                      <span>{t("agentPortal.maximumPrice")}</span>
+                      <div className={styles.priceInputWrap}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="decimal"
+                          value={maximumPrice}
+                          onChange={(event) => setMaximumPrice(event.target.value)}
+                        />
+                        <span>AMD</span>
+                      </div>
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+              <div className={styles.filterSheetFooter}>
+                <button
+                  type="button"
+                  className={styles.clearAllFilters}
+                  onClick={() => {
+                    setSelectedCategoryId(null);
+                    setSelectedBrands([]);
+                    setMinimumPrice("");
+                    setMaximumPrice("");
+                  }}
+                >
+                  {t("agentPortal.clearFilters")}
+                </button>
+                <button
+                  type="button"
+                  className={styles.applyCatalogFilters}
+                  onClick={() => setIsCatalogFilterOpen(false)}
+                >
+                  {t("agentPortal.showProducts", { count: visibleProducts.length })}
+                </button>
+              </div>
             </section>
           </div>
         )}
@@ -1955,10 +3220,13 @@ export const AgentPortal = () => {
           onOpenChange={setIsLogoutConfirmOpen}
           title={t("header.logout")}
           description={t("agentPortal.confirmLogout")}
-          confirmText={t("common.confirm")}
+          confirmText={t("header.logout")}
+          confirmIcon={<LogOut size={16} aria-hidden="true" />}
           cancelText={t("common.cancel")}
           onConfirm={() => void handleLogout()}
           onCancel={() => setIsLogoutConfirmOpen(false)}
+          className={styles.logoutConfirmCard}
+          bodyClassName={styles.logoutConfirmBody}
         />
       </div>
     </main>
