@@ -3,7 +3,7 @@ import {
   type ColumnDef,
   type Row,
 } from "@tanstack/react-table";
-import { History, Pencil } from "lucide-react";
+import { ChevronDown, ChevronRight, History, Pencil } from "lucide-react";
 import type { TFunction } from "i18next";
 
 import { IconButton } from "@/ui-kit";
@@ -26,7 +26,8 @@ const formatDate = (dateString: string): string => {
 
 export const getWarehouseProductColumns =
   ({
-    onProductClick,
+    onToggleDetails,
+    getProductName,
     getProductCode,
     onChangeSalePrice,
     onShowPriceHistory,
@@ -35,7 +36,8 @@ export const getWarehouseProductColumns =
     showPriceApprovalStatus,
     t,
   }: {
-    onProductClick: (row: Row<WarehouseProductItem>) => void;
+    onToggleDetails: (row: Row<WarehouseProductItem>) => void;
+    getProductName: (productId: number) => string;
     getProductCode: (productId: number) => string;
     onChangeSalePrice?: (item: WarehouseProductItem) => void;
     onShowPriceHistory?: (item: WarehouseProductItem) => void;
@@ -47,26 +49,50 @@ export const getWarehouseProductColumns =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }): ColumnDef<WarehouseProductItem, any>[] =>
   [
+    columnHelper.display({
+      id: "details",
+      header: () => null,
+      size: 42,
+      cell: ({ row }) => (
+        <IconButton
+          type="button"
+          variant="secondary"
+          size="small"
+          icon={
+            row.getIsExpanded() ? (
+              <ChevronDown size={16} />
+            ) : (
+              <ChevronRight size={16} />
+            )
+          }
+          ariaLabel={t("common.details")}
+          title={t("common.details")}
+          className={styles.detailsButton}
+          onClick={() => onToggleDetails(row)}
+        />
+      ),
+    }),
     columnHelper.accessor("id", {
       header: "ID",
       cell: (info) => `#${info.getValue()}`,
     }),
     columnHelper.accessor("productId", {
       header: t("warehouses.products.columns.productId"),
-      cell: (info) => (
-        <button
-          type="button"
-          className={styles.productIdButton}
-          onClick={() => onProductClick(info.row)}
-        >
-          #{info.getValue()}
-        </button>
-      ),
+      cell: (info) => `#${info.getValue()}`,
     }),
     columnHelper.display({
       id: "productKey",
-      header: t("products.columns.productKey"),
-      cell: ({ row }) => getProductCode(row.original.productId),
+      header: t("products.columns.name"),
+      cell: ({ row }) => {
+        const productName = getProductName(row.original.productId);
+        const productCode = getProductCode(row.original.productId);
+        return (
+          <div className={styles.productIdentity}>
+            <strong>{productName}</strong>
+            {productCode !== productName && <span>{productCode}</span>}
+          </div>
+        );
+      },
     }),
     columnHelper.accessor("originalPrice", {
       header: t("warehouses.products.columns.originalPrice"),

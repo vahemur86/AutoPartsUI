@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Ban, CircleX, Minus, PackageCheck, Plus, RefreshCw, Send, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { Ban, CircleX, Minus, PackageCheck, Plus, RefreshCw, Send, ShoppingBag, Trash2 } from "lucide-react";
 
 import { Button, ConfirmationModal, Select } from "@/ui-kit";
+import { WarehouseTransferAnimation } from "@/components/warehouses/WarehouseTransferAnimation";
 import { getApiErrorMessage, getCashRegisterId } from "@/utils";
 import { getWarehouses } from "@/services/settings/warehouses";
 import { powderPackagesService } from "@/services/powderPackages";
@@ -1227,26 +1228,15 @@ export const PowderPackages = () => {
       )}
 
       {sendingAnimation && (
-        <div className={styles.sendOverlay} role="status" aria-live="polite">
-          <div className={styles.warehouseScene}>
-            <div className={styles.routeLine} />
-            <div className={styles.loadedTruck}>
-              <div className={styles.truckCargo}>
-                <ShoppingBag size={24} aria-hidden="true" />
-                <span>{formatKg(sendingAnimation.totalPowderKg)} kg</span>
-              </div>
-              <Truck size={104} strokeWidth={1.45} aria-hidden="true" />
-            </div>
-            <div className={styles.warehouseIcon}>
-              <div className={styles.warehouseRoof} />
-              <div className={styles.warehouseDoor} />
-            </div>
-            <div className={styles.sendCaption}>
-              <strong>{t("warehouses.packages.sendAnimationTitle")}</strong>
-              <span>{t("warehouses.packages.savedPackage", { seal: sendingAnimation.sealNumber })}</span>
-            </div>
-          </div>
-        </div>
+        <WarehouseTransferAnimation
+          title={t("warehouses.packages.sendAnimationTitle")}
+          description={t("warehouses.packages.savedPackage", {
+            seal: sendingAnimation.sealNumber,
+          })}
+          cargoText={`${formatKg(sendingAnimation.totalPowderKg)} kg`}
+          destinationLabel={t("warehouses.form.warehouse")}
+          destinationType="warehouse"
+        />
       )}
     </main>
   );

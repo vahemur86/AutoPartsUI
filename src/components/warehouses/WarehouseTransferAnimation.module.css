@@ -1,0 +1,222 @@
+.overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(7, 10, 8, 0.72);
+  backdrop-filter: blur(8px);
+  perspective: 900px;
+  animation: overlayIn 0.25s ease-out;
+}
+
+.scene {
+  position: relative;
+  width: min(700px, calc(100vw - 24px));
+  height: 320px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgba(210, 191, 138, 0.24);
+  border-radius: 18px;
+  background:
+    linear-gradient(155deg, rgba(210, 191, 138, 0.08), transparent 45%),
+    radial-gradient(circle at 78% 45%, rgba(94, 126, 84, 0.22), transparent 28%),
+    linear-gradient(180deg, #171d18 0%, #0c110e 100%);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52);
+  transform: rotateX(2deg);
+}
+
+.routeLine {
+  position: absolute;
+  right: 8%;
+  bottom: 78px;
+  left: 8%;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(210, 191, 138, 0.32) 0 18px,
+    transparent 18px 34px
+  );
+  transform: skewX(-18deg);
+  transform-origin: left;
+}
+
+.loadedTruck {
+  position: absolute;
+  bottom: 82px;
+  left: 12%;
+  display: flex;
+  align-items: flex-end;
+  color: #d2bf8a;
+  filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.38));
+  animation: truckToDestination 3s cubic-bezier(0.18, 0.68, 0.24, 1) forwards;
+}
+
+.truckCargo {
+  position: absolute;
+  bottom: 20px;
+  left: -2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 82px;
+  height: 54px;
+  padding: 8px;
+  color: #eadcae;
+  border: 1px solid rgba(210, 191, 138, 0.42);
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(145deg, #5d5032, #30291d);
+  transform: skewY(-2deg);
+  box-shadow: inset 8px 0 18px rgba(255, 255, 255, 0.04);
+}
+
+.truckCargo span {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.destination {
+  position: absolute;
+  right: 8%;
+  bottom: 84px;
+  display: grid;
+  width: 118px;
+  height: 104px;
+  place-items: center;
+  border: 1px solid rgba(210, 191, 138, 0.28);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(210, 191, 138, 0.07) 0 18px, transparent 18px 36px),
+    linear-gradient(145deg, #2f3a31, #1a211c);
+  box-shadow: 14px 18px 30px rgba(0, 0, 0, 0.34);
+  color: #d2bf8a;
+  transform: perspective(220px) rotateY(-7deg);
+}
+
+.destination > span {
+  position: absolute;
+  top: calc(100% + 9px);
+  max-width: 150px;
+  color: #dce7d7;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.shopDestination {
+  border-radius: 10px 10px 3px 3px;
+  background:
+    linear-gradient(180deg, rgba(210, 191, 138, 0.16), transparent 42%),
+    linear-gradient(145deg, #2f3a31, #1a211c);
+}
+
+.warehouseRoof {
+  position: absolute;
+  top: -24px;
+  left: -10px;
+  width: 138px;
+  height: 44px;
+  border: 1px solid rgba(210, 191, 138, 0.24);
+  background: linear-gradient(145deg, #65705f, #30382f);
+  clip-path: polygon(50% 0, 100% 62%, 100% 100%, 0 100%, 0 62%);
+}
+
+.warehouseDoor {
+  position: absolute;
+  bottom: 0;
+  left: 36px;
+  width: 46px;
+  height: 58px;
+  border: 1px solid rgba(210, 191, 138, 0.24);
+  border-bottom: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(210, 191, 138, 0.08) 0 7px, transparent 7px 14px),
+    #111612;
+}
+
+.caption {
+  position: absolute;
+  top: 24px;
+  left: clamp(18px, 4vw, 42px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: calc(100% - 36px);
+  color: #dce7d7;
+}
+
+.caption strong {
+  font-size: 20px;
+}
+
+.caption span {
+  color: #aeb6ad;
+  font-size: 12px;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes truckToDestination {
+  0% {
+    left: 12%;
+    transform: translateY(0) rotateY(-8deg);
+  }
+  20% {
+    transform: translateY(-3px) rotateY(-8deg);
+  }
+  55% {
+    transform: translateY(-4px) rotateY(-8deg);
+  }
+  72% {
+    transform: translateY(-2px) rotateY(-8deg);
+  }
+  88% {
+    transform: translateY(0) rotateY(-8deg) scale(0.96);
+  }
+  100% {
+    left: calc(100% - 250px);
+    transform: translateY(2px) rotateY(-8deg) scale(0.94);
+  }
+}
+
+@media (max-width: 720px) {
+  .scene {
+    height: 230px;
+  }
+
+  .destination {
+    right: 4%;
+    width: 92px;
+  }
+
+  .loadedTruck {
+    transform: scale(0.82);
+  }
+
+  @keyframes truckToDestination {
+    0% {
+      left: 4%;
+    }
+    100% {
+      left: calc(100% - 190px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation: none;
+  }
+
+  .loadedTruck {
+    left: calc(100% - 250px);
+    animation: none;
+  }
+}

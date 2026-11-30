@@ -6,6 +6,7 @@ import {
 import { ChevronDown, ChevronRight } from "lucide-react";
 import i18next from "i18next";
 import { ProductImage } from "@/components/products/ProductImage";
+import { IconButton } from "@/ui-kit";
 
 // types
 import type { ShopProductItem } from "@/types/warehouses/warehouseProduct";
@@ -24,10 +25,12 @@ const formatDate = (dateString: string): string => {
 
 export const getShopProductColumns =
   ({
-    onProductClick,
+    onToggleDetails,
+    getProductName,
     getProductCode,
   }: {
-    onProductClick: (row: Row<ShopProductItem>) => void;
+    onToggleDetails: (row: Row<ShopProductItem>) => void;
+    getProductName: (row: ShopProductItem) => string;
     getProductCode: (row: ShopProductItem) => string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }): ColumnDef<ShopProductItem, any>[] =>
@@ -43,6 +46,28 @@ export const getShopProductColumns =
         />
       ) : null,
     }),
+    columnHelper.display({
+      id: "details",
+      header: () => null,
+      size: 42,
+      cell: ({ row }) => (
+        <IconButton
+          type="button"
+          variant="secondary"
+          size="small"
+          icon={
+            row.getIsExpanded() ? (
+              <ChevronDown size={16} />
+            ) : (
+              <ChevronRight size={16} />
+            )
+          }
+          ariaLabel={i18next.t("common.details")}
+          title={i18next.t("common.details")}
+          onClick={() => onToggleDetails(row)}
+        />
+      ),
+    }),
     columnHelper.accessor("id", {
       header: i18next.t("shops.products.columns.id"),
       cell: (info) => `#${info.getValue()}`,
@@ -51,24 +76,19 @@ export const getShopProductColumns =
       header: i18next.t("shops.products.columns.productId", {
         defaultValue: "Product ID",
       }),
-      cell: (info) => (
-        <button
-          type="button"
-          className={styles.productIdButton}
-          onClick={() => onProductClick(info.row)}
-          aria-expanded={info.row.getIsExpanded()}
-          aria-label={i18next.t("shops.products.toggleDetails", { id: info.getValue() || "-" })}
-          title={i18next.t("shops.products.toggleDetails", { id: info.getValue() || "-" })}
-        >
-          <span className={styles.productIdText}>#{info.getValue() || "-"}</span>
-          {info.row.getIsExpanded() ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
-        </button>
-      ),
+      cell: ({ row }) => `#${row.original.product?.id ?? row.original.productId ?? "-"}`,
     }),
     columnHelper.display({
       id: "productKey",
-      header: i18next.t("products.columns.productKey"),
-      cell: ({ row }) => getProductCode(row.original),
+      header: i18next.t("products.columns.name"),
+      cell: ({ row }) => (
+        <div className={styles.productIdentity}>
+          <strong>{getProductName(row.original)}</strong>
+          {getProductCode(row.original) !== getProductName(row.original) && (
+            <span>{getProductCode(row.original)}</span>
+          )}
+        </div>
+      ),
     }),
     columnHelper.accessor("salePrice", {
       header: i18next.t("shops.products.columns.salePrice"),

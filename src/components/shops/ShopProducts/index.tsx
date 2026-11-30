@@ -7,6 +7,13 @@ import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
 // ui-kit
 import { Button, ConfirmationModal, DataTable, Select, Tab, TabGroup, TextField } from "@/ui-kit";
 import { ProductImage } from "@/components/products/ProductImage";
+import { CategoryTreeFilter } from "@/components/warehouses/CategoryTreeFilter";
+import { WarehouseProductDetails } from "@/components/warehouses/WarehouseProductDetails";
+import { useWarehouseCategoryTree } from "@/components/warehouses/useWarehouseCategoryTree";
+import {
+  buildCategoryFilterData,
+  type CategoryFilterProduct,
+} from "@/components/warehouses/WarehouseProducts/categoryFilter";
 import { getProducts } from "@/services/products";
 import type { Product } from "@/types/products";
 
@@ -86,6 +93,7 @@ export const ShopProducts = () => {
 
   const [selectedShopId, setSelectedShopId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ShopProductsTab>("inventory");
   const [pendingReturns, setPendingReturns] = useState<PendingProductReturnInspection[]>([]);
   const [pendingLoading, setPendingLoading] = useState(false);
@@ -112,6 +120,12 @@ export const ShopProducts = () => {
   const returnSubmitInFlightRef = useRef(false);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
+  const {
+    categories: categoryTree,
+    isLoading: categoryTreeLoading,
+    error: categoryTreeError,
+    retry: retryCategoryTree,
+  } = useWarehouseCategoryTree(true, cashRegisterId);
 
   useEffect(() => {
     if (!canReturnToOrigin) return;
@@ -213,6 +227,7 @@ export const ShopProducts = () => {
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       const shopId = Number(e.target.value);
       setSearchTerm("");
+      setCategoryFilter(null);
       setReturnActionSucceeded(false);
       dispatch(resetShopProductsState());
       setSelectedShopId(shopId || null);
@@ -440,22 +455,51 @@ export const ShopProducts = () => {
     [getWarehouseCode, isLoadingReturnableStock, openReturnModal, t],
   );
 
+  const categoryFilterData = useMemo(() => {
+    const categoryItems: Array<{ productId: number }> = [];
+    const productsById = new Map<number, CategoryFilterProduct>();
+
+    shopProducts.forEach((item) => {
+      const productId = item.product?.id ?? item.productId;
+      if (productId == null) return;
+
+      categoryItems.push({ productId });
+      if (item.product) productsById.set(productId, item.product);
+    });
+
+    return buildCategoryFilterData(categoryTree, categoryItems, productsById);
+  }, [categoryTree, shopProducts]);
+
   const filteredShopProducts = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
-    if (!query) return shopProducts;
-
-    return shopProducts.filter((item) =>
-      [
-        item.product?.code,
-        item.product?.sku,
-        item.product?.brandName,
-        item.product?.categoryName,
-        item.product?.unitTypeName,
-      ]
-        .filter(Boolean)
-        .some((value) => value!.toLocaleLowerCase().includes(query)),
-    );
-  }, [shopProducts, searchTerm]);
+    return shopProducts.filter((item) => {
+      const matchesSearch =
+        !query ||
+        [
+          item.product?.name,
+          item.product?.code,
+          item.product?.sku,
+          item.product?.brandName,
+          item.product?.categoryName,
+          item.product?.unitTypeName,
+        ]
+          .filter(Boolean)
+          .some((value) => value!.toLocaleLowerCase().includes(query));
+      const categoryId = item.product?.categoryId;
+      const matchesCategory =
+        categoryFilter === null ||
+        (categoryId != null &&
+          categoryFilterData.descendantIdsByCategoryId
+            .get(categoryFilter)
+            ?.has(categoryId) === true);
+      return matchesSearch && matchesCategory;
+    });
+  }, [
+    categoryFilter,
+    categoryFilterData.descendantIdsByCategoryId,
+    searchTerm,
+    shopProducts,
+  ]);
 
   const inventorySummary = useMemo(
     () => ({
@@ -478,9 +522,15 @@ export const ShopProducts = () => {
     [i18n.language],
   );
 
-  const handleProductClick = useCallback((row: Row<(typeof shopProducts)[number]>) => {
+  const handleProductDetailsToggle = useCallback((row: Row<(typeof shopProducts)[number]>) => {
     row.toggleExpanded(!row.getIsExpanded());
   }, []);
+
+  const getProductName = useCallback(
+    (item: (typeof shopProducts)[number]): string =>
+      item.product?.name || item.product?.code || "-",
+    [],
+  );
 
   const getProductCode = useCallback((item: (typeof shopProducts)[number]): string => {
     return item.product?.code || "-";
@@ -530,63 +580,27 @@ export const ShopProducts = () => {
   const columns = useMemo(
     () =>
       getShopProductColumns({
-        onProductClick: handleProductClick,
+        onToggleDetails: handleProductDetailsToggle,
+        getProductName,
         getProductCode,
       }),
-    [handleProductClick, getProductCode],
+    [handleProductDetailsToggle, getProductCode, getProductName],
   );
 
   const renderProductDetails = useCallback(
     ({ row }: { row: Row<(typeof shopProducts)[number]> }) => {
       const product = row.original.product;
-
-      if (!product) {
-        return <div className={styles.detailsEmpty}>{t("common.noData")}</div>;
-      }
-
+      const categoryPath = categoryFilterData.options.find(
+        (category) => category.id === product?.categoryId,
+      )?.label;
       return (
-        <div className={styles.detailsGrid}>
-          <div className={styles.detailsImage}>
-            <ProductImage
-              productId={product.id}
-              imageUrl={product.imageUrl}
-              alt={t("productImages.alt", { product: product.code })}
-            />
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>ID</span>
-            <span className={styles.detailsValue}>#{product.id}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.sku")}</span>
-            <span className={styles.detailsValue}>{product.sku || "-"}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.brand")}</span>
-            <span className={styles.detailsValue}>{product.brandName || "-"}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.category")}</span>
-            <span className={styles.detailsValue}>{product.categoryName || "-"}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.unitType")}</span>
-            <span className={styles.detailsValue}>{product.unitTypeName || "-"}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.boxSize")}</span>
-            <span className={styles.detailsValue}>{product.boxSizeName || "-"}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.vehicleDependent")}</span>
-            <span className={styles.detailsValue}>
-              {product.vehicleDependent ? t("common.yes") : t("common.no")}
-            </span>
-          </div>
-        </div>
+        <WarehouseProductDetails
+          product={product}
+          categoryPath={categoryPath}
+        />
       );
     },
-    [t],
+    [categoryFilterData.options],
   );
 
   return (
@@ -673,10 +687,53 @@ export const ShopProducts = () => {
                 onChange={(event) => setSearchTerm(event.target.value)}
                 icon={<Search size={15} />}
               />
+              <div className={styles.categoryFilters}>
+                <CategoryTreeFilter
+                  categories={categoryFilterData.categories}
+                  selectedCategoryId={categoryFilter}
+                  onChange={setCategoryFilter}
+                  label={t("warehouses.products.filters.categoryLabel")}
+                  disabled={categoryTreeLoading || categoryTreeError !== null}
+                />
+                {(searchTerm.trim() !== "" || categoryFilter !== null) && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setCategoryFilter(null);
+                    }}
+                  >
+                    {t("warehouses.products.filters.clear")}
+                  </Button>
+                )}
+              </div>
               <span className={styles.resultCount}>
                 {t("shops.products.resultCount", { shown: filteredShopProducts.length, total: shopProducts.length })}
               </span>
             </div>
+            {categoryTreeLoading && (
+              <p className={styles.categoryTreeNotice} role="status">
+                {t("warehouses.products.filters.categoryLoading")}
+              </p>
+            )}
+            {categoryTreeError && (
+              <div className={styles.categoryTreeError} role="alert">
+                <span>
+                  {t("warehouses.products.filters.categoryLoadError", {
+                    error: categoryTreeError,
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  size="small"
+                  variant="secondary"
+                  onClick={retryCategoryTree}
+                >
+                  {t("warehouses.products.priceApproval.retry")}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </section>

@@ -5,12 +5,13 @@ import {
 } from "@tanstack/react-table";
 import type { RefObject } from "react";
 import i18next from "i18next";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 // types
 import type { WarehouseProductItem } from "@/types/warehouses/warehouseProduct";
 
 // components
-import { Checkbox } from "@/ui-kit";
+import { Checkbox, IconButton } from "@/ui-kit";
 import { QuantityInputCell } from "./QuantityInputCell";
 
 // styles
@@ -33,7 +34,8 @@ interface TransferColumnsMeta {
   onToggleSelect: (productId: number) => void;
   onQuantityChange: (productId: number, quantity: string) => void;
   maxQuantity: (productId: number) => number;
-  onProductClick: (row: Row<WarehouseProductItem>) => void;
+  onToggleDetails: (row: Row<WarehouseProductItem>) => void;
+  getProductName: (productId: number) => string;
   getProductCode: (productId: number) => string;
   pendingProductIds: ReadonlySet<number>;
   showPriceApprovalStatus: boolean;
@@ -80,26 +82,50 @@ export const getTransferToShopColumns = (
     },
     size: 48,
   }),
+  columnHelper.display({
+    id: "details",
+    header: () => null,
+    size: 42,
+    cell: ({ row }) => (
+      <IconButton
+        type="button"
+        variant="secondary"
+        size="small"
+        icon={
+          row.getIsExpanded() ? (
+            <ChevronDown size={16} />
+          ) : (
+            <ChevronRight size={16} />
+          )
+        }
+        ariaLabel={i18next.t("common.details")}
+        title={i18next.t("common.details")}
+        className={styles.detailsButton}
+        onClick={() => meta.onToggleDetails(row)}
+      />
+    ),
+  }),
   columnHelper.accessor("id", {
     header: i18next.t("warehouses.products.columns.id"),
     cell: (info) => `#${info.getValue()}`,
   }),
   columnHelper.accessor("productId", {
     header: i18next.t("warehouses.products.columns.productId"),
-    cell: (info) => (
-      <button
-        type="button"
-        className={styles.productIdButton}
-        onClick={() => meta.onProductClick(info.row)}
-      >
-        #{info.getValue()}
-      </button>
-    ),
+    cell: (info) => `#${info.getValue()}`,
   }),
   columnHelper.display({
     id: "productKey",
-    header: i18next.t("products.columns.productKey"),
-    cell: ({ row }) => meta.getProductCode(row.original.productId),
+    header: i18next.t("products.columns.name"),
+    cell: ({ row }) => {
+      const productName = meta.getProductName(row.original.productId);
+      const productCode = meta.getProductCode(row.original.productId);
+      return (
+        <div className={styles.productIdentity}>
+          <strong>{productName}</strong>
+          {productCode !== productName && <span>{productCode}</span>}
+        </div>
+      );
+    },
   }),
   columnHelper.accessor("originalPrice", {
     header: i18next.t("warehouses.products.columns.originalPrice"),

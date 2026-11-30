@@ -4,7 +4,14 @@ import type { Row } from "@tanstack/react-table";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
 
 // ui-kit
-import { Button, DataTable, Select, Tab, TabGroup } from "@/ui-kit";
+import {
+  Button,
+  DataTable,
+  Select,
+  Tab,
+  TabGroup,
+  TextField,
+} from "@/ui-kit";
 
 // store
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -16,7 +23,6 @@ import {
 import { fetchProducts } from "@/store/slices/productsSlice";
 
 // types
-import type { Product } from "@/types/products";
 import type { WarehouseProductItem } from "@/types/warehouses/warehouseProduct";
 import type { WarehousePriceProposal } from "@/types/warehouseReceiving";
 
@@ -32,6 +38,10 @@ import {
   SalePriceHistoryDialog,
 } from "./PriceDialogs";
 import { PendingPriceApprovals } from "./PendingPriceApprovals";
+import { buildCategoryFilterData } from "./categoryFilter";
+import { CategoryTreeFilter } from "../CategoryTreeFilter";
+import { WarehouseProductDetails } from "../WarehouseProductDetails";
+import { useWarehouseCategoryTree } from "../useWarehouseCategoryTree";
 import tabsStyles from "../WarehouseTabs.module.css";
 
 // styles
@@ -67,6 +77,8 @@ export const WarehouseProducts = () => {
   const [historyContext, setHistoryContext] =
     useState<SalePriceActionContext | null>(null);
   const [activeView, setActiveView] = useState<"inventory" | "approvals">("inventory");
+  const [productNameFilter, setProductNameFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
   const [approvalFilter, setApprovalFilter] =
     useState<"all" | "pending" | "ready">("all");
   const [pendingApprovals, setPendingApprovals] =
@@ -87,6 +99,16 @@ export const WarehouseProducts = () => {
   const isWarehouseUser =
     !isAdministrator && (userRole === "warehouse" || userType === "warehouse");
   const canManageSalePrices = isAdministrator || isWarehouseUser;
+  const {
+    categories: categoryTree,
+    isLoading: categoryTreeLoading,
+    error: categoryTreeError,
+    retry: retryCategoryTree,
+  } = useWarehouseCategoryTree(canManageSalePrices, cashRegisterId);
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [product.id, product])),
+    [products],
+  );
 
   const availableWarehouses = useMemo(() => {
     if (isAdministrator) return warehouses;
@@ -183,7 +205,7 @@ export const WarehouseProducts = () => {
     [isAdministrator],
   );
 
-  const handleProductClick = useCallback(
+  const handleProductDetailsToggle = useCallback(
     (row: Row<WarehouseProductItem>) => {
       row.toggleExpanded(!row.getIsExpanded());
     },
@@ -192,10 +214,17 @@ export const WarehouseProducts = () => {
 
   const getProductCodeById = useCallback(
     (productId: number): string => {
-      const product = products.find((item) => item.id === productId);
+      const product = productsById.get(productId);
       return product?.code || "-";
     },
-    [products],
+    [productsById],
+  );
+  const getProductNameById = useCallback(
+    (productId: number): string => {
+      const product = productsById.get(productId);
+      return product?.name || product?.code || "-";
+    },
+    [productsById],
   );
 
   const pendingApprovalKeys = useMemo(
@@ -218,22 +247,67 @@ export const WarehouseProducts = () => {
       !pendingApprovalsLoading &&
       pendingApprovalsError === null);
 
-  const filteredWarehouseProducts = useMemo(
+  const {
+    categories: categoryFilterTree,
+    options: categoryFilterOptions,
+    descendantIdsByCategoryId: categoryDescendantIdsByCategoryId,
+  } = useMemo(
     () =>
-      warehouseProducts.filter((item) => {
-        if (!isAdministrator || approvalFilter === "all") return true;
-        if (!isPriceApprovalStatusAvailable) return false;
-        const isPending = isPendingPriceApproval(item);
-        return approvalFilter === "pending" ? isPending : !isPending;
-      }),
+      buildCategoryFilterData(
+        categoryTree,
+        warehouseProducts,
+        productsById,
+      ),
+    [categoryTree, productsById, warehouseProducts],
+  );
+
+  const filteredWarehouseProducts = useMemo(
+    () => {
+      const nameQuery = productNameFilter.trim().toLocaleLowerCase();
+      return warehouseProducts.filter((item) => {
+        const product = productsById.get(item.productId);
+        const searchableProductName = `${product?.name ?? ""} ${product?.code ?? ""}`
+          .toLocaleLowerCase();
+        const matchesName =
+          !nameQuery || searchableProductName.includes(nameQuery);
+        const matchesCategory =
+          categoryFilter === null ||
+          (product != null &&
+            categoryDescendantIdsByCategoryId
+              .get(categoryFilter)
+              ?.has(product.categoryId) === true);
+        const matchesApproval =
+          !isAdministrator ||
+          approvalFilter === "all" ||
+          (isPriceApprovalStatusAvailable &&
+            (approvalFilter === "pending"
+              ? isPendingPriceApproval(item)
+              : !isPendingPriceApproval(item)));
+        return matchesName && matchesCategory && matchesApproval;
+      });
+    },
     [
       approvalFilter,
+      categoryFilter,
+      categoryDescendantIdsByCategoryId,
       isAdministrator,
       isPriceApprovalStatusAvailable,
       isPendingPriceApproval,
+      productNameFilter,
+      productsById,
       warehouseProducts,
     ],
   );
+  const hasActiveInventoryFilters =
+    productNameFilter.trim() !== "" ||
+    categoryFilter !== null ||
+    (isAdministrator && approvalFilter !== "all");
+
+  const clearInventoryFilters = () => {
+    setProductNameFilter("");
+    setCategoryFilter(null);
+    setApprovalFilter("all");
+  };
 
   const refreshPendingApprovals = useCallback(() => {
     setPendingApprovalsLoaded(false);
@@ -283,7 +357,8 @@ export const WarehouseProducts = () => {
   const columns = useMemo(
     () =>
       getWarehouseProductColumns({
-        onProductClick: handleProductClick,
+        onToggleDetails: handleProductDetailsToggle,
+        getProductName: getProductNameById,
         getProductCode: getProductCodeById,
         t,
         onChangeSalePrice:
@@ -300,7 +375,8 @@ export const WarehouseProducts = () => {
       isLoadingProducts,
       handleOpenPriceHistory,
       handleOpenSalePrice,
-      handleProductClick,
+      handleProductDetailsToggle,
+      getProductNameById,
       getProductCodeById,
       isPendingPriceApproval,
       isPriceApprovalStatusAvailable,
@@ -308,81 +384,20 @@ export const WarehouseProducts = () => {
     ],
   );
 
-  const getSkuValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.sku || "-";
-  };
-
-  const getBrandValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.brandName || product.brand?.code || "-";
-  };
-
-  const getCategoryValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.categoryName || product.category?.code || "-";
-  };
-
-  const getUnitTypeValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.unitTypeName || product.unitType?.code || "-";
-  };
-
-  const getBoxSizeValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.boxSizeName || product.boxSize?.code || "-";
-  };
-
   const renderProductDetails = useCallback(
     ({ row }: { row: Row<WarehouseProductItem> }) => {
-      const product = products.find((item) => item.id === row.original.productId);
-
-      if (!product) {
-        return <div className={styles.detailsEmpty}>{t("common.noData")}</div>;
-      }
-
+      const product = productsById.get(row.original.productId);
+      const categoryPath = categoryFilterOptions.find(
+        (category) => category.id === product?.categoryId,
+      )?.label;
       return (
-        <div className={styles.detailsGrid}>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>ID</span>
-            <span className={styles.detailsValue}>#{product.id}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.sku")}</span>
-            <span className={styles.detailsValue}>{getSkuValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.brand")}</span>
-            <span className={styles.detailsValue}>{getBrandValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.category")}
-            </span>
-            <span className={styles.detailsValue}>{getCategoryValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.unitType")}
-            </span>
-            <span className={styles.detailsValue}>{getUnitTypeValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.boxSize")}</span>
-            <span className={styles.detailsValue}>{getBoxSizeValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.vehicleDependent")}
-            </span>
-            <span className={styles.detailsValue}>
-              {product.vehicleDependent ? t("common.yes") : t("common.no")}
-            </span>
-          </div>
-        </div>
+        <WarehouseProductDetails
+          product={product}
+          categoryPath={categoryPath}
+        />
       );
     },
-    [products, t],
+    [categoryFilterOptions, productsById],
   );
 
   const renderContent = () => {
@@ -439,8 +454,8 @@ export const WarehouseProducts = () => {
 
     if (filteredWarehouseProducts.length === 0) {
       return (
-        <div className={styles.emptyState}>
-          {t("warehouses.products.priceApproval.filterEmpty")}
+        <div className={styles.filterEmptyState}>
+          <p>{t("warehouses.products.filters.noResults")}</p>
         </div>
       );
     }
@@ -519,45 +534,95 @@ export const WarehouseProducts = () => {
             />
           </div>
 
-          {isAdministrator && (
-            <>
-              {pendingApprovalsError && (
-                <div className={styles.pendingStatusNotice} role="alert">
-                  <span>
-                    {t("warehouses.products.priceApproval.loadErrorNotice", {
-                      error: pendingApprovalsError,
-                    })}
-                  </span>
-                  <Button
-                    type="button"
-                    size="small"
-                    variant="secondary"
-                    onClick={refreshPendingApprovals}
-                  >
-                    {t("warehouses.products.priceApproval.retry")}
-                  </Button>
-                </div>
-              )}
-              <div className={styles.approvalFilterBar}>
-                <label className={styles.approvalFilterLabel}>
-                  <span>{t("warehouses.products.priceApproval.filterLabel")}</span>
-                  <Select
-                    value={approvalFilter}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      if (value === "all" || value === "pending" || value === "ready") {
-                        setApprovalFilter(value);
-                      }
-                    }}
-                    disabled={pendingApprovalsLoading || pendingApprovalsError !== null}
-                  >
-                    <option value="all">{t("warehouses.products.priceApproval.filterAll")}</option>
-                    <option value="pending">{t("warehouses.products.priceApproval.filterPending")}</option>
-                    <option value="ready">{t("warehouses.products.priceApproval.filterReady")}</option>
-                  </Select>
-                </label>
-              </div>
-            </>
+          {isAdministrator && pendingApprovalsError && (
+            <div className={styles.pendingStatusNotice} role="alert">
+              <span>
+                {t("warehouses.products.priceApproval.loadErrorNotice", {
+                  error: pendingApprovalsError,
+                })}
+              </span>
+              <Button
+                type="button"
+                size="small"
+                variant="secondary"
+                onClick={refreshPendingApprovals}
+              >
+                {t("warehouses.products.priceApproval.retry")}
+              </Button>
+            </div>
+          )}
+          <div className={styles.inventoryFilters}>
+            <TextField
+              label={t("warehouses.products.filters.nameLabel")}
+              placeholder={t("warehouses.products.filters.namePlaceholder")}
+              value={productNameFilter}
+              onChange={(event) => setProductNameFilter(event.target.value)}
+              disabled={isLoadingProducts}
+            />
+            <CategoryTreeFilter
+              categories={categoryFilterTree}
+              selectedCategoryId={categoryFilter}
+              onChange={setCategoryFilter}
+              label={t("warehouses.products.filters.categoryLabel")}
+              disabled={
+                isLoadingProducts || categoryTreeLoading || categoryTreeError !== null
+              }
+            />
+            {isAdministrator && (
+              <Select
+                label={t("warehouses.products.priceApproval.filterLabel")}
+                value={approvalFilter}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "all" || value === "pending" || value === "ready") {
+                    setApprovalFilter(value);
+                  }
+                }}
+                disabled={pendingApprovalsLoading || pendingApprovalsError !== null}
+              >
+                <option value="all">
+                  {t("warehouses.products.priceApproval.filterAll")}
+                </option>
+                <option value="pending">
+                  {t("warehouses.products.priceApproval.filterPending")}
+                </option>
+                <option value="ready">
+                  {t("warehouses.products.priceApproval.filterReady")}
+                </option>
+              </Select>
+            )}
+            {hasActiveInventoryFilters && (
+              <Button
+                type="button"
+                variant="secondary"
+                className={styles.clearFiltersButton}
+                onClick={clearInventoryFilters}
+              >
+                {t("warehouses.products.filters.clear")}
+              </Button>
+            )}
+          </div>
+          {categoryTreeLoading && (
+            <p className={styles.categoryTreeLoading} role="status">
+              {t("warehouses.products.filters.categoryLoading")}
+            </p>
+          )}
+          {categoryTreeError && (
+            <div className={styles.categoryTreeErrorNotice} role="alert">
+              <span>
+                {t("warehouses.products.filters.categoryLoadError", {
+                  error: categoryTreeError,
+                })}
+              </span>
+              <Button
+                type="button"
+                size="small"
+                variant="secondary"
+                onClick={retryCategoryTree}
+              >
+                {t("warehouses.products.priceApproval.retry")}
+              </Button>
+            </div>
           )}
 
           <div className={styles.tableSection}>{renderContent()}</div>

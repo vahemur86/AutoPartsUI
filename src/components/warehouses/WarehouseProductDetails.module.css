@@ -1,0 +1,117 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(196, 169, 106, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(
+    125deg,
+    rgba(196, 169, 106, 0.075),
+    rgba(15, 23, 42, 0.38) 58%
+  );
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identity > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.identity h3 {
+  margin: 0;
+  color: #f3f4f6;
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.identity > div > span {
+  color: rgba(235, 239, 245, 0.58);
+  font-size: 12px;
+}
+
+.id {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgba(196, 169, 106, 0.28);
+  border-radius: 7px;
+  background: rgba(196, 169, 106, 0.1);
+  color: #e5d29a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vehicleBadge {
+  padding: 6px 9px;
+  border: 1px solid rgba(156, 221, 178, 0.22);
+  border-radius: 999px;
+  background: rgba(156, 221, 178, 0.08);
+  color: #bce7c9;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 9px;
+  margin: 0;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 9px;
+  background: rgba(8, 12, 10, 0.24);
+}
+
+.detail dt {
+  color: rgba(235, 239, 245, 0.58);
+  font-size: 11px;
+}
+
+.detail dd {
+  margin: 0;
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  color: rgba(235, 239, 245, 0.7);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

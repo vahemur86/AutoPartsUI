@@ -89,20 +89,29 @@
   }
 }
 
-.productIdButton {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #7cc4ff;
-  cursor: pointer;
-  font: inherit;
+.detailsButton {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
   padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-.productIdButton:hover {
-  color: #a1d4ff;
+.productIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 130px;
+}
+
+.productIdentity strong {
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.productIdentity span {
+  color: rgba(235, 239, 245, 0.58);
+  font-size: 11px;
 }
 
 .salePriceValue {
@@ -148,18 +157,29 @@
   background: rgba(215, 173, 85, 0.14);
 }
 
-.approvalFilterBar {
-  display: flex;
-  align-items: flex-end;
+.inventoryFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
   gap: 1rem;
 }
 
-.approvalFilterLabel {
+.clearFiltersButton {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.filterEmptyState {
   display: grid;
-  width: min(100%, 22rem);
-  gap: 0.4rem;
-  color: rgba(235, 239, 245, 0.72);
-  font-size: 0.85rem;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 40px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+
+.filterEmptyState p {
+  margin: 0;
 }
 
 .pendingStatusNotice {
@@ -316,40 +336,32 @@
   color: #ffb0b0;
 }
 
-.detailsGrid {
-  display: grid;
-  gap: 12px;
-}
-
-.detailsRow {
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) 2fr;
-  gap: 12px;
-  align-items: center;
-}
-
-.detailsLabel {
-  color: rgba(255, 255, 255, 0.7);
+.categoryTreeLoading {
+  margin: 0;
+  color: rgba(235, 239, 245, 0.62);
   font-size: 13px;
 }
 
-.detailsValue {
-  font-size: 14px;
-  font-weight: 500;
-  color: #ffffff;
-  word-break: break-word;
-}
-
-.detailsEmpty {
-  padding: 8px 4px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 14px;
+.categoryTreeErrorNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 154, 154, 0.28);
+  border-radius: 9px;
+  background: rgba(180, 55, 55, 0.1);
+  color: #ffb0b0;
 }
 
 @media (max-width: 600px) {
-  .approvalFilterBar {
-    align-items: stretch;
-    flex-direction: column;
+  .inventoryFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clearFiltersButton {
+    width: 100%;
   }
 
   .priceProductDetails {

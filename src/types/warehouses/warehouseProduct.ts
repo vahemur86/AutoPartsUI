@@ -53,6 +53,7 @@ export interface ShopProductItem {
   updatedAt: string | null;
   product?: {
     id: number;
+    name?: string;
     sku: string;
     code: string;
     vehicleDependent: boolean;

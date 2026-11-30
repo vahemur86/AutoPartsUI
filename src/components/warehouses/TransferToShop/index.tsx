@@ -5,7 +5,7 @@ import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
 import type { Row } from "@tanstack/react-table";
 
 // ui-kit
-import { DataTable, Button } from "@/ui-kit";
+import { DataTable, Button, Select, TextField } from "@/ui-kit";
 import { Store } from "lucide-react";
 
 // store
@@ -16,9 +16,13 @@ import { fetchShops } from "@/store/slices/shopsSlice";
 import { fetchWarehouseProducts } from "@/store/slices/warehouses/productsSlice";
 import { fetchProducts } from "@/store/slices/productsSlice";
 import { warehouseReceivingService } from "@/services/warehouseReceiving";
+import { CategoryTreeFilter } from "../CategoryTreeFilter";
+import { WarehouseProductDetails } from "../WarehouseProductDetails";
+import { WarehouseTransferAnimation } from "../WarehouseTransferAnimation";
+import { useWarehouseCategoryTree } from "../useWarehouseCategoryTree";
+import { buildCategoryFilterData } from "../WarehouseProducts/categoryFilter";
 
 // types
-import type { Product } from "@/types/products";
 import type { WarehouseProductItem } from "@/types/warehouses/warehouseProduct";
 import type { WarehousePriceProposal } from "@/types/warehouseReceiving";
 
@@ -57,6 +61,15 @@ export const TransferToShop = () => {
   );
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [isTransferring, setIsTransferring] = useState(false);
+  const [productNameFilter, setProductNameFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
+  const [approvalFilter, setApprovalFilter] =
+    useState<"all" | "pending" | "ready">("all");
+  const [transferAnimation, setTransferAnimation] = useState<{
+    cargoText: string;
+    description: string;
+    destinationLabel: string;
+  } | null>(null);
   const [pendingApprovals, setPendingApprovals] =
     useState<WarehousePriceProposal[]>([]);
   const [pendingApprovalsLoaded, setPendingApprovalsLoaded] = useState(false);
@@ -67,6 +80,7 @@ export const TransferToShop = () => {
   const focusedInputRef = useRef<{
     productId: number;
   } | null>(null);
+  const transferAnimationTimerRef = useRef<number | null>(null);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
   const userRole = user?.role?.toLowerCase() ?? "";
@@ -76,6 +90,25 @@ export const TransferToShop = () => {
     userRole === "superadmin" ||
     userType === "admin" ||
     userType === "superadmin";
+  const {
+    categories: categoryTree,
+    isLoading: categoryTreeLoading,
+    error: categoryTreeError,
+    retry: retryCategoryTree,
+  } = useWarehouseCategoryTree(true, cashRegisterId);
+  const productsById = useMemo(
+    () => new Map(products.map((product) => [product.id, product])),
+    [products],
+  );
+
+  useEffect(
+    () => () => {
+      if (transferAnimationTimerRef.current !== null) {
+        window.clearTimeout(transferAnimationTimerRef.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     dispatch(fetchWarehouses());
@@ -154,6 +187,62 @@ export const TransferToShop = () => {
     (pendingApprovalsLoaded &&
       !pendingApprovalsLoading &&
       pendingApprovalsError === null);
+  const {
+    categories: categoryFilterTree,
+    options: categoryFilterOptions,
+    descendantIdsByCategoryId,
+  } = useMemo(
+    () =>
+      buildCategoryFilterData(
+        categoryTree,
+        warehouseProducts,
+        productsById,
+      ),
+    [categoryTree, productsById, warehouseProducts],
+  );
+  const filteredWarehouseProducts = useMemo(() => {
+    const nameQuery = productNameFilter.trim().toLocaleLowerCase();
+    return warehouseProducts.filter((item) => {
+      const product = productsById.get(item.productId);
+      const searchableProduct = `${product?.name ?? ""} ${product?.code ?? ""}`
+        .toLocaleLowerCase();
+      const matchesName = !nameQuery || searchableProduct.includes(nameQuery);
+      const matchesCategory =
+        categoryFilter === null ||
+        (product != null &&
+          descendantIdsByCategoryId
+            .get(categoryFilter)
+            ?.has(product.categoryId) === true);
+      const matchesApproval =
+        !isAdministrator ||
+        approvalFilter === "all" ||
+        (pendingApprovalStatusAvailable &&
+          (approvalFilter === "pending"
+            ? pendingProductIds.has(item.productId)
+            : !pendingProductIds.has(item.productId)));
+      return matchesName && matchesCategory && matchesApproval;
+    });
+  }, [
+    approvalFilter,
+    categoryFilter,
+    descendantIdsByCategoryId,
+    isAdministrator,
+    pendingApprovalStatusAvailable,
+    pendingProductIds,
+    productNameFilter,
+    productsById,
+    warehouseProducts,
+  ]);
+  const hasActiveFilters =
+    productNameFilter.trim() !== "" ||
+    categoryFilter !== null ||
+    (isAdministrator && approvalFilter !== "all");
+
+  const clearFilters = useCallback(() => {
+    setProductNameFilter("");
+    setCategoryFilter(null);
+    setApprovalFilter("all");
+  }, []);
 
   const handleWarehouseChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -206,93 +295,39 @@ export const TransferToShop = () => {
     [],
   );
 
-  const handleProductClick = useCallback((row: Row<WarehouseProductItem>) => {
+  const handleProductDetailsToggle = useCallback((row: Row<WarehouseProductItem>) => {
     row.toggleExpanded(!row.getIsExpanded());
   }, []);
 
   const getProductCodeById = useCallback(
     (productId: number): string => {
-      const product = products.find((item) => item.id === productId);
+      const product = productsById.get(productId);
       return product?.code || "-";
     },
-    [products],
+    [productsById],
   );
-
-  const getSkuValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.sku || "-";
-  };
-
-  const getBrandValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.brandName || product.brand?.code || "-";
-  };
-
-  const getCategoryValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.categoryName || product.category?.code || "-";
-  };
-
-  const getUnitTypeValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.unitTypeName || product.unitType?.code || "-";
-  };
-
-  const getBoxSizeValue = (product: Product | undefined): string => {
-    if (!product) return "-";
-    return product.boxSizeName || product.boxSize?.code || "-";
-  };
+  const getProductNameById = useCallback(
+    (productId: number): string => {
+      const product = productsById.get(productId);
+      return product?.name || product?.code || "-";
+    },
+    [productsById],
+  );
 
   const renderProductDetails = useCallback(
     ({ row }: { row: Row<WarehouseProductItem> }) => {
-      const product = products.find((item) => item.id === row.original.productId);
-
-      if (!product) {
-        return <div className={styles.detailsEmpty}>{t("common.noData")}</div>;
-      }
-
+      const product = productsById.get(row.original.productId);
+      const categoryPath = categoryFilterOptions.find(
+        (category) => category.id === product?.categoryId,
+      )?.label;
       return (
-        <div className={styles.detailsGrid}>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("warehouses.products.columns.productId")}</span>
-            <span className={styles.detailsValue}>#{product.id}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.sku")}</span>
-            <span className={styles.detailsValue}>{getSkuValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.brand")}</span>
-            <span className={styles.detailsValue}>{getBrandValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.category")}
-            </span>
-            <span className={styles.detailsValue}>{getCategoryValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.unitType")}
-            </span>
-            <span className={styles.detailsValue}>{getUnitTypeValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>{t("products.columns.boxSize")}</span>
-            <span className={styles.detailsValue}>{getBoxSizeValue(product)}</span>
-          </div>
-          <div className={styles.detailsRow}>
-            <span className={styles.detailsLabel}>
-              {t("products.columns.vehicleDependent")}
-            </span>
-            <span className={styles.detailsValue}>
-              {product.vehicleDependent ? t("common.yes") : t("common.no")}
-            </span>
-          </div>
-        </div>
+        <WarehouseProductDetails
+          product={product}
+          categoryPath={categoryPath}
+        />
       );
     },
-    [products, t],
+    [categoryFilterOptions, productsById],
   );
 
   const handleTransfer = useCallback(async () => {
@@ -382,6 +417,30 @@ export const TransferToShop = () => {
 
       await Promise.all(transferPromises);
 
+      const totalQuantity = productsToTransfer.reduce(
+        (total, product) => total + product.transferQuantity,
+        0,
+      );
+      setTransferAnimation({
+        cargoText: t("warehouses.transfer.animationCargo", {
+          quantity: totalQuantity,
+        }),
+        description: t("warehouses.transfer.animationDescription", {
+          count: productsToTransfer.length,
+          quantity: totalQuantity,
+        }),
+        destinationLabel:
+          shops.find((shop) => shop.id === selectedShopId)?.code ??
+          `#${selectedShopId}`,
+      });
+      if (transferAnimationTimerRef.current !== null) {
+        window.clearTimeout(transferAnimationTimerRef.current);
+      }
+      transferAnimationTimerRef.current = window.setTimeout(() => {
+        setTransferAnimation(null);
+        transferAnimationTimerRef.current = null;
+      }, 3500);
+
       toast.success(t("warehouses.transfer.success"));
 
       setSelectedProducts(new Set());
@@ -411,6 +470,7 @@ export const TransferToShop = () => {
     isAdministrator,
     pendingApprovalStatusAvailable,
     pendingApprovalsError,
+    shops,
     cashRegisterId,
     dispatch,
     t,
@@ -427,7 +487,8 @@ export const TransferToShop = () => {
           const product = warehouseProducts.find((p) => p.id === productId);
           return product?.quantity || 0;
         },
-        onProductClick: handleProductClick,
+        onToggleDetails: handleProductDetailsToggle,
+        getProductName: getProductNameById,
         getProductCode: getProductCodeById,
         pendingProductIds,
         showPriceApprovalStatus: isAdministrator,
@@ -438,7 +499,8 @@ export const TransferToShop = () => {
       quantities,
       handleToggleSelect,
       handleQuantityChange,
-      handleProductClick,
+      handleProductDetailsToggle,
+      getProductNameById,
       getProductCodeById,
       pendingProductIds,
       isAdministrator,
@@ -508,9 +570,17 @@ export const TransferToShop = () => {
       );
     }
 
+    if (filteredWarehouseProducts.length === 0) {
+      return (
+        <div className={styles.filterEmptyState}>
+          <p>{t("warehouses.products.filters.noResults")}</p>
+        </div>
+      );
+    }
+
     return (
       <DataTable
-        data={warehouseProducts}
+        data={filteredWarehouseProducts}
         columns={columns}
         pageSize={10}
         freezeHeader
@@ -566,9 +636,90 @@ export const TransferToShop = () => {
         </div>
       </div>
 
+      <div className={styles.transferFilters}>
+        <TextField
+          label={t("warehouses.products.filters.nameLabel")}
+          placeholder={t("warehouses.products.filters.namePlaceholder")}
+          value={productNameFilter}
+          onChange={(event) => setProductNameFilter(event.target.value)}
+          disabled={isLoadingProducts}
+        />
+        <CategoryTreeFilter
+          categories={categoryFilterTree}
+          selectedCategoryId={categoryFilter}
+          onChange={setCategoryFilter}
+          label={t("warehouses.products.filters.categoryLabel")}
+          disabled={
+            isLoadingProducts || categoryTreeLoading || categoryTreeError !== null
+          }
+        />
+        {isAdministrator && (
+          <Select
+            label={t("warehouses.products.priceApproval.filterLabel")}
+            value={approvalFilter}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === "all" || value === "pending" || value === "ready") {
+                setApprovalFilter(value);
+              }
+            }}
+            disabled={pendingApprovalsLoading || pendingApprovalsError !== null}
+          >
+            <option value="all">
+              {t("warehouses.products.priceApproval.filterAll")}
+            </option>
+            <option value="pending">
+              {t("warehouses.products.priceApproval.filterPending")}
+            </option>
+            <option value="ready">
+              {t("warehouses.products.priceApproval.filterReady")}
+            </option>
+          </Select>
+        )}
+        {hasActiveFilters && (
+          <Button
+            type="button"
+            variant="secondary"
+            className={styles.clearFiltersButton}
+            onClick={clearFilters}
+          >
+            {t("warehouses.products.filters.clear")}
+          </Button>
+        )}
+      </div>
+      {categoryTreeLoading && (
+        <p className={styles.categoryTreeLoading} role="status">
+          {t("warehouses.products.filters.categoryLoading")}
+        </p>
+      )}
+      {categoryTreeError && (
+        <div className={styles.categoryTreeErrorNotice} role="alert">
+          <span>
+            {t("warehouses.products.filters.categoryLoadError", {
+              error: categoryTreeError,
+            })}
+          </span>
+          <Button
+            type="button"
+            size="small"
+            variant="secondary"
+            onClick={retryCategoryTree}
+          >
+            {t("warehouses.products.priceApproval.retry")}
+          </Button>
+        </div>
+      )}
+
       <div className={styles.tableSection}>{renderContent()}</div>
 
       <div className={styles.transferSection}>
+        {selectedProducts.size > 0 && (
+          <span className={styles.selectedCount}>
+            {t("warehouses.transfer.selectedCount", {
+              count: selectedProducts.size,
+            })}
+          </span>
+        )}
         <Button
           variant="primary"
           size="medium"
@@ -580,6 +731,15 @@ export const TransferToShop = () => {
             : t("warehouses.transfer.transfer")}
         </Button>
       </div>
+      {transferAnimation && (
+        <WarehouseTransferAnimation
+          title={t("warehouses.transfer.animationTitle")}
+          description={transferAnimation.description}
+          cargoText={transferAnimation.cargoText}
+          destinationLabel={transferAnimation.destinationLabel}
+          destinationType="shop"
+        />
+      )}
     </div>
   );
 };
