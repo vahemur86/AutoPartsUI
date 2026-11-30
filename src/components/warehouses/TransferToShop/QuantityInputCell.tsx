@@ -12,10 +12,11 @@ export const QuantityInputCell: FC<{
   maxQuantity: number;
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
   focusedInputRef: RefObject<{
     productId: number;
   } | null>;
-}> = ({ productId, maxQuantity, value, onChange, focusedInputRef }) => {
+}> = ({ productId, maxQuantity, value, onChange, disabled, focusedInputRef }) => {
   const [localValue, setLocalValue] = useState<string>(value || "");
   const prevValueRef = useRef<string>(value || "");
 
@@ -91,6 +92,7 @@ export const QuantityInputCell: FC<{
         min="0"
         max={maxQuantity}
         step="1"
+        disabled={disabled}
       />
     </div>
   );

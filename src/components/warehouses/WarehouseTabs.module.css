@@ -1,0 +1,55 @@
+.tabNavigation {
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid rgba(196, 169, 106, 0.2);
+  border-radius: 8px;
+  background: linear-gradient(120deg, rgba(28, 35, 29, 0.98), rgba(16, 21, 17, 0.98));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.tabNavigation :global([class*="segmentedGroup"]) {
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 3px;
+  border-color: rgba(196, 169, 106, 0.12);
+  border-radius: 6px;
+  background: rgba(6, 10, 7, 0.38);
+}
+
+.tabNavigation :global([class*="segmented_"]) {
+  height: 38px;
+  padding: 8px 13px;
+  border-radius: 5px;
+}
+
+.tabNavigation :global([class*="segmented_"] [class*="tabText"]) {
+  color: #aab2a9;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.tabNavigation :global([class*="segmented_"][class*="active"]) {
+  border: 1px solid rgba(196, 169, 106, 0.34);
+  background: linear-gradient(135deg, rgba(196, 169, 106, 0.18), rgba(145, 169, 154, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.tabNavigation :global([class*="segmented_"][class*="active"] [class*="tabText"]) {
+  color: #e8dfc7;
+  font-weight: 650;
+}
+
+.tabNavigation :global([class*="segmented_"]:hover:not([class*="active"])) {
+  background: rgba(196, 169, 106, 0.07);
+}
+
+@media (max-width: 700px) {
+  .tabNavigation :global([class*="segmentedGroup"]) {
+    width: 100%;
+  }
+
+  .tabNavigation :global([class*="segmented_"]) {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

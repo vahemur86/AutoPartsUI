@@ -1,0 +1,115 @@
+.panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid rgba(215, 173, 85, 0.22);
+  border-radius: 0.85rem;
+  background: linear-gradient(145deg, rgba(28, 33, 39, 0.98), rgba(20, 24, 29, 0.98));
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header h2 {
+  margin: 0;
+  color: #f3f4f6;
+  font-size: 1.2rem;
+}
+
+.header p {
+  margin: 0.4rem 0 0;
+  color: rgba(235, 239, 245, 0.66);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.state {
+  margin: 0;
+  padding: 2rem 1rem;
+  color: rgba(235, 239, 245, 0.68);
+  text-align: center;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(255, 154, 154, 0.3);
+  border-radius: 0.65rem;
+  background: rgba(180, 55, 55, 0.12);
+  color: #ffb0b0;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.65rem;
+}
+
+.table {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.7rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #222831;
+  color: #d7c58e;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.pendingRow td {
+  background: rgba(215, 173, 85, 0.055);
+}
+
+.manualPriceInput {
+  width: 10rem;
+  min-width: 10rem;
+}
+
+@media (max-width: 760px) {
+  .panel {
+    padding: 0.9rem;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+
+  .header > :last-child {
+    width: 100%;
+  }
+
+  .error {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

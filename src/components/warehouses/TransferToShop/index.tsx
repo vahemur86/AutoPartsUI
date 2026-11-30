@@ -15,10 +15,12 @@ import { transferProduct } from "@/store/slices/warehousesSlice";
 import { fetchShops } from "@/store/slices/shopsSlice";
 import { fetchWarehouseProducts } from "@/store/slices/warehouses/productsSlice";
 import { fetchProducts } from "@/store/slices/productsSlice";
+import { warehouseReceivingService } from "@/services/warehouseReceiving";
 
 // types
 import type { Product } from "@/types/products";
 import type { WarehouseProductItem } from "@/types/warehouses/warehouseProduct";
+import type { WarehousePriceProposal } from "@/types/warehouseReceiving";
 
 // utils
 import { getCashRegisterId, getApiErrorMessage } from "@/utils";
@@ -44,6 +46,7 @@ export const TransferToShop = () => {
     useAppSelector((state) => state.warehouseProducts);
   const showTableSkeleton = useMinimumLoadingDuration(isLoadingProducts);
   const { products } = useAppSelector((state) => state.products);
+  const user = useAppSelector((state) => state.auth.user);
 
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(
     null,
@@ -54,12 +57,25 @@ export const TransferToShop = () => {
   );
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [isTransferring, setIsTransferring] = useState(false);
+  const [pendingApprovals, setPendingApprovals] =
+    useState<WarehousePriceProposal[]>([]);
+  const [pendingApprovalsLoaded, setPendingApprovalsLoaded] = useState(false);
+  const [pendingApprovalsLoading, setPendingApprovalsLoading] = useState(true);
+  const [pendingApprovalsError, setPendingApprovalsError] = useState<string | null>(null);
+  const [pendingApprovalsRefreshKey, setPendingApprovalsRefreshKey] = useState(0);
 
   const focusedInputRef = useRef<{
     productId: number;
   } | null>(null);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
+  const userRole = user?.role?.toLowerCase() ?? "";
+  const userType = user?.userType?.toLowerCase() ?? "";
+  const isAdministrator =
+    userRole === "admin" ||
+    userRole === "superadmin" ||
+    userType === "admin" ||
+    userType === "superadmin";
 
   useEffect(() => {
     dispatch(fetchWarehouses());
@@ -86,6 +102,58 @@ export const TransferToShop = () => {
       setQuantities({});
     }
   }, [dispatch, selectedWarehouseId, cashRegisterId]);
+
+  useEffect(() => {
+    if (!isAdministrator || selectedWarehouseId == null) {
+      setPendingApprovals([]);
+      setPendingApprovalsLoaded(false);
+      setPendingApprovalsLoading(false);
+      setPendingApprovalsError(null);
+      return;
+    }
+
+    let active = true;
+    setPendingApprovalsLoaded(false);
+    setPendingApprovalsLoading(true);
+    setPendingApprovalsError(null);
+    warehouseReceivingService
+      .getPendingPriceApprovals(selectedWarehouseId)
+      .then((response) => {
+        if (active) {
+          setPendingApprovals(response);
+          setPendingApprovalsLoaded(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPendingApprovals([]);
+          setPendingApprovalsLoaded(false);
+          setPendingApprovalsError(
+            getApiErrorMessage(
+              error,
+              t("warehouses.products.priceApproval.loadError"),
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setPendingApprovalsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAdministrator, pendingApprovalsRefreshKey, selectedWarehouseId, t]);
+
+  const pendingProductIds = useMemo(
+    () => new Set(pendingApprovals.map((approval) => approval.productId)),
+    [pendingApprovals],
+  );
+  const pendingApprovalStatusAvailable =
+    !isAdministrator ||
+    (pendingApprovalsLoaded &&
+      !pendingApprovalsLoading &&
+      pendingApprovalsError === null);
 
   const handleWarehouseChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -228,6 +296,14 @@ export const TransferToShop = () => {
   );
 
   const handleTransfer = useCallback(async () => {
+    if (isAdministrator && !pendingApprovalStatusAvailable) {
+      toast.error(
+        pendingApprovalsError ??
+          t("warehouses.products.priceApproval.loadError"),
+      );
+      return;
+    }
+
     if (
       !selectedWarehouseId ||
       !selectedShopId ||
@@ -246,6 +322,14 @@ export const TransferToShop = () => {
       const product = warehouseProducts.find((p) => p.id === productId);
       if (!product) {
         continue;
+      }
+      if (pendingProductIds.has(product.productId)) {
+        toast.error(
+          t("warehouses.products.priceApproval.changeBlocked", {
+            product: getProductCodeById(product.productId),
+          }),
+        );
+        return;
       }
 
       const quantityStr = quantities[productId] || "1";
@@ -322,6 +406,11 @@ export const TransferToShop = () => {
     selectedProducts,
     quantities,
     warehouseProducts,
+    pendingProductIds,
+    getProductCodeById,
+    isAdministrator,
+    pendingApprovalStatusAvailable,
+    pendingApprovalsError,
     cashRegisterId,
     dispatch,
     t,
@@ -340,6 +429,8 @@ export const TransferToShop = () => {
         },
         onProductClick: handleProductClick,
         getProductCode: getProductCodeById,
+        pendingProductIds,
+        showPriceApprovalStatus: isAdministrator,
         focusedInputRef,
       }),
     [
@@ -349,6 +440,8 @@ export const TransferToShop = () => {
       handleQuantityChange,
       handleProductClick,
       getProductCodeById,
+      pendingProductIds,
+      isAdministrator,
       warehouseProducts,
     ],
   );
@@ -362,7 +455,10 @@ export const TransferToShop = () => {
       );
     }
 
-    if (showTableSkeleton) {
+    if (
+      showTableSkeleton ||
+      (isAdministrator && pendingApprovalsLoading)
+    ) {
       return (
         <div className={styles.tableSkeleton} aria-busy="true" aria-live="polite">
           <div className={styles.tableSkeletonHeader}>
@@ -382,6 +478,28 @@ export const TransferToShop = () => {
       );
     }
 
+    if (isAdministrator && pendingApprovalsError) {
+      return (
+        <div className={styles.emptyState} role="alert">
+          <p>
+            {t("warehouses.products.priceApproval.loadErrorNotice", {
+              error: pendingApprovalsError,
+            })}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setPendingApprovalsRefreshKey((current) => current + 1);
+              setPendingApprovalsLoading(true);
+            }}
+          >
+            {t("warehouses.products.priceApproval.retry")}
+          </Button>
+        </div>
+      );
+    }
+
     if (warehouseProducts.length === 0) {
       return (
         <div className={styles.emptyState}>
@@ -397,6 +515,11 @@ export const TransferToShop = () => {
         pageSize={10}
         freezeHeader
         renderSubComponent={renderProductDetails}
+        getRowClassName={(item) =>
+          isAdministrator && pendingProductIds.has(item.productId)
+            ? styles.pendingTransferRow
+            : ""
+        }
       />
     );
   };
@@ -405,7 +528,13 @@ export const TransferToShop = () => {
     selectedWarehouseId &&
     selectedShopId &&
     selectedProducts.size > 0 &&
-    !isTransferring;
+    !isTransferring &&
+    pendingApprovalStatusAvailable &&
+    !Array.from(selectedProducts).some((itemId) =>
+      pendingProductIds.has(
+        warehouseProducts.find((product) => product.id === itemId)?.productId ?? -1,
+      ),
+    );
 
   return (
     <div className={styles.wrapper}>

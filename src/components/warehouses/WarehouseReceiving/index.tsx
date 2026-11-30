@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  MoreHorizontal,
+  DollarSign,
   Plus,
   Save,
   Search,
@@ -65,7 +65,7 @@ interface ReceiptExpenseDraft {
   manualAllocations: Record<string, string>;
 }
 
-type ReceivingStep = 1 | 2 | 3;
+type ReceivingStep = 1 | 2 | 3 | 4;
 
 type ProductCatalogEntry = Pick<Product, "id" | "code" | "name"> &
   Partial<Pick<Product, "weightKg" | "volume">>;
@@ -636,7 +636,7 @@ export const WarehouseReceiving = () => {
 
   const applyReceipt = (nextReceipt: WarehouseReceipt) => {
     if (receipt?.id !== nextReceipt.id) {
-      setActiveStep(nextReceipt.status === 1 ? 1 : 3);
+      setActiveStep(nextReceipt.status === 1 ? 1 : 4);
       setSelectedProducts({});
       setSelectedCategoryId(null);
       setProductSearchQuery("");
@@ -1457,13 +1457,14 @@ export const WarehouseReceiving = () => {
           >
             {[
               { step: 1 as const, label: "products" },
-              { step: 2 as const, label: "expenses" },
-              { step: 3 as const, label: "review" },
+              { step: 2 as const, label: "pricing" },
+              { step: 3 as const, label: "expenses" },
+              { step: 4 as const, label: "review" },
             ].map(({ step, label }) => {
               const isActive = activeStep === step;
               const isComplete =
-                (step < 3 && receipt.status >= 2) ||
-                (step === 3 && receipt.status === 3);
+                (step < 4 && receipt.status >= 2) ||
+                (step === 4 && receipt.status === 3);
               return (
                 <button
                   type="button"
@@ -1811,7 +1812,25 @@ export const WarehouseReceiving = () => {
                 </div>
                 )}
 
-                <div className={styles.tableWrap}>
+              </section>
+              )}
+
+              {activeStep === 2 && (
+              <section className={styles.panel}>
+                <div className={styles.sectionHeading}>
+                  <h3>{t("warehouses.receiving.processSteps.pricing.title")}</h3>
+                  <span>
+                    {t("warehouses.receiving.receiptItemCount", { count: items.length })}
+                  </span>
+                </div>
+
+                {isConfirmed && (
+                  <p className={styles.readOnlyNotice} role="status">
+                    {t("warehouses.receiving.confirmedReadOnly")}
+                  </p>
+                )}
+
+                <div className={styles.itemsTableWrap}>
                   <table className={styles.dataTable}>
                     <thead>
                       <tr>
@@ -1828,6 +1847,8 @@ export const WarehouseReceiving = () => {
                         const receiptItem = receipt.items.find(
                           (entry) => entry.productId === Number(item.productId),
                         );
+                        const weightSnapshot = receiptItem?.weightKgSnapshot;
+                        const volumeSnapshot = receiptItem?.volumeSnapshot;
                         const purchaseUnitPrice = parseNumberInput(item.purchaseUnitPrice) ?? 0;
                         const quantity = Number(item.quantity) || 0;
                         return (
@@ -1836,35 +1857,29 @@ export const WarehouseReceiving = () => {
                               <div className={styles.productNameActions}>
                                 <strong>{productLabel(Number(item.productId))}</strong>
                                 {canEditReceipt && canManagePrices && product && (
-                                  <details className={styles.productActionsMenu}>
-                                    <summary
-                                      aria-label={t("warehouses.receiving.actions.productMoreActions", {
-                                        product: product.name || product.code,
-                                      })}
-                                      title={t("warehouses.receiving.actions.productMoreActions", {
-                                        product: product.name || product.code,
-                                      })}
-                                    >
-                                      <MoreHorizontal size={17} aria-hidden="true" />
-                                    </summary>
-                                    <div className={styles.productActionsMenuContent}>
-                                      <button
-                                        type="button"
-                                        onClick={() => setProductSettingsProduct(product)}
-                                        disabled={busy}
-                                      >
-                                        {t("warehouses.receiving.actions.costSettings")}
-                                      </button>
-                                    </div>
-                                  </details>
+                                  <IconButton
+                                    size="small"
+                                    variant="secondary"
+                                    className={styles.priceSettingsButton}
+                                    icon={<DollarSign size={16} aria-hidden="true" />}
+                                    ariaLabel={t("warehouses.receiving.actions.costSettings")}
+                                    title={t("warehouses.receiving.actions.costSettings")}
+                                    onClick={() => setProductSettingsProduct(product)}
+                                    disabled={busy}
+                                  />
                                 )}
                               </div>
-                              {receiptItem && (
+                              {(weightSnapshot != null || volumeSnapshot != null) && (
                                 <small>
-                                  {t("warehouses.receiving.measureSnapshots", {
-                                    weight: receiptItem.weightKgSnapshot ?? "—",
-                                    volume: receiptItem.volumeSnapshot ?? "—",
-                                  })}
+                                  {weightSnapshot != null &&
+                                    t("warehouses.receiving.weightSnapshot", {
+                                      weight: weightSnapshot,
+                                    })}
+                                  {weightSnapshot != null && volumeSnapshot != null && " · "}
+                                  {volumeSnapshot != null &&
+                                    t("warehouses.receiving.volumeSnapshot", {
+                                      volume: volumeSnapshot,
+                                    })}
                                 </small>
                               )}
                             </td>
@@ -1938,7 +1953,7 @@ export const WarehouseReceiving = () => {
               </section>
               )}
 
-              {activeStep === 2 && (
+              {activeStep === 3 && (
               <section className={styles.panel}>
                 {isConfirmed && (
                   <p className={styles.readOnlyNotice} role="status">
@@ -2246,7 +2261,7 @@ export const WarehouseReceiving = () => {
               </section>
               )}
 
-              {activeStep === 3 && (
+              {activeStep === 4 && (
               <>
               <section className={styles.summaryPanel}>
                 <h3>{t("warehouses.receiving.totals")}</h3>

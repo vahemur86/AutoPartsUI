@@ -178,12 +178,31 @@ export const warehouseReceivingService = {
       "Failed to load price proposals.",
     ),
 
-  approvePriceProposals: (receiptId: number, productIds: number[] | null) =>
+  getPendingPriceApprovals: (warehouseId?: number) =>
+    request(
+      () =>
+        api.get<WarehousePriceProposal[]>(
+          "/admin/warehouse-receipts/pending-price-approvals",
+          warehouseId == null ? undefined : { params: { warehouseId } },
+        ),
+      "Failed to load pending selling-price approvals.",
+    ),
+
+  approvePriceProposals: (
+    receiptId: number,
+    productIds: number[] | null,
+    manualSalePrices?: Record<string, number>,
+  ) =>
     request(
       () =>
         api.post<WarehousePriceProposal[]>(
           `/admin/warehouse-receipts/${receiptId}/price-proposals/approve`,
-          { productIds },
+          {
+            productIds,
+            ...(manualSalePrices && Object.keys(manualSalePrices).length > 0
+              ? { manualSalePrices }
+              : {}),
+          },
         ),
       "Failed to approve price proposals.",
     ),

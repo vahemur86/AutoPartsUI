@@ -101,6 +101,22 @@ export const ProductReceivingSettingsEditor = ({
       title={t("warehouses.receiving.productSettingsTitle", {
         product: product.name || product.code,
       })}
+      className={styles.productSettingsModal}
+      footer={settings && !loading ? (
+        <div className={styles.formActions}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button type="button" onClick={() => void save()} disabled={saving}>
+            {saving ? t("common.loading") : t("common.save")}
+          </Button>
+        </div>
+      ) : undefined}
       onOpenChange={(open) => {
         if (!open && !saving) onClose();
       }}
@@ -158,19 +174,6 @@ export const ProductReceivingSettingsEditor = ({
           <p className={styles.settingsSnapshotHint}>
             {t("warehouses.receiving.productSettingsSnapshotHint")}
           </p>
-          <div className={styles.formActions}>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onClose}
-              disabled={saving}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button type="button" onClick={() => void save()} disabled={saving}>
-              {saving ? t("common.loading") : t("common.save")}
-            </Button>
-          </div>
         </div>
       )}
     </Modal>

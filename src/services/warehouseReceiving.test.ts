@@ -71,6 +71,43 @@ describe("warehouse receiving API", () => {
     );
   });
 
+  it("loads pending price approvals across all warehouses", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+
+    await warehouseReceivingService.getPendingPriceApprovals();
+
+    expect(api.get).toHaveBeenCalledWith(
+      "/admin/warehouse-receipts/pending-price-approvals",
+      undefined,
+    );
+  });
+
+  it("loads pending price approvals for one warehouse", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+
+    await warehouseReceivingService.getPendingPriceApprovals(8);
+
+    expect(api.get).toHaveBeenCalledWith(
+      "/admin/warehouse-receipts/pending-price-approvals",
+      { params: { warehouseId: 8 } },
+    );
+  });
+
+  it("sends manual selling prices with selected proposal approvals", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: [] });
+
+    await warehouseReceivingService.approvePriceProposals(
+      12,
+      [1025],
+      { "1025": 4500 },
+    );
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/admin/warehouse-receipts/12/price-proposals/approve",
+      { productIds: [1025], manualSalePrices: { "1025": 4500 } },
+    );
+  });
+
   it("calculates receipt totals through the backend endpoint", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: { id: 12, status: 2 } });
 

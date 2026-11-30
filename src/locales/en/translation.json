@@ -1729,14 +1729,54 @@
       "permissionDenied": "You are not authorized to manage warehouse products and sale prices.",
       "warehouseNotAssigned": "No warehouse is assigned to your account.",
       "emptyState": "No products were found in this warehouse.",
+      "tabs": {
+        "label": "Warehouse inventory sections",
+        "inventory": "Inventory",
+        "priceApprovals": "Price approvals"
+      },
       "columns": {
         "productId": "Product ID",
         "originalPrice": "Original price",
         "salePrice": "Sale price",
+        "priceApproval": "Price approval",
         "quantity": "Quantity",
         "createdAt": "Created",
         "updatedAt": "Updated",
         "priceActions": "Price actions"
+      },
+      "priceApproval": {
+        "title": "Pending selling-price approvals",
+        "description": "Items awaiting approval: {{count}}",
+        "warehouseFilter": "Warehouse",
+        "warehouse": "Warehouse",
+        "allWarehouses": "All warehouses",
+        "receipt": "Receipt",
+        "manualPrice": "Set selling price",
+        "manualPriceFor": "Selling price for {{product}}",
+        "required": "Required",
+        "optional": "Optional",
+        "selectAll": "Select all pending price approvals",
+        "selectItem": "Select the price approval for {{product}} from receipt #{{receiptId}}",
+        "approveSelected": "Approve selected ({{count}})",
+        "empty": "There are no pending selling-price approvals.",
+        "noProposal": "No proposal; enter a price",
+        "pending": "Pending approval",
+        "ready": "No pending approval",
+        "statusUnavailable": "Approval status unavailable",
+        "changeBlocked": "Approve {{product}} in Price approvals",
+        "filterLabel": "Filter inventory by price approval",
+        "filterAll": "All products",
+        "filterPending": "Pending approval",
+        "filterReady": "No pending approval",
+        "filterEmpty": "No products match this filter.",
+        "loadError": "Could not load pending selling prices.",
+        "loadErrorNotice": "Could not load approval status: {{error}}",
+        "retry": "Retry",
+        "invalidManualPrice": "Enter a non-negative price with at most two decimal places.",
+        "manualPriceRequired": "Enter a price for selected products with no proposal.",
+        "receiptFailed": "Prices for receipt #{{receiptId}} were not approved.",
+        "partialSuccess": "Some prices were approved; failed approvals remain in the list.",
+        "approved": "Selected selling prices were approved."
       },
       "price": {
         "change": "Change price",
@@ -1858,8 +1898,12 @@
       "processSteps": {
         "label": "Receipt steps",
         "products": {
-          "title": "Products",
-          "description": "Search, add, and enter quantities and purchase prices"
+          "title": "Select products",
+          "description": "Search for and add products to the receipt"
+        },
+        "pricing": {
+          "title": "Quantities & purchase prices",
+          "description": "Enter the received quantity and purchase unit price"
         },
         "expenses": {
           "title": "Additional expenses",
@@ -1870,6 +1914,7 @@
           "description": "Review landed cost, calculate, and confirm the receipt"
         }
       },
+      "receiptItemCount": "Receipt items: {{count}}",
       "confirmedReadOnly": "This receipt is confirmed. Products and expenses are read-only.",
       "reviewCostDetails": "View capitalizable and other expense details",
       "lastCalculatedTotal": "Last calculated landed cost",
@@ -1885,7 +1930,8 @@
       "capitalizable": "Capitalizable",
       "nonCapitalizable": "Non-capitalizable",
       "nonCapitalizableHint": "This expense is recorded but is not included in product landed cost.",
-      "measureSnapshots": "Weight: {{weight}} kg · Volume: {{volume}}",
+      "weightSnapshot": "Weight: {{weight}} kg",
+      "volumeSnapshot": "Volume: {{volume}} m³",
       "missingMeasures": "To calculate with {{method}} allocation, fill in the required product measurements.",
       "measureReady": "All required product measures are available.",
       "manualAllocationTitle": "Allocate this expense by product",
@@ -1916,7 +1962,7 @@
       "approvePricesTitle": "Approve sale prices",
       "approvePricesDescription": "Approve {{count}} proposed product prices?",
       "approvePricesHint": "Only proposals with a calculated price can be approved.",
-      "productSettingsTitle": "Cost settings · {{product}}",
+      "productSettingsTitle": "Sale price settings · {{product}}",
       "productSettingsSnapshotHint": "Changes apply to future receipt calculations. Existing calculated receipts keep their saved snapshots.",
       "statuses": {
         "draft": "Draft",
@@ -1984,7 +2030,7 @@
         "calculate": "Calculate landed cost",
         "confirm": "Confirm receipt",
         "receivingSettings": "Cost settings",
-        "costSettings": "Cost settings",
+        "costSettings": "Sale price settings",
         "productMoreActions": "More actions for {{product}}",
         "fillProductData": "Fill in data",
         "approveAll": "Approve all prices",

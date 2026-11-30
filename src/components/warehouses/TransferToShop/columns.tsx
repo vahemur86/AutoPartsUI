@@ -35,6 +35,8 @@ interface TransferColumnsMeta {
   maxQuantity: (productId: number) => number;
   onProductClick: (row: Row<WarehouseProductItem>) => void;
   getProductCode: (productId: number) => string;
+  pendingProductIds: ReadonlySet<number>;
+  showPriceApprovalStatus: boolean;
   focusedInputRef: RefObject<{
     productId: number;
   } | null>;
@@ -62,11 +64,13 @@ export const getTransferToShopColumns = (
     cell: ({ row }) => {
       const productId = row.original.id;
       const isSelected = meta.selectedProducts.has(productId);
+      const isPending = meta.pendingProductIds.has(row.original.productId);
 
       return (
         <div onClick={(e) => e.stopPropagation()}>
           <Checkbox
             checked={isSelected}
+            disabled={isPending}
             onCheckedChange={() => {
               meta.onToggleSelect(productId);
             }}
@@ -105,6 +109,26 @@ export const getTransferToShopColumns = (
     header: i18next.t("warehouses.products.columns.salePrice"),
     cell: (info) => info.getValue().toFixed(2),
   }),
+  ...(meta.showPriceApprovalStatus
+    ? [
+        columnHelper.display({
+          id: "priceApprovalStatus",
+          header: i18next.t("warehouses.products.columns.priceApproval"),
+          cell: ({ row }) => {
+            const isPending = meta.pendingProductIds.has(row.original.productId);
+            return (
+              <span className={isPending ? styles.pendingPriceBadge : styles.readyPriceBadge}>
+                {i18next.t(
+                  isPending
+                    ? "warehouses.products.priceApproval.pending"
+                    : "warehouses.products.priceApproval.ready",
+                )}
+              </span>
+            );
+          },
+        }),
+      ]
+    : []),
   columnHelper.accessor("quantity", {
     header: i18next.t("warehouses.products.columns.quantity"),
     cell: (info) => info.getValue(),
@@ -121,6 +145,7 @@ export const getTransferToShopColumns = (
           maxQuantity={product.quantity}
           value={value}
           onChange={(value) => meta.onQuantityChange(product.id, value)}
+          disabled={meta.pendingProductIds.has(product.productId)}
           focusedInputRef={meta.focusedInputRef}
         />
       );

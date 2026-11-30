@@ -30,12 +30,18 @@ export const getWarehouseProductColumns =
     getProductCode,
     onChangeSalePrice,
     onShowPriceHistory,
+    isPriceApprovalPending,
+    isPriceApprovalStatusAvailable,
+    showPriceApprovalStatus,
     t,
   }: {
     onProductClick: (row: Row<WarehouseProductItem>) => void;
     getProductCode: (productId: number) => string;
     onChangeSalePrice?: (item: WarehouseProductItem) => void;
     onShowPriceHistory?: (item: WarehouseProductItem) => void;
+    isPriceApprovalPending?: (item: WarehouseProductItem) => boolean;
+    isPriceApprovalStatusAvailable?: boolean;
+    showPriceApprovalStatus?: boolean;
     t: TFunction;
   // TanStack columns have heterogeneous accessor value types.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,6 +80,35 @@ export const getWarehouseProductColumns =
         </strong>
       ),
     }),
+    ...(showPriceApprovalStatus
+      ? [
+          columnHelper.display({
+            id: "priceApprovalStatus",
+            header: t("warehouses.products.columns.priceApproval"),
+            cell: ({ row }) => {
+              if (!isPriceApprovalStatusAvailable) {
+                return (
+                  <span className={styles.priceStatusUnknown}>
+                    {t("warehouses.products.priceApproval.statusUnavailable")}
+                  </span>
+                );
+              }
+              const isPending = isPriceApprovalPending?.(row.original) ?? false;
+              return (
+                <span
+                  className={
+                    isPending ? styles.priceApprovalBadge : styles.priceReadyBadge
+                  }
+                >
+                  {t(isPending
+                    ? "warehouses.products.priceApproval.pending"
+                    : "warehouses.products.priceApproval.ready")}
+                </span>
+              );
+            },
+          }),
+        ]
+      : []),
     columnHelper.accessor("quantity", {
       header: t("warehouses.products.columns.quantity"),
       cell: (info) => info.getValue(),
@@ -93,20 +128,35 @@ export const getWarehouseProductColumns =
             header: t("warehouses.products.columns.priceActions"),
             cell: ({ row }) => {
               const product = getProductCode(row.original.productId);
+              const isPending = isPriceApprovalPending?.(row.original) ?? false;
+              const isStatusUnavailable =
+                showPriceApprovalStatus && !isPriceApprovalStatusAvailable;
+              const isDisabled = isPending || isStatusUnavailable;
               return (
                 <div className={styles.salePriceActions}>
                   <IconButton
                     type="button"
                     size="small"
                     variant="secondary"
-                    title={t("warehouses.products.price.changeActionFor", {
-                      product,
-                    })}
-                    ariaLabel={t("warehouses.products.price.changeActionFor", {
-                      product,
-                    })}
+                    title={t(
+                      isPending
+                        ? "warehouses.products.priceApproval.changeBlocked"
+                        : isStatusUnavailable
+                          ? "warehouses.products.priceApproval.statusUnavailable"
+                          : "warehouses.products.price.changeActionFor",
+                      { product },
+                    )}
+                    ariaLabel={t(
+                      isPending
+                        ? "warehouses.products.priceApproval.changeBlocked"
+                        : isStatusUnavailable
+                          ? "warehouses.products.priceApproval.statusUnavailable"
+                          : "warehouses.products.price.changeActionFor",
+                      { product },
+                    )}
                     icon={<Pencil size={15} aria-hidden="true" />}
                     onClick={() => onChangeSalePrice(row.original)}
+                    disabled={isDisabled}
                   />
                   <IconButton
                     type="button"

@@ -4,7 +4,7 @@ import type { Row } from "@tanstack/react-table";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
 
 // ui-kit
-import { DataTable } from "@/ui-kit";
+import { Button, DataTable, Select, Tab, TabGroup } from "@/ui-kit";
 
 // store
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -18,9 +18,11 @@ import { fetchProducts } from "@/store/slices/productsSlice";
 // types
 import type { Product } from "@/types/products";
 import type { WarehouseProductItem } from "@/types/warehouses/warehouseProduct";
+import type { WarehousePriceProposal } from "@/types/warehouseReceiving";
 
 // utils
-import { getCashRegisterId } from "@/utils";
+import { getApiErrorMessage, getCashRegisterId } from "@/utils";
+import { warehouseReceivingService } from "@/services/warehouseReceiving";
 
 // columns
 import { getWarehouseProductColumns } from "./columns";
@@ -29,6 +31,8 @@ import {
   SalePriceDialog,
   SalePriceHistoryDialog,
 } from "./PriceDialogs";
+import { PendingPriceApprovals } from "./PendingPriceApprovals";
+import tabsStyles from "../WarehouseTabs.module.css";
 
 // styles
 import styles from "./WarehouseProducts.module.css";
@@ -62,6 +66,15 @@ export const WarehouseProducts = () => {
     useState<SalePriceActionContext | null>(null);
   const [historyContext, setHistoryContext] =
     useState<SalePriceActionContext | null>(null);
+  const [activeView, setActiveView] = useState<"inventory" | "approvals">("inventory");
+  const [approvalFilter, setApprovalFilter] =
+    useState<"all" | "pending" | "ready">("all");
+  const [pendingApprovals, setPendingApprovals] =
+    useState<WarehousePriceProposal[]>([]);
+  const [pendingApprovalsLoaded, setPendingApprovalsLoaded] = useState(false);
+  const [pendingApprovalsLoading, setPendingApprovalsLoading] = useState(false);
+  const [pendingApprovalsError, setPendingApprovalsError] = useState<string | null>(null);
+  const [pendingApprovalsRefreshKey, setPendingApprovalsRefreshKey] = useState(0);
 
   const cashRegisterId = useMemo(() => getCashRegisterId(), []);
   const userRole = user?.role?.toLowerCase() ?? "";
@@ -119,6 +132,48 @@ export const WarehouseProducts = () => {
     }
   }, [canManageSalePrices, dispatch, selectedWarehouseId, cashRegisterId]);
 
+  useEffect(() => {
+    if (!isAdministrator) {
+      setPendingApprovals([]);
+      setPendingApprovalsLoaded(false);
+      setPendingApprovalsLoading(false);
+      setPendingApprovalsError(null);
+      return;
+    }
+
+    let active = true;
+    setPendingApprovalsLoaded(false);
+    setPendingApprovalsLoading(true);
+    setPendingApprovalsError(null);
+    warehouseReceivingService
+      .getPendingPriceApprovals()
+      .then((response) => {
+        if (active) {
+          setPendingApprovals(response);
+          setPendingApprovalsLoaded(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPendingApprovals([]);
+          setPendingApprovalsLoaded(false);
+          setPendingApprovalsError(
+            getApiErrorMessage(
+              error,
+              t("warehouses.products.priceApproval.loadError"),
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setPendingApprovalsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAdministrator, pendingApprovalsRefreshKey, t]);
+
   const handleWarehouseChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       if (!isAdministrator) return;
@@ -142,6 +197,57 @@ export const WarehouseProducts = () => {
     },
     [products],
   );
+
+  const pendingApprovalKeys = useMemo(
+    () =>
+      new Set(
+        pendingApprovals.map(
+          (approval) => `${approval.warehouseId}:${approval.productId}`,
+        ),
+      ),
+    [pendingApprovals],
+  );
+  const isPendingPriceApproval = useCallback(
+    (item: WarehouseProductItem) =>
+      pendingApprovalKeys.has(`${item.warehouseId}:${item.productId}`),
+    [pendingApprovalKeys],
+  );
+  const isPriceApprovalStatusAvailable =
+    !isAdministrator ||
+    (pendingApprovalsLoaded &&
+      !pendingApprovalsLoading &&
+      pendingApprovalsError === null);
+
+  const filteredWarehouseProducts = useMemo(
+    () =>
+      warehouseProducts.filter((item) => {
+        if (!isAdministrator || approvalFilter === "all") return true;
+        if (!isPriceApprovalStatusAvailable) return false;
+        const isPending = isPendingPriceApproval(item);
+        return approvalFilter === "pending" ? isPending : !isPending;
+      }),
+    [
+      approvalFilter,
+      isAdministrator,
+      isPriceApprovalStatusAvailable,
+      isPendingPriceApproval,
+      warehouseProducts,
+    ],
+  );
+
+  const refreshPendingApprovals = useCallback(() => {
+    setPendingApprovalsLoaded(false);
+    setPendingApprovalsLoading(true);
+    setPendingApprovalsRefreshKey((current) => current + 1);
+    if (selectedWarehouseId) {
+      dispatch(
+        fetchWarehouseProducts({
+          warehouseId: selectedWarehouseId,
+          cashRegisterId,
+        }),
+      );
+    }
+  }, [cashRegisterId, dispatch, selectedWarehouseId]);
 
   const getPriceActionContext = useCallback(
     (item: WarehouseProductItem) => {
@@ -184,14 +290,20 @@ export const WarehouseProducts = () => {
           canManageSalePrices && !isLoadingProducts ? handleOpenSalePrice : undefined,
         onShowPriceHistory:
           canManageSalePrices && !isLoadingProducts ? handleOpenPriceHistory : undefined,
+        isPriceApprovalPending: isPendingPriceApproval,
+        isPriceApprovalStatusAvailable,
+        showPriceApprovalStatus: isAdministrator,
       }),
     [
       canManageSalePrices,
+      isAdministrator,
       isLoadingProducts,
       handleOpenPriceHistory,
       handleOpenSalePrice,
       handleProductClick,
       getProductCodeById,
+      isPendingPriceApproval,
+      isPriceApprovalStatusAvailable,
       t,
     ],
   );
@@ -297,7 +409,7 @@ export const WarehouseProducts = () => {
       );
     }
 
-    if (showTableSkeleton) {
+    if (showTableSkeleton || (isAdministrator && pendingApprovalsLoading)) {
       return (
         <div className={styles.tableSkeleton} aria-busy="true" aria-live="polite">
           <div className={styles.tableSkeletonHeader}>
@@ -325,40 +437,149 @@ export const WarehouseProducts = () => {
       );
     }
 
+    if (filteredWarehouseProducts.length === 0) {
+      return (
+        <div className={styles.emptyState}>
+          {t("warehouses.products.priceApproval.filterEmpty")}
+        </div>
+      );
+    }
+
     return (
       <DataTable
-        data={warehouseProducts}
+        data={filteredWarehouseProducts}
         columns={columns}
         pageSize={10}
         freezeHeader
         renderSubComponent={renderProductDetails}
+        getRowClassName={(item) =>
+          isAdministrator &&
+          isPriceApprovalStatusAvailable &&
+          isPendingPriceApproval(item)
+            ? styles.pendingApprovalRow
+            : ""
+        }
       />
     );
   };
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.header}>
-        <WarehousePageSelect
-          label={t("warehouses.form.warehouse")}
-          placeholder={t("warehouses.form.selectWarehouse")}
-          value={selectedWarehouseId?.toString() || ""}
-          onChange={handleWarehouseChange}
-          disabled={
-            isLoadingWarehouses ||
-            isWarehouseUser ||
-            !isAdministrator ||
-            salePriceContext !== null ||
-            historyContext !== null
-          }
-          options={availableWarehouses.map((warehouse) => ({
-            value: String(warehouse.id),
-            label: warehouse.code,
-          }))}
-        />
-      </div>
+      {isAdministrator && (
+        <div className={tabsStyles.tabNavigation}>
+          <TabGroup
+            role="tablist"
+            aria-label={t("warehouses.products.tabs.label")}
+          >
+            <Tab
+              variant="segmented"
+              text={t("warehouses.products.tabs.inventory")}
+              active={activeView === "inventory"}
+              id="warehouse-inventory-tab"
+              aria-controls="warehouse-inventory-panel"
+              onClick={() => setActiveView("inventory")}
+            />
+            <Tab
+              variant="segmented"
+              text={`${t("warehouses.products.tabs.priceApprovals")} ${
+                pendingApprovalsError ? "!" : pendingApprovals.length
+              }`}
+              active={activeView === "approvals"}
+              id="warehouse-price-approvals-tab"
+              aria-controls="warehouse-price-approvals-panel"
+              onClick={() => setActiveView("approvals")}
+            />
+          </TabGroup>
+        </div>
+      )}
 
-      <div className={styles.tableSection}>{renderContent()}</div>
+      {(!isAdministrator || activeView === "inventory") && (
+        <section
+          id="warehouse-inventory-panel"
+          role={isAdministrator ? "tabpanel" : undefined}
+          aria-labelledby={isAdministrator ? "warehouse-inventory-tab" : undefined}
+        >
+          <div className={styles.header}>
+            <WarehousePageSelect
+              label={t("warehouses.form.warehouse")}
+              placeholder={t("warehouses.form.selectWarehouse")}
+              value={selectedWarehouseId?.toString() || ""}
+              onChange={handleWarehouseChange}
+              disabled={
+                isLoadingWarehouses ||
+                isWarehouseUser ||
+                !isAdministrator ||
+                salePriceContext !== null ||
+                historyContext !== null
+              }
+              options={availableWarehouses.map((warehouse) => ({
+                value: String(warehouse.id),
+                label: warehouse.code,
+              }))}
+            />
+          </div>
+
+          {isAdministrator && (
+            <>
+              {pendingApprovalsError && (
+                <div className={styles.pendingStatusNotice} role="alert">
+                  <span>
+                    {t("warehouses.products.priceApproval.loadErrorNotice", {
+                      error: pendingApprovalsError,
+                    })}
+                  </span>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="secondary"
+                    onClick={refreshPendingApprovals}
+                  >
+                    {t("warehouses.products.priceApproval.retry")}
+                  </Button>
+                </div>
+              )}
+              <div className={styles.approvalFilterBar}>
+                <label className={styles.approvalFilterLabel}>
+                  <span>{t("warehouses.products.priceApproval.filterLabel")}</span>
+                  <Select
+                    value={approvalFilter}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === "all" || value === "pending" || value === "ready") {
+                        setApprovalFilter(value);
+                      }
+                    }}
+                    disabled={pendingApprovalsLoading || pendingApprovalsError !== null}
+                  >
+                    <option value="all">{t("warehouses.products.priceApproval.filterAll")}</option>
+                    <option value="pending">{t("warehouses.products.priceApproval.filterPending")}</option>
+                    <option value="ready">{t("warehouses.products.priceApproval.filterReady")}</option>
+                  </Select>
+                </label>
+              </div>
+            </>
+          )}
+
+          <div className={styles.tableSection}>{renderContent()}</div>
+        </section>
+      )}
+
+      {isAdministrator && activeView === "approvals" && (
+        <section
+          id="warehouse-price-approvals-panel"
+          role="tabpanel"
+          aria-labelledby="warehouse-price-approvals-tab"
+        >
+          <PendingPriceApprovals
+            approvals={pendingApprovals}
+            warehouses={availableWarehouses}
+            products={products}
+            isLoading={pendingApprovalsLoading}
+            error={pendingApprovalsError}
+            onRefresh={refreshPendingApprovals}
+          />
+        </section>
+      )}
       {salePriceContext && (
         <SalePriceDialog
           {...salePriceContext}

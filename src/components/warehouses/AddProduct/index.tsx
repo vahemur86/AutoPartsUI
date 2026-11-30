@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { PackagePlus, ReceiptText } from "lucide-react";
 
 import { WarehouseReceiving } from "@/components/warehouses/WarehouseReceiving";
 import { WarehouseExpenseTypes } from "@/components/warehouses/WarehouseExpenseTypes";
+import { Tab, TabGroup } from "@/ui-kit";
 import styles from "./AddProduct.module.css";
+import tabsStyles from "../WarehouseTabs.module.css";
 
 type ReceivingTab = "receipt" | "expenseTypes";
 
@@ -32,41 +33,28 @@ export const AddProduct = () => {
 
   return (
     <div className={styles.page}>
-      <div className={styles.tabBar}>
-        <div
-          className={styles.tabs}
+      <div className={tabsStyles.tabNavigation}>
+        <TabGroup
           role="tablist"
           aria-label={t("warehouses.receiving.tabs.label")}
         >
-          <button
-            type="button"
+          <Tab
+            variant="segmented"
+            text={t("warehouses.receiving.tabs.receipt")}
+            active={activeTab === "receipt"}
             id="warehouse-receipt-tab"
-            role="tab"
-            aria-selected={activeTab === "receipt"}
             aria-controls="warehouse-receipt-panel"
-            className={activeTab === "receipt" ? styles.tabActive : styles.tab}
             onClick={() => selectTab("receipt")}
-          >
-            <span className={styles.tabIcon}>
-              <PackagePlus size={18} aria-hidden="true" />
-            </span>
-            <span>{t("warehouses.receiving.tabs.receipt")}</span>
-          </button>
-          <button
-            type="button"
+          />
+          <Tab
+            variant="segmented"
+            text={t("warehouses.receiving.tabs.expenseTypes")}
+            active={activeTab === "expenseTypes"}
             id="warehouse-expense-types-tab"
-            role="tab"
-            aria-selected={activeTab === "expenseTypes"}
             aria-controls="warehouse-expense-types-panel"
-            className={activeTab === "expenseTypes" ? styles.tabActive : styles.tab}
             onClick={() => selectTab("expenseTypes")}
-          >
-            <span className={styles.tabIcon}>
-              <ReceiptText size={18} aria-hidden="true" />
-            </span>
-            <span>{t("warehouses.receiving.tabs.expenseTypes")}</span>
-          </button>
-        </div>
+          />
+        </TabGroup>
       </div>
 
       <section
