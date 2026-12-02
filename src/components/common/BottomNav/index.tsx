@@ -97,6 +97,15 @@ export const BottomNav: FC = () => {
           if (item.path === "/calculator") {
             return hasPermission("calculator.view");
           }
+          if (
+            item.path === "/finance-reports/dashboard" &&
+            isAdminPermissionManaged
+          ) {
+            return (
+              hasPermission("analytics.view") &&
+              hasPermission("analytics.finance-reports.dashboard.view")
+            );
+          }
           if (item.path === "/settings") {
             return hasAnySettingsPermission(hasPermission);
           }

@@ -47,6 +47,7 @@ import {
 // hooks
 import { useActiveRoute } from "@/hooks/useIsActive";
 import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { getAdminLandingPath } from "@/permissions/adminLanding";
 import { hasAnySettingsPermission } from "@/constants/settingsPermissions";
 import {
   isPermissionManagedAdminRole,
@@ -105,8 +106,15 @@ export const Header: FC = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { isActive } = useActiveRoute();
-  const { hasPermission } = useEffectivePermissions();
+  const { hasPermission, permissionKeys } = useEffectivePermissions();
   const isAdminPermissionManaged = isPermissionManagedAdminRole(user?.role);
+  const dashboardPath = isAdminPermissionManaged
+    ? getAdminLandingPath(permissionKeys) ?? "/"
+    : "/finance-reports/dashboard";
+  const canViewDashboard =
+    !isAdminPermissionManaged ||
+    (hasPermission("analytics.view") &&
+      hasPermission("analytics.finance-reports.dashboard.view"));
   const canViewWarehouses =
     !isAdminPermissionManaged ||
     (hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
@@ -371,7 +379,7 @@ export const Header: FC = () => {
         <button
           type="button"
           className={styles.logoContainer}
-          onClick={() => navigate("/finance-reports/dashboard")}
+          onClick={() => navigate(dashboardPath)}
           aria-label={t("header.dashboard")}
         >
           <span className={styles.logoMark} aria-hidden="true">
@@ -384,19 +392,21 @@ export const Header: FC = () => {
 
         <div className={styles.rightContent}>
           <nav className={styles.nav}>
-            <div
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.dashboard"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isDashboardActive}
-                icon={<Home size={16} />}
-                text={t("header.dashboard")}
-                onClick={() => navigate("/finance-reports/dashboard")}
-              />
-            </div>
+            {canViewDashboard && (
+              <div
+                onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.dashboard"))}
+                onMouseLeave={handleHideTooltip}
+                style={{ display: "flex" }}
+              >
+                <Tab
+                  variant="underline"
+                  active={isDashboardActive}
+                  icon={<Home size={16} />}
+                  text={t("header.dashboard")}
+                  onClick={() => navigate("/finance-reports/dashboard")}
+                />
+              </div>
+            )}
             {canViewOperationsMenu && (
               <div
                 ref={operationsRef}

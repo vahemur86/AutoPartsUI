@@ -53,6 +53,7 @@ const getLoginRedirectPath = (role: string, isMobile: boolean) => {
   if (userRole === "operator") return "/operator";
   if (userRole === "cashier") return "/shop-operator";
   if (userRole === "programmer") return "/programmer";
+  if (userRole === "admin" || userRole === "superadmin") return "/";
   return isMobile ? "/calculator" : "/finance-reports/dashboard";
 };
 

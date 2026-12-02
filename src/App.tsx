@@ -10,6 +10,7 @@ import { EffectivePermissionsProvider } from "@/permissions/EffectivePermissions
 import { RequirePermission } from "@/permissions/RequirePermission";
 import { RequireAdminPermission } from "@/permissions/RequireAdminPermission";
 import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { getAdminLandingPath } from "@/permissions/adminLanding";
 import {
   LOCATION_DATA_PERMISSION_KEYS,
   LOCATION_PERMISSION_KEYS,
@@ -19,6 +20,7 @@ import { OPERATIONS_PERMISSION_KEYS } from "@/constants/operationsPermissions";
 
 // Hooks
 import { useDefaultLanguage } from "@/hooks/useDefaultLanguage";
+import { useIsMobile } from "@/hooks/isMobile";
 
 // Pages
 import { Home } from "@/pages/Home/index";
@@ -177,6 +179,22 @@ const PermissionAwareProgrammingPricingAdmin = () => {
   );
 };
 
+const AdminLandingRedirect = () => {
+  const { status, permissionKeys } = useEffectivePermissions();
+  const { isMobile } = useIsMobile();
+
+  if (status !== "ready") {
+    return <RequirePermission permissionKey="analytics.finance-reports.dashboard.view" />;
+  }
+
+  const landingPath = getAdminLandingPath(permissionKeys, isMobile);
+  return landingPath ? (
+    <Navigate to={landingPath} replace />
+  ) : (
+    <RequirePermission permissionKey="analytics.finance-reports.dashboard.view" />
+  );
+};
+
 const toastOptions = {
   position: "top-right",
   autoClose: 3000,
@@ -280,10 +298,7 @@ export const App = () => {
               }
             >
               <Route path="/" element={<Home />}>
-                <Route
-                  index
-                  element={<Navigate to="/finance-reports/dashboard" replace />}
-                />
+                <Route index element={<AdminLandingRedirect />} />
 
                 <Route
                   path="settings"
@@ -548,10 +563,9 @@ export const App = () => {
                 </Route>
 
                 <Route element={<RequirePermission permissionKey="analytics.view" />}>
-                  <Route element={<RequirePermission permissionKey="analytics.finance-reports.view" />}>
-                    <Route path="finance-reports">
+                  <Route path="finance-reports">
+                    <Route element={<RequirePermission permissionKey="analytics.finance-reports.view" />}>
                       <Route index element={<FinanceReportsHome />} />
-                      <Route path="dashboard" element={<DashboardReports />} />
                       <Route element={<FinanceReports />}>
                         <Route path="shop-reports" element={<ShopReports />} />
                         <Route path="service-reports" element={<ServiceReports />} />
@@ -571,6 +585,9 @@ export const App = () => {
                           <Route path="cash-funds" element={<CashFundsReport />} />
                         </Route>
                       </Route>
+                    </Route>
+                    <Route element={<RequirePermission permissionKey="analytics.finance-reports.dashboard.view" />}>
+                      <Route path="dashboard" element={<DashboardReports />} />
                     </Route>
                   </Route>
                 </Route>

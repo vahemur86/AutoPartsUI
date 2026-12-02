@@ -273,13 +273,15 @@ export const AdminPermissions = () => {
     () => getStandalonePermissionModules(filteredModules, displayGroups),
     [displayGroups, filteredModules],
   );
+  const dashboardPermission = catalog
+    .flatMap((module) => module.permissions)
+    .find((permission) => permission.key === "analytics.finance-reports.dashboard.view");
   const workspaceItems = useMemo<PermissionWorkspaceItem[]>(() => {
     const query = catalogSearch.trim().toLocaleLowerCase();
     const dashboardLabel = t("header.dashboard").toLocaleLowerCase();
+    const dashboardSearchText = `${dashboardLabel} ${dashboardPermission?.key ?? ""} ${dashboardPermission?.frontendRoute ?? ""}`.toLocaleLowerCase();
     const showDashboard =
-      !query ||
-      dashboardLabel.includes(query) ||
-      "/finance-reports/dashboard".includes(query);
+      !!dashboardPermission && (!query || dashboardSearchText.includes(query));
 
     return [
       ...(showDashboard
@@ -288,7 +290,7 @@ export const AdminPermissions = () => {
               key: "dashboard",
               title: t("header.dashboard"),
               iconKey: "dashboard",
-              permissionCount: 0,
+              permissionCount: 1,
               group: null,
               module: null,
             },
@@ -330,7 +332,7 @@ export const AdminPermissions = () => {
         module,
       })),
     ];
-  }, [catalog, catalogSearch, displayGroups, standaloneModules, t]);
+  }, [catalog, catalogSearch, dashboardPermission, displayGroups, standaloneModules, t]);
   const selectedWorkspaceItem =
     workspaceItems.find((item) => item.key === selectedWorkspaceModuleKey) ??
     workspaceItems[0] ??
@@ -942,8 +944,8 @@ export const AdminPermissions = () => {
                                 )}
                               </header>
                               {selectedWorkspaceItem.key === "dashboard" ? (
-                                <div className={styles.dashboardPermissionNote}>
-                                  {t("adminPermissions.dashboardPermissionNote")}
+                                <div className={styles.workspaceParentPermissions}>
+                                  {dashboardPermission && renderPermissionRow(dashboardPermission)}
                                 </div>
                               ) : selectedWorkspaceItem.group ? (
                                 <>
