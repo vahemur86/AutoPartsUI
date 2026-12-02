@@ -24,6 +24,7 @@ import { FormDrawer } from "@/components/common/FormDrawer";
 import { ProductImage } from "@/components/products/ProductImage";
 import { ProductImageFileField } from "@/components/products/ProductImageFileField";
 import { getApiErrorMessage } from "@/utils/getApiErrorMessage.util";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 
 // tyoes
 import type { Product } from "@/types/products";
@@ -46,6 +47,8 @@ export const EditProductDropdown = ({
   product,
 }: EditProductDropdownProps) => {
   const { t } = useTranslation();
+  const { hasPermission } = useEffectivePermissions();
+  const canManageImages = hasPermission("products.image.manage");
   const dispatch = useAppDispatch();
   const { brands, categories, unitTypes, boxSizes, fetchedData } =
     useAppSelector((state) => state.productSettings);
@@ -195,6 +198,9 @@ export const EditProductDropdown = ({
         vehicleDependent,
       });
       if (imageFile) {
+        if (!canManageImages) {
+          throw new Error(t("permissionAccess.deniedDescription"));
+        }
         savingImage = true;
         setIsImageUploading(true);
         try {
@@ -217,7 +223,7 @@ export const EditProductDropdown = ({
   };
 
   const handleDeleteImage = async () => {
-    if (!product) return;
+    if (!product || !canManageImages) return;
     if (!window.confirm(t("productImages.confirm.delete"))) return;
     setIsSubmitting(true);
     try {
@@ -352,23 +358,25 @@ export const EditProductDropdown = ({
             imageUrl={imageDeleted ? null : product.imageUrl}
             alt={t("productImages.alt", { product: product.code })}
           />
-          <div className={styles.productImageActions}>
-            <ProductImageFileField
-              id="edit-product-image"
-              label={t("productImages.replace")}
-              file={imageFile}
-              disabled={isSubmitting}
-              onChange={setImageFile}
-            />
-            {imageFile && isImageUploading && (
-              <span role="status">{t("productImages.uploading", { progress: imageUploadProgress })}</span>
-            )}
-            {!imageDeleted && product.imageUrl && (
-              <Button type="button" variant="secondary" onClick={() => void handleDeleteImage()} disabled={isSubmitting}>
-                {t("productImages.delete")}
-              </Button>
-            )}
-          </div>
+          {canManageImages && (
+            <div className={styles.productImageActions}>
+              <ProductImageFileField
+                id="edit-product-image"
+                label={t("productImages.replace")}
+                file={imageFile}
+                disabled={isSubmitting}
+                onChange={setImageFile}
+              />
+              {imageFile && isImageUploading && (
+                <span role="status">{t("productImages.uploading", { progress: imageUploadProgress })}</span>
+              )}
+              {!imageDeleted && product.imageUrl && (
+                <Button type="button" variant="secondary" onClick={() => void handleDeleteImage()} disabled={isSubmitting}>
+                  {t("productImages.delete")}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className={styles.vehicleDependentField}>

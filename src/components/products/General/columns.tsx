@@ -26,6 +26,8 @@ interface ColumnHandlers {
   }>;
   unitTypes: Array<{ id: number; code: string }>;
   boxSizes: Array<{ id: number; code: string }>;
+  canEdit: boolean;
+  canDelete: boolean;
   onEdit: (product: Product) => void;
   onDelete: (productId: number) => void;
 }
@@ -82,6 +84,8 @@ export const getProductColumns = ({
   categories,
   unitTypes,
   boxSizes,
+  canEdit,
+  canDelete,
   onEdit,
   onDelete,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -131,30 +135,38 @@ export const getProductColumns = ({
       cell: (info) =>
         info.getValue() ? i18next.t("common.yes") : i18next.t("common.no"),
     }),
-    columnHelper.display({
-      id: "actions",
-      header: i18next.t("products.columns.actions"),
-      cell: ({ row }) => {
-        const product = row.original;
-        return (
-          <div className={styles.actionsCell}>
-            <IconButton
-              variant="secondary"
-              size="small"
-              icon={<Pencil size={14} color="#ffffff" />}
-              ariaLabel={i18next.t("common.edit")}
-              onClick={() => onEdit(product)}
-            />
-            <IconButton
-              variant="secondary"
-              size="small"
-              icon={<Trash2 size={14} color="#ffffff" />}
-              ariaLabel={i18next.t("common.delete")}
-              onClick={() => onDelete(product.id)}
-            />
-          </div>
-        );
-      },
-    }),
+    ...(canEdit || canDelete
+      ? [
+          columnHelper.display({
+            id: "actions",
+            header: i18next.t("products.columns.actions"),
+            cell: ({ row }) => {
+              const product = row.original;
+              return (
+                <div className={styles.actionsCell}>
+                  {canEdit && (
+                    <IconButton
+                      variant="secondary"
+                      size="small"
+                      icon={<Pencil size={14} color="#ffffff" />}
+                      ariaLabel={i18next.t("common.edit")}
+                      onClick={() => onEdit(product)}
+                    />
+                  )}
+                  {canDelete && (
+                    <IconButton
+                      variant="secondary"
+                      size="small"
+                      icon={<Trash2 size={14} color="#ffffff" />}
+                      ariaLabel={i18next.t("common.delete")}
+                      onClick={() => onDelete(product.id)}
+                    />
+                  )}
+                </div>
+              );
+            },
+          }),
+        ]
+      : []),
   ];
 };

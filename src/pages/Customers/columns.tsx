@@ -9,10 +9,14 @@ import styles from "./Customers.module.css";
 const columnHelper = createColumnHelper<Customer>();
 
 export const getCustomerColumns = ({
+  canChangeType,
+  canDelete,
   onEdit,
   onDelete,
   t,
 }: {
+  canChangeType: boolean;
+  canDelete: boolean;
   onEdit: (customer: Customer, e: MouseEvent<HTMLElement>) => void;
   onDelete: (customer: Customer) => void;
   t: (key: string) => string;
@@ -63,36 +67,44 @@ export const getCustomerColumns = ({
     },
   }),
 
-  columnHelper.display({
-    id: "actions",
-    header: t("common.actions"),
-    cell: ({ row }) => (
-      <div className={styles.rowActions}>
-        <button
-          type="button"
-          className={styles.iconAction}
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(row.original, event);
-          }}
-          aria-label={t("common.edit")}
-          title={t("common.edit")}
-        >
-          <Pencil size={15} />
-        </button>
-        <button
-          type="button"
-          className={`${styles.iconAction} ${styles.iconActionDanger}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onDelete(row.original);
-          }}
-          aria-label={t("common.delete")}
-          title={t("common.delete")}
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
-    ),
-  }),
+  ...(canChangeType || canDelete
+    ? [
+        columnHelper.display({
+          id: "actions",
+          header: t("common.actions"),
+          cell: ({ row }) => (
+            <div className={styles.rowActions}>
+              {canChangeType && (
+                <button
+                  type="button"
+                  className={styles.iconAction}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEdit(row.original, event);
+                  }}
+                  aria-label={t("common.edit")}
+                  title={t("common.edit")}
+                >
+                  <Pencil size={15} />
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  className={`${styles.iconAction} ${styles.iconActionDanger}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDelete(row.original);
+                  }}
+                  aria-label={t("common.delete")}
+                  title={t("common.delete")}
+                >
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </div>
+          ),
+        }),
+      ]
+    : []),
 ];

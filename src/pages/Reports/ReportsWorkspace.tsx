@@ -16,7 +16,10 @@ import {
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { useAppSelector } from "@/store/hooks";
+import { isPermissionManagedAdminRole } from "@/constants/locationPermissions";
 
 import styles from "./ReportsWorkspace.module.css";
 import type { LucideIcon } from "lucide-react";
@@ -25,6 +28,7 @@ interface ReportNavItem {
   path: string;
   label: string;
   icon: LucideIcon;
+  permissionKey?: string;
 }
 
 export interface ReportNavSection {
@@ -64,6 +68,24 @@ export const ReportsWorkspace = ({
   icon: WorkspaceIcon = ClipboardList,
 }: ReportsWorkspaceProps) => {
   const { t } = useTranslation();
+  const { hasPermission } = useEffectivePermissions();
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const isAdminPermissionManaged = isPermissionManagedAdminRole(role);
+  const visibleSections = useMemo(
+    () =>
+      sections
+        .map((section) => ({
+          ...section,
+          items: section.items.filter(
+            (item) =>
+              !isAdminPermissionManaged ||
+              !item.permissionKey ||
+              hasPermission(item.permissionKey),
+          ),
+        }))
+        .filter((section) => section.items.length > 0),
+    [hasPermission, isAdminPermissionManaged, sections],
+  );
   const pageTitle = title ?? t("header.reports");
   const pageEyebrow = eyebrow ?? t("header.analytics");
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -99,7 +121,7 @@ export const ReportsWorkspace = ({
 
       <div className={styles.reportLayout}>
         <nav className={styles.navigation} aria-label={pageTitle}>
-          {sections.map((section) => {
+          {visibleSections.map((section) => {
             const SectionIcon = section.icon ?? sectionIcons[section.key] ?? FolderOpen;
 
             return (

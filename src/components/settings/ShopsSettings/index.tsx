@@ -18,6 +18,8 @@ import {
 } from "@/store/slices/shopsSlice";
 // utils
 import { getCashRegisterId, getErrorMessage } from "@/utils";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { LOCATION_DATA_PERMISSION_KEYS } from "@/constants/locationPermissions";
 // types
 import type { Shop, ShopPricing } from "@/types/settings";
 
@@ -33,6 +35,11 @@ import styles from "./ShopsSettings.module.css";
 export const ShopsSettings = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { hasPermission } = useEffectivePermissions();
+  const canCreateShop = hasPermission(LOCATION_DATA_PERMISSION_KEYS.shopCreate);
+  const canUpdateShop = hasPermission(LOCATION_DATA_PERMISSION_KEYS.shopUpdate);
+  const canDeleteShop = hasPermission(LOCATION_DATA_PERMISSION_KEYS.shopDelete);
+  const canUpdatePricing = hasPermission(LOCATION_DATA_PERMISSION_KEYS.shopPricingUpdate);
   const { warehouses } = useAppSelector((state) => state.warehouses);
   const { shops, isLoading, error } = useAppSelector((state) => state.shops);
 
@@ -259,7 +266,7 @@ export const ShopsSettings = () => {
           isEditing={!!editingShop}
           onOpenForm={handleOpenShopForm}
           onCloseForm={handleCloseShopForm}
-          actionButtons={
+          actionButtons={(editingShop ? canUpdateShop : canCreateShop) ? (
             <div className={styles.managementActions}>
               <IconButton
                 variant="primary"
@@ -271,7 +278,7 @@ export const ShopsSettings = () => {
                 disabled={isLoading || !shopKey.trim() || warehouseId === 0}
               />
             </div>
-          }
+          ) : null}
           shopKey={shopKey}
           setShopKey={setShopKey}
           warehouseId={warehouseId}
@@ -279,8 +286,8 @@ export const ShopsSettings = () => {
           warehouses={warehouses}
           shops={shops}
           isLoading={isLoading}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
+          onEdit={canUpdateShop ? handleEdit : undefined}
+          onDelete={canDeleteShop ? handleDelete : undefined}
         />
 
         <section className={styles.pricingSection} aria-labelledby="shop-pricing-title">
@@ -298,34 +305,38 @@ export const ShopsSettings = () => {
                 >
                   {t("common.cancel")}
                 </Button>
-                <Button
-                  variant="secondary"
-                  size="medium"
-                  onClick={handleApplyPricingToExisting}
-                  disabled={
-                    isPricingLoading ||
-                    isSavingPricing ||
-                    isApplyingPricing ||
-                    pricingShopId === 0 ||
-                    !pricingSettings
-                  }
-                >
-                  {t("shops.pricing.applyToExisting")}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="medium"
-                  onClick={handleSavePricing}
-                  disabled={
-                    isPricingLoading ||
-                    isSavingPricing ||
-                    isApplyingPricing ||
-                    pricingShopId === 0 ||
-                    !markupPercentage.trim()
-                  }
-                >
-                  {t("shops.pricing.save")}
-                </Button>
+                {canUpdatePricing && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="medium"
+                      onClick={handleApplyPricingToExisting}
+                      disabled={
+                        isPricingLoading ||
+                        isSavingPricing ||
+                        isApplyingPricing ||
+                        pricingShopId === 0 ||
+                        !pricingSettings
+                      }
+                    >
+                      {t("shops.pricing.applyToExisting")}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="medium"
+                      onClick={handleSavePricing}
+                      disabled={
+                        isPricingLoading ||
+                        isSavingPricing ||
+                        isApplyingPricing ||
+                        pricingShopId === 0 ||
+                        !markupPercentage.trim()
+                      }
+                    >
+                      {t("shops.pricing.save")}
+                    </Button>
+                  </>
+                )}
               </div>
             }
             shops={shops}
@@ -335,6 +346,7 @@ export const ShopsSettings = () => {
             setMarkupPercentage={setMarkupPercentage}
             pricingSettings={pricingSettings}
             isLoading={isPricingLoading || isLoading}
+            isReadOnly={!canUpdatePricing}
           />
         </section>
       </div>

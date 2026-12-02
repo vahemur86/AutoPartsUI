@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
@@ -43,6 +43,12 @@ import {
 } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import {
+  isPermissionManagedAdminRole,
+  LOCATION_DATA_PERMISSION_KEYS,
+  WORKSHOP_TAB_PERMISSION_KEYS,
+} from "@/constants/locationPermissions";
 import { fetchVehicleDefinitions } from "@/store/slices/vehiclesSlice";
 import {
   addServiceCategory,
@@ -238,6 +244,22 @@ const toDisplayNumber = (value: number) => (value === 0 ? "" : String(value));
 export const ServiceTemplatePage = () => {
   const dispatch = useAppDispatch();
   const { t, i18n } = useTranslation();
+  const { hasPermission } = useEffectivePermissions();
+  const { user } = useAppSelector((state) => state.auth);
+  const canAccessWorkshopPermission = useCallback(
+    (permissionKey: string) =>
+      !isPermissionManagedAdminRole(user?.role) || hasPermission(permissionKey),
+    [hasPermission, user?.role],
+  );
+  const canCreateCategory = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopCategoryCreate);
+  const canUpdateCategory = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopCategoryUpdate);
+  const canCreateEmployee = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopEmployeeCreate);
+  const canUpdateEmployee = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopEmployeeUpdate);
+  const canCreateService = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopServiceCreate);
+  const canUpdateService = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopServiceUpdate);
+  const canCreateTemplate = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopTemplateCreate);
+  const canUpdateTemplate = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopTemplateUpdate);
+  const canUpdateProgrammerPricing = canAccessWorkshopPermission(LOCATION_DATA_PERMISSION_KEYS.workshopProgrammerUpdate);
 
   const { definitions, isDefinitionsLoading } = useAppSelector(
     (state) => state.vehicles,
@@ -263,6 +285,18 @@ export const ServiceTemplatePage = () => {
 
   const [form, setForm] = useState<FormState>(getInitialForm());
   const [activeTab, setActiveTab] = useState<ServiceTemplateTab>("pricing");
+  const availableTabs = useMemo(
+    () =>
+      (Object.keys(WORKSHOP_TAB_PERMISSION_KEYS) as ServiceTemplateTab[]).filter(
+        (tab) => canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS[tab]),
+      ),
+    [canAccessWorkshopPermission],
+  );
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.includes(activeTab)) {
+      setActiveTab(availableTabs[0]);
+    }
+  }, [activeTab, availableTabs]);
   const [categoryForm, setCategoryForm] = useState<CategoryFormState>(
     getInitialCategoryForm(),
   );
@@ -651,6 +685,7 @@ export const ServiceTemplatePage = () => {
   ]);
 
   const handleCreateOrUpdateCategory = async () => {
+    if (categoryForm.id ? !canUpdateCategory : !canCreateCategory) return;
     const code = categoryForm.code.trim();
     const name = categoryForm.name.trim();
     const description = categoryForm.description.trim();
@@ -708,11 +743,13 @@ export const ServiceTemplatePage = () => {
   };
 
   const handleOpenCreateCategory = () => {
+    if (!canCreateCategory) return;
     setCategoryForm(getInitialCategoryForm());
     setIsCategoryFormOpen(true);
   };
 
   const handleEditCategory = (item: ServiceCategoryItem) => {
+    if (!canUpdateCategory) return;
     setCategoryForm({
       id: item.id,
       code: item.code || "",
@@ -829,7 +866,10 @@ export const ServiceTemplatePage = () => {
   };
 
   const handleCreateOrUpdateService = async () => {
-    if (isServiceViewOnly) return;
+    if (
+      isServiceViewOnly ||
+      (serviceForm.id ? !canUpdateService : !canCreateService)
+    ) return;
 
     const code = serviceForm.code.trim();
     const name = serviceForm.name.trim();
@@ -879,6 +919,7 @@ export const ServiceTemplatePage = () => {
   };
 
   const handleEditService = (item: ServiceCatalogItem) => {
+    if (!canUpdateService) return;
     setServiceForm({
       id: item.id,
       code: item.code || "",
@@ -978,12 +1019,14 @@ export const ServiceTemplatePage = () => {
   };
 
   const handleOpenPricingForm = () => {
+    if (!canCreateTemplate) return;
     setForm(getInitialForm());
     setPricingServiceOptionsByCategoryId({});
     setIsPricingFormOpen(true);
   };
 
   const handleSave = async () => {
+    if (form.id ? !canUpdateTemplate : !canCreateTemplate) return;
     if (!validateForm()) {
       toast.error(t("serviceTemplates.messages.validationFailed"));
       return;
@@ -1061,6 +1104,7 @@ export const ServiceTemplatePage = () => {
   };
 
   const handleEditPricingTemplate = async (item: VehicleServiceTemplateItem) => {
+    if (!canUpdateTemplate) return;
     const matchedLocation = locationOptions.find(
       (location) => location.name === item.location,
     );
@@ -1306,13 +1350,13 @@ export const ServiceTemplatePage = () => {
 
       <div className={`${styles.section} ${styles.tabNavigation}`}>
         <TabGroup>
-          <Tab
+          {availableTabs.includes("pricing") && <Tab
             variant="segmented"
             active={activeTab === "pricing"}
             text={t("serviceTemplates.tabs.pricing")}
             onClick={() => setActiveTab("pricing")}
-          />
-          <Tab
+          />}
+          {availableTabs.includes("categories") && <Tab
             variant="segmented"
             active={activeTab === "categories"}
             text={t("serviceTemplates.tabs.categories")}
@@ -1322,29 +1366,29 @@ export const ServiceTemplatePage = () => {
               }
               setActiveTab("categories");
             }}
-          />
-          <Tab
+          />}
+          {availableTabs.includes("employees") && <Tab
             variant="segmented"
             active={activeTab === "employees"}
             text={t("serviceTemplates.tabs.employees")}
             onClick={() => setActiveTab("employees")}
-          />
-          <Tab
+          />}
+          {availableTabs.includes("services") && <Tab
             variant="segmented"
             active={activeTab === "services"}
             text={t("serviceTemplates.tabs.services")}
             onClick={() => setActiveTab("services")}
-          />
-          <Tab
+          />}
+          {availableTabs.includes("programmers") && <Tab
             variant="segmented"
             active={activeTab === "programmers"}
             text={t("serviceTemplates.tabs.programmers")}
             onClick={() => setActiveTab("programmers")}
-          />
+          />}
         </TabGroup>
       </div>
 
-      {activeTab === "pricing" && (
+      {activeTab === "pricing" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.pricing) && (
         <>
           <div className={`${styles.section} ${styles.pricingSection}`}>
             <div className={styles.header}>
@@ -1410,14 +1454,14 @@ export const ServiceTemplatePage = () => {
                     <RefreshCw size={14} aria-hidden="true" />
                     {t("common.refresh")}
                   </Button>
-                  <Button
+                  {canCreateTemplate && <Button
                     variant={isPricingFormOpen ? "secondary" : "primary"}
                     onClick={handleOpenPricingForm}
                     disabled={isPricingFormOpen}
                   >
                     <Plus size={15} aria-hidden="true" />
                     {t("serviceTemplates.actions.addPricing")}
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             </div>
@@ -1557,7 +1601,7 @@ export const ServiceTemplatePage = () => {
                           {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                           {t(isExpanded ? "serviceTemplates.actions.hideItems" : "serviceTemplates.actions.viewItems")}
                         </button>
-                        <button
+                        {canUpdateTemplate && <button
                           type="button"
                           className={styles.serviceRowAction}
                           onClick={() => handleEditPricingTemplate(item)}
@@ -1565,7 +1609,7 @@ export const ServiceTemplatePage = () => {
                           title={t("common.edit")}
                         >
                           <Pencil size={14} aria-hidden="true" />
-                        </button>
+                        </button>}
                       </div>
                     </article>
                   );
@@ -1594,7 +1638,7 @@ export const ServiceTemplatePage = () => {
                     <X size={15} aria-hidden="true" />
                     {t("common.cancel")}
                   </Button>
-                  <Button
+                  {(form.id ? canUpdateTemplate : canCreateTemplate) && <Button
                     className={styles.pricingDrawerSaveButton}
                     onClick={handleSave}
                     disabled={isPricingSaving || !validateForm()}
@@ -1603,7 +1647,7 @@ export const ServiceTemplatePage = () => {
                     {isPricingSaving
                       ? t("common.saving")
                       : t(form.id ? "serviceTemplates.actions.update" : "serviceTemplates.actions.create")}
-                  </Button>
+                  </Button>}
                 </>
               }
             >
@@ -1744,10 +1788,10 @@ export const ServiceTemplatePage = () => {
                     <h3 className={styles.pricingFormSectionTitle}>
                       {t("serviceTemplates.pricingForm.servicesSection")}
                     </h3>
-                    <Button className={styles.pricingSecondaryButton} size="small" variant="secondary" onClick={addCategory}>
+                    {(form.id ? canUpdateTemplate : canCreateTemplate) && <Button className={styles.pricingSecondaryButton} size="small" variant="secondary" onClick={addCategory}>
                       <Plus size={14} aria-hidden="true" />
                       {t("serviceTemplates.actions.addCategory")}
-                    </Button>
+                    </Button>}
                   </div>
 
                   {form.categories.map((category, categoryIndex) => {
@@ -1769,24 +1813,26 @@ export const ServiceTemplatePage = () => {
                     <div className={styles.serviceLinesHeader}>
                       <span>{t("serviceTemplates.fields.services")}</span>
                       <div className={styles.actions}>
-                        <Button
-                          className={styles.pricingSecondaryButton}
-                          size="small"
-                          variant="secondary"
-                          onClick={() => addLine(categoryIndex)}
-                        >
-                          <Plus size={14} aria-hidden="true" />
-                          {t("serviceTemplates.actions.addService")}
-                        </Button>
-                        <button
-                          type="button"
-                          className={`${styles.serviceRowAction} ${styles.pricingDeleteAction}`}
-                          onClick={() => removeCategory(categoryIndex)}
-                          aria-label={t("common.delete")}
-                          title={t("common.delete")}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
+                        {(form.id ? canUpdateTemplate : canCreateTemplate) && <>
+                          <Button
+                            className={styles.pricingSecondaryButton}
+                            size="small"
+                            variant="secondary"
+                            onClick={() => addLine(categoryIndex)}
+                          >
+                            <Plus size={14} aria-hidden="true" />
+                            {t("serviceTemplates.actions.addService")}
+                          </Button>
+                          <button
+                            type="button"
+                            className={`${styles.serviceRowAction} ${styles.pricingDeleteAction}`}
+                            onClick={() => removeCategory(categoryIndex)}
+                            aria-label={t("common.delete")}
+                            title={t("common.delete")}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </button>
+                        </>}
                       </div>
                     </div>
 
@@ -1933,7 +1979,7 @@ export const ServiceTemplatePage = () => {
         </>
       )}
 
-      {activeTab === "categories" && (
+      {activeTab === "categories" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.categories) && (
         <>
           <div className={styles.section}>
             <div className={styles.categoryHeading}>
@@ -1944,10 +1990,10 @@ export const ServiceTemplatePage = () => {
               <span className={styles.categoryTotal}>
                 {t("serviceTemplates.categoryCatalog.totalCount", { count: serviceCategories.length })}
               </span>
-              <Button onClick={handleOpenCreateCategory}>
+              {canCreateCategory && <Button onClick={handleOpenCreateCategory}>
                 <Plus size={15} aria-hidden="true" />
                 {t("serviceTemplates.actions.addCategory")}
-              </Button>
+              </Button>}
             </div>
             <div className={styles.categoryToolbar}>
               <TextField
@@ -2064,34 +2110,36 @@ export const ServiceTemplatePage = () => {
                   {
                     header: t("common.actions"),
                     accessorKey: "id",
-                    cell: ({ row }) => (
+                      cell: ({ row }) => (
                       <div className={styles.serviceRowActions}>
-                        <button
-                          type="button"
-                          className={styles.serviceRowAction}
-                          onClick={() => handleEditCategory(row.original)}
-                          aria-label={t("common.edit")}
-                          title={t("common.edit")}
-                        >
-                          <Pencil size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.serviceRowAction}
-                          onClick={() =>
-                            void dispatch(
-                              toggleServiceCategoryActive({
-                                id: row.original.id,
-                                isActive: !row.original.isActive,
-                              }),
-                            )
-                          }
-                          aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-                          title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-                          aria-pressed={row.original.isActive}
-                        >
-                          <Power size={14} aria-hidden="true" />
-                        </button>
+                        {canUpdateCategory && <>
+                          <button
+                            type="button"
+                            className={styles.serviceRowAction}
+                            onClick={() => handleEditCategory(row.original)}
+                            aria-label={t("common.edit")}
+                            title={t("common.edit")}
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.serviceRowAction}
+                            onClick={() =>
+                              void dispatch(
+                                toggleServiceCategoryActive({
+                                  id: row.original.id,
+                                  isActive: !row.original.isActive,
+                                }),
+                              )
+                            }
+                            aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                            title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                            aria-pressed={row.original.isActive}
+                          >
+                            <Power size={14} aria-hidden="true" />
+                          </button>
+                        </>}
                       </div>
                     ),
                   },
@@ -2179,7 +2227,9 @@ export const ServiceTemplatePage = () => {
         </>
       )}
 
-      {activeTab === "employees" && <EmployeeManagement />}
+      {activeTab === "employees" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.employees) && (
+        <EmployeeManagement canCreate={canCreateEmployee} canUpdate={canUpdateEmployee} />
+      )}
 
       {false && activeTab === "employees" && (
         <>
@@ -2385,13 +2435,13 @@ export const ServiceTemplatePage = () => {
         </>
       )}
 
-      {activeTab === "services" && (
+      {activeTab === "services" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.services) && (
         <>
           <div className={styles.serviceCatalogPage}>
             <SectionHeader
               title={t("serviceTemplates.tabs.services")}
               icon={<Wrench size={17} color="#d2bf8a" aria-hidden="true" />}
-              actions={
+              actions={canCreateService ? (
                 <Button
                   className={`${actionStyles.referralButton} ${actionStyles.referralPrimary}`}
                   onClick={handleNewService}
@@ -2399,7 +2449,7 @@ export const ServiceTemplatePage = () => {
                   <Plus size={15} aria-hidden="true" />
                   {t("serviceTemplates.actions.addService")}
                 </Button>
-              }
+              ) : undefined}
             />
 
             <div className={styles.serviceCatalogToolbar}>
@@ -2465,31 +2515,33 @@ export const ServiceTemplatePage = () => {
                           >
                             <Eye size={15} aria-hidden="true" />
                           </button>
-                          <button
-                            type="button"
-                            className={styles.serviceRowAction}
-                            onClick={() => handleEditService(row.original)}
-                            aria-label={t("common.edit")}
-                            title={t("common.edit")}
-                          >
-                            <Pencil size={14} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className={`${styles.serviceRowAction} ${row.original.isActive ? styles.serviceDeactivate : styles.serviceActivate}`}
-                            onClick={() =>
-                              void dispatch(
-                                toggleServiceCatalogActive({
-                                  id: row.original.id,
-                                  isActive: !row.original.isActive,
-                                }),
-                              )
-                            }
-                            aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-                            title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-                          >
-                            <Power size={14} aria-hidden="true" />
-                          </button>
+                          {canUpdateService && <>
+                            <button
+                              type="button"
+                              className={styles.serviceRowAction}
+                              onClick={() => handleEditService(row.original)}
+                              aria-label={t("common.edit")}
+                              title={t("common.edit")}
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.serviceRowAction} ${row.original.isActive ? styles.serviceDeactivate : styles.serviceActivate}`}
+                              onClick={() =>
+                                void dispatch(
+                                  toggleServiceCatalogActive({
+                                    id: row.original.id,
+                                    isActive: !row.original.isActive,
+                                  }),
+                                )
+                              }
+                              aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                              title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                            >
+                              <Power size={14} aria-hidden="true" />
+                            </button>
+                          </>}
                         </div>
                       ),
                     },
@@ -2636,7 +2688,7 @@ export const ServiceTemplatePage = () => {
                     >
                       {isServiceViewOnly ? t("common.close") : t("common.cancel")}
                     </Button>
-                    {!isServiceViewOnly && (
+                    {!isServiceViewOnly && (serviceForm.id ? canUpdateService : canCreateService) && (
                       <Button
                         className={`${actionStyles.referralButton} ${actionStyles.referralPrimary}`}
                         onClick={() => void handleCreateOrUpdateService()}
@@ -2655,7 +2707,9 @@ export const ServiceTemplatePage = () => {
         </>
       )}
 
-      {activeTab === "programmers" && <ProgrammingPricingAdmin />}
+      {activeTab === "programmers" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.programmers) && (
+        <ProgrammingPricingAdmin canUpdate={canUpdateProgrammerPricing} />
+      )}
     </div>
   );
 };

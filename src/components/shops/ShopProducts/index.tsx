@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { ColumnDef, Row } from "@tanstack/react-table";
 import { ArrowLeftRight, Boxes, CircleDollarSign, PackageCheck, PackageSearch, Search, Store, ClipboardCheck, Ban, PackageMinus, RotateCcw } from "lucide-react";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import {
+  isPermissionManagedAdminRole,
+  SHOP_PAGE_PERMISSION_KEYS,
+} from "@/constants/locationPermissions";
 
 // ui-kit
 import { Button, ConfirmationModal, DataTable, Select, Tab, TabGroup, TextField } from "@/ui-kit";
@@ -79,11 +84,20 @@ export const ShopProducts = () => {
     (state) => state.shops,
   );
   const currentRole = useAppSelector((state) => state.auth.user?.role);
+  const { hasPermission } = useEffectivePermissions();
+  const isAdminPermissionManaged = isPermissionManagedAdminRole(currentRole);
   const canReturnToOrigin = ["admin", "superadmin", "warehouse"].includes(
     currentRole?.toLocaleLowerCase() ?? "",
   );
+  const canViewOriginReturn =
+    canReturnToOrigin &&
+    (!isAdminPermissionManaged ||
+      hasPermission(SHOP_PAGE_PERMISSION_KEYS.originReturn));
   const { warehouses } = useAppSelector((state) => state.warehouses);
   const canInspectReturns = ["Admin", "SuperAdmin"].includes(currentRole ?? "");
+  const canViewInspection =
+    canInspectReturns &&
+    (!isAdminPermissionManaged || hasPermission(SHOP_PAGE_PERMISSION_KEYS.inspection));
   const { items: shopProducts, isLoading: isLoadingProducts } = useAppSelector(
     (state) => state.shopProducts,
   );
@@ -175,7 +189,7 @@ export const ShopProducts = () => {
 
   useEffect(() => {
     let active = true;
-    if (!canReturnToOrigin || !selectedShopId) {
+    if (!canViewOriginReturn || !selectedShopId) {
       setReturnableStock([]);
       setReturnableStockError(null);
       setIsLoadingReturnableStock(false);
@@ -200,10 +214,10 @@ export const ShopProducts = () => {
     return () => {
       active = false;
     };
-  }, [canReturnToOrigin, cashRegisterId, returnRefreshKey, selectedShopId]);
+  }, [canViewOriginReturn, cashRegisterId, returnRefreshKey, selectedShopId]);
 
   useEffect(() => {
-    if (!selectedShopId || !canInspectReturns) {
+    if (!selectedShopId || !canViewInspection) {
       setPendingReturns([]);
       return;
     }
@@ -221,7 +235,7 @@ export const ShopProducts = () => {
         if (active) setPendingLoading(false);
       });
     return () => { active = false; };
-  }, [canInspectReturns, cashRegisterId, selectedShopId, t]);
+  }, [canViewInspection, cashRegisterId, selectedShopId, t]);
 
   const handleShopChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -625,7 +639,7 @@ export const ShopProducts = () => {
           active={activeTab === "originReturn"}
           onClick={() => setActiveTab("originReturn")}
         />
-        {canInspectReturns && (
+        {canViewInspection && (
           <Tab
             variant="segmented"
             icon={<ClipboardCheck size={15} aria-hidden="true" />}
@@ -739,7 +753,7 @@ export const ShopProducts = () => {
       </section>
       )}
 
-      {activeTab === "originReturn" && canReturnToOrigin && selectedShopId && (
+      {activeTab === "originReturn" && canViewOriginReturn && selectedShopId && (
         <section className={styles.returnablePanel} aria-labelledby="origin-return-heading">
           <div className={styles.returnableHeader}>
             <div>
@@ -824,7 +838,7 @@ export const ShopProducts = () => {
         </section>
       )}
 
-      {activeTab === "inspection" && canInspectReturns && selectedShopId && (
+      {activeTab === "inspection" && canViewInspection && selectedShopId && (
         <section className={styles.pendingReturnsPanel} aria-labelledby="pending-product-returns-heading">
           <div className={styles.pendingReturnsHeader}>
             <div>

@@ -30,6 +30,12 @@ import {
 
 // components
 import { ModuleLayout, type NavItem } from "@/components/common";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { RequirePermission } from "@/permissions/RequirePermission";
+import {
+  hasAnySettingsPermission,
+  SETTINGS_PERMISSION_KEYS,
+} from "@/constants/settingsPermissions";
 import { SectionHeader } from "@/components/common";
 import styles from "./Settings.module.css";
 
@@ -43,6 +49,7 @@ interface SettingsSection {
 
 const useSettingsNavigation = () => {
   const { t } = useTranslation();
+  const { hasPermission } = useEffectivePermissions();
   const groups = {
     system: t("settings.groups.system"),
     organization: t("settings.groups.organization"),
@@ -55,6 +62,7 @@ const useSettingsNavigation = () => {
   const navigationItems: NavItem[] = [
     {
       path: "/project-languages",
+      permissionKey: SETTINGS_PERMISSION_KEYS.projectLanguages,
       label: t("settings.navigation.projectLanguages"),
       icon: Globe,
       group: groups.system,
@@ -62,6 +70,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/page-control",
+      permissionKey: SETTINGS_PERMISSION_KEYS.pageControl,
       label: t("settings.navigation.pageControl"),
       icon: Layout,
       group: groups.system,
@@ -69,6 +78,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/translation",
+      permissionKey: SETTINGS_PERMISSION_KEYS.translation,
       label: t("settings.navigation.translation"),
       icon: Languages,
       group: groups.system,
@@ -76,6 +86,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/shops",
+      permissionKey: SETTINGS_PERMISSION_KEYS.shops,
       label: t("settings.navigation.shops"),
       icon: ShoppingBag,
       group: groups.organization,
@@ -83,6 +94,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/warehouse",
+      permissionKey: SETTINGS_PERMISSION_KEYS.warehouse,
       label: t("settings.navigation.warehouse"),
       icon: Warehouse,
       group: groups.organization,
@@ -90,6 +102,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/cash-registers",
+      permissionKey: SETTINGS_PERMISSION_KEYS.cashRegisters,
       label: t("settings.navigation.cashRegisters"),
       icon: CreditCard,
       group: groups.organization,
@@ -97,6 +110,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/product-settings",
+      permissionKey: SETTINGS_PERMISSION_KEYS.productSettings,
       label: t("settings.navigation.productSettings"),
       icon: SettingsIcon,
       group: groups.productsAndCatalysts,
@@ -104,6 +118,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/tags",
+      permissionKey: SETTINGS_PERMISSION_KEYS.tags,
       label: t("settings.navigation.tags"),
       icon: Tag,
       group: groups.productsAndCatalysts,
@@ -111,6 +126,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/catalyst-pricing",
+      permissionKey: SETTINGS_PERMISSION_KEYS.catalystPricing,
       label: t("settings.navigation.catalystPricing"),
       icon: DollarSign,
       group: groups.productsAndCatalysts,
@@ -118,6 +134,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/iron-management",
+      permissionKey: SETTINGS_PERMISSION_KEYS.ironManagement,
       label: t("settings.navigation.ironManagement"),
       icon: Wrench,
       group: groups.productsAndCatalysts,
@@ -125,6 +142,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/customer-types",
+      permissionKey: SETTINGS_PERMISSION_KEYS.customerTypes,
       label: t("settings.navigation.customerTypes"),
       icon: Users,
       group: groups.customersAndSales,
@@ -132,6 +150,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/sale-percentages",
+      permissionKey: SETTINGS_PERMISSION_KEYS.salePercentages,
       label: t("settings.navigation.salePercentages"),
       icon: Tag,
       group: groups.customersAndSales,
@@ -139,6 +158,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/offer-increase-options",
+      permissionKey: SETTINGS_PERMISSION_KEYS.offerIncreaseOptions,
       label: t("settings.navigation.offerIncreaseOptions"),
       icon: Percent,
       group: groups.customersAndSales,
@@ -146,6 +166,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/exchange-rates",
+      permissionKey: SETTINGS_PERMISSION_KEYS.exchangeRates,
       label: t("settings.navigation.exchangeRates"),
       icon: Currency,
       group: groups.financialSettings,
@@ -153,6 +174,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/metal-rates",
+      permissionKey: SETTINGS_PERMISSION_KEYS.metalRates,
       label: t("settings.navigation.metalRates"),
       icon: Coins,
       group: groups.financialSettings,
@@ -160,6 +182,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/hikvision",
+      permissionKey: SETTINGS_PERMISSION_KEYS.hikvision,
       label: t("settings.navigation.hikvision"),
       icon: Camera,
       group: groups.integrations,
@@ -167,6 +190,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/kitco",
+      permissionKey: SETTINGS_PERMISSION_KEYS.kitco,
       label: t("settings.navigation.kitco"),
       icon: Gem,
       group: groups.integrations,
@@ -174,6 +198,7 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/rate-am",
+      permissionKey: SETTINGS_PERMISSION_KEYS.rateAm,
       label: t("settings.navigation.rateAm"),
       icon: Activity,
       group: groups.integrations,
@@ -181,12 +206,17 @@ const useSettingsNavigation = () => {
     },
     {
       path: "/azure-email",
+      permissionKey: SETTINGS_PERMISSION_KEYS.azureEmail,
       label: t("settings.navigation.azureEmail"),
       icon: Mail,
       group: groups.integrations,
       groupIcon: Camera,
     },
   ];
+
+  const visibleNavigationItems = navigationItems.filter(
+    (item) => item.permissionKey && hasPermission(item.permissionKey),
+  );
 
   const sectionDefinitions = [
     { key: "system", icon: SettingsIcon },
@@ -197,20 +227,20 @@ const useSettingsNavigation = () => {
     { key: "integrations", icon: Camera },
   ] as const;
 
-  const sections: SettingsSection[] = sectionDefinitions.map(
-    ({ key, icon }) => ({
+  const sections: SettingsSection[] = sectionDefinitions
+    .map(({ key, icon }) => ({
       key,
       title: t(`settings.groups.${key}`),
       description: t(`settings.groupDescriptions.${key}`),
       icon,
-      items: navigationItems.filter((item) => item.group === groups[key]),
-    }),
-  );
+      items: visibleNavigationItems.filter((item) => item.group === groups[key]),
+    }))
+    .filter((section) => section.items.length > 0);
 
-  return { navigationItems, sections };
+  return { navigationItems: visibleNavigationItems, sections };
 };
 
-export const SettingsHome = () => {
+const SettingsHomeContent = () => {
   const { t } = useTranslation();
   const { sections } = useSettingsNavigation();
 
@@ -259,6 +289,20 @@ export const SettingsHome = () => {
         })}
       </div>
     </div>
+  );
+};
+
+export const SettingsHome = () => {
+  const { hasPermission } = useEffectivePermissions();
+
+  if (hasAnySettingsPermission(hasPermission)) {
+    return <SettingsHomeContent />;
+  }
+
+  return (
+    <RequirePermission permissionKey={SETTINGS_PERMISSION_KEYS.home}>
+      <SettingsHomeContent />
+    </RequirePermission>
   );
 };
 

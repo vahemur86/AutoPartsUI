@@ -21,6 +21,7 @@ import type { ProductFormData } from "../types";
 import type { Product } from "@/types/products";
 import { getProductImageErrorMessage, uploadProductImage } from "@/services/productImages";
 import { ProductImageFileField } from "@/components/products/ProductImageFileField";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 
 // styles
 import styles from "./AddProductDropdown.module.css";
@@ -57,6 +58,8 @@ export const AddProductDropdown = ({
   onSave,
 }: AddProductDropdownProps) => {
   const { t } = useTranslation();
+  const { hasPermission } = useEffectivePermissions();
+  const canManageImages = hasPermission("products.image.manage");
   const dispatch = useAppDispatch();
   const { brands, categories, unitTypes, boxSizes, fetchedData } =
     useAppSelector((state) => state.productSettings);
@@ -212,6 +215,9 @@ export const AddProductDropdown = ({
             );
           }
           if (row.imageFile) {
+            if (!canManageImages) {
+              throw new Error(t("permissionAccess.deniedDescription"));
+            }
             try {
               await uploadProductImage(createdProductId, row.imageFile, (uploadProgress) => {
                 setRows((current) =>
@@ -401,7 +407,7 @@ export const AddProductDropdown = ({
                 <tr>
                   <th scope="col">{t("products.form.productKey")}</th>
                   <th scope="col">{t("products.form.sku")}</th>
-                  <th scope="col">{t("productImages.image")}</th>
+                  {canManageImages && <th scope="col">{t("productImages.image")}</th>}
                   <th scope="col">{t("products.bulk.status")}</th>
                   <th scope="col"><span className={styles.visuallyHidden}>{t("common.actions")}</span></th>
                 </tr>
@@ -439,15 +445,17 @@ export const AddProductDropdown = ({
                         aria-invalid={hasTriedSubmit && !row.sku.trim() && row.status !== "created"}
                       />
                     </td>
-                    <td>
-                      <ProductImageFileField
-                        id={`product-image-${row.id}`}
-                        label={t("productImages.image")}
-                        file={row.imageFile ?? null}
-                        disabled={isSubmitting || row.status === "created"}
-                        onChange={(imageFile) => updateRow(row.id, { imageFile })}
-                      />
-                    </td>
+                    {canManageImages && (
+                      <td>
+                        <ProductImageFileField
+                          id={`product-image-${row.id}`}
+                          label={t("productImages.image")}
+                          file={row.imageFile ?? null}
+                          disabled={isSubmitting || row.status === "created"}
+                          onChange={(imageFile) => updateRow(row.id, { imageFile })}
+                        />
+                      </td>
+                    )}
                     <td>
                       <span
                         className={`${styles.bulkStatus} ${row.status === "created" ? styles.bulkStatusCreated : ""} ${row.status === "failed" ? styles.bulkStatusFailed : ""} ${row.status === "creating" ? styles.bulkStatusCreating : ""}`}

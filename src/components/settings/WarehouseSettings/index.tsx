@@ -18,12 +18,18 @@ import {
 } from "@/store/slices/warehousesSlice";
 // utils
 import { getErrorMessage } from "@/utils";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { LOCATION_DATA_PERMISSION_KEYS } from "@/constants/locationPermissions";
 // styles
 import styles from "./WarehouseSettings.module.css";
 
 export const WarehouseSettings = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { hasPermission } = useEffectivePermissions();
+  const canCreate = hasPermission(LOCATION_DATA_PERMISSION_KEYS.warehouseCreate);
+  const canUpdate = hasPermission(LOCATION_DATA_PERMISSION_KEYS.warehouseUpdate);
+  const canDelete = hasPermission(LOCATION_DATA_PERMISSION_KEYS.warehouseDelete);
   const { warehouses, isLoading, error } = useAppSelector(
     (state) => state.warehouses,
   );
@@ -137,7 +143,7 @@ export const WarehouseSettings = () => {
           isEditing={!!editingWarehouse}
           onOpenForm={handleOpenForm}
           onCloseForm={handleCloseForm}
-          actionButtons={
+          actionButtons={(editingWarehouse ? canUpdate : canCreate) ? (
             <div className={styles.actionButtons}>
               <IconButton
                 variant="primary"
@@ -149,13 +155,13 @@ export const WarehouseSettings = () => {
                 disabled={isLoading || !warehouseCode.trim()}
               />
             </div>
-          }
+          ) : null}
           warehouseCode={warehouseCode}
           setWarehouseCode={setWarehouseCode}
           warehouses={warehouses}
           isLoading={isLoading}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
+          onEdit={canUpdate ? handleEdit : undefined}
+          onDelete={canDelete ? handleDelete : undefined}
         />
       </div>
 

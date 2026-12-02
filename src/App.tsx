@@ -6,6 +6,16 @@ import "react-toastify/dist/ReactToastify.css";
 
 // Protection Wrapper
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { EffectivePermissionsProvider } from "@/permissions/EffectivePermissionsProvider";
+import { RequirePermission } from "@/permissions/RequirePermission";
+import { RequireAdminPermission } from "@/permissions/RequireAdminPermission";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import {
+  LOCATION_DATA_PERMISSION_KEYS,
+  LOCATION_PERMISSION_KEYS,
+  WAREHOUSE_PAGE_PERMISSION_KEYS,
+} from "@/constants/locationPermissions";
+import { OPERATIONS_PERMISSION_KEYS } from "@/constants/operationsPermissions";
 
 // Hooks
 import { useDefaultLanguage } from "@/hooks/useDefaultLanguage";
@@ -17,6 +27,7 @@ import { Warehouses } from "@/pages/Warehouses/index";
 import { Shops } from "@/pages/Shops/index";
 import { Login } from "@/pages/Login/index";
 import { UserManagement } from "@/pages/Users";
+import { AdminPermissions } from "@/pages/AdminPermissions";
 import { Customers } from "@/pages/Customers";
 import { OperatorPage } from "@/pages/Operator";
 import { ShopOperatorPage } from "@/pages/ShopOperator";
@@ -157,6 +168,15 @@ import {
 import { RepaymentDetails, RepaymentManagement } from "./pages/Repayments";
 import { CallingProvider } from "@/components/calling/CallingProvider";
 
+const PermissionAwareProgrammingPricingAdmin = () => {
+  const { hasPermission } = useEffectivePermissions();
+  return (
+    <ProgrammingPricingAdmin
+      canUpdate={hasPermission(LOCATION_DATA_PERMISSION_KEYS.workshopProgrammerUpdate)}
+    />
+  );
+};
+
 const toastOptions = {
   position: "top-right",
   autoClose: 3000,
@@ -220,6 +240,7 @@ export const App = () => {
         <LanguageInitializer />
         <BrowserRouter>
           <AuthEventListener />
+          <EffectivePermissionsProvider>
           <CallingProvider>
           <Routes>
             {/* PUBLIC ROUTE */}
@@ -264,136 +285,306 @@ export const App = () => {
                   element={<Navigate to="/finance-reports/dashboard" replace />}
                 />
 
-                <Route path="settings" element={<Settings />}>
-                  <Route index element={<SettingsHome />} />
+                <Route
+                  path="settings"
+                  element={
+                    <RequirePermission permissionKey="management.view">
+                      <Settings />
+                    </RequirePermission>
+                  }
+                >
+                  <Route
+                    index
+                    element={
+                      <RequirePermission permissionKey="settings.view">
+                        <SettingsHome />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="project-languages"
-                    element={<ProjectLanguages />}
+                    element={
+                      <RequirePermission permissionKey="settings.project-languages.view">
+                        <ProjectLanguages />
+                      </RequirePermission>
+                    }
                   />
-                  <Route path="page-control" element={<PageControl />} />
-
-                  <Route path="translation" element={<Translation />} />
-                  <Route path="warehouse" element={<WarehouseSettings />} />
-                  <Route path="shops" element={<ShopsSettings />} />
+                  <Route
+                    path="page-control"
+                    element={
+                      <RequirePermission permissionKey="settings.page-control.view">
+                        <PageControl />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="translation"
+                    element={
+                      <RequirePermission permissionKey="settings.translation.view">
+                        <Translation />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="warehouse"
+                    element={
+                      <RequirePermission permissionKey="settings.warehouse.view">
+                        <WarehouseSettings />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="shops"
+                    element={
+                      <RequirePermission permissionKey="settings.shops.view">
+                        <ShopsSettings />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="product-settings"
-                    element={<ProductSettings />}
+                    element={
+                      <RequirePermission permissionKey="settings.product-settings.view">
+                        <ProductSettings />
+                      </RequirePermission>
+                    }
                   />
                   <Route
                     path="vehicle-management"
-                    element={<VehicleManagement />}
+                    element={
+                      <RequirePermission permissionKey="settings.vehicle-management.view">
+                        <VehicleManagement />
+                      </RequirePermission>
+                    }
                   />
-                  <Route path="metal-rates" element={<MetalRates />} />
+                  <Route
+                    path="metal-rates"
+                    element={
+                      <RequirePermission permissionKey="settings.metal-rates.view">
+                        <MetalRates />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="catalyst-buckets"
-                    element={<CatalystBuckets />}
+                    element={
+                      <RequirePermission permissionKey="settings.catalyst-buckets.view">
+                        <CatalystBuckets />
+                      </RequirePermission>
+                    }
                   />
                   <Route
                     path="catalyst-pricing"
-                    element={<CatalystPricings />}
+                    element={
+                      <RequirePermission permissionKey="settings.catalyst-pricing.view">
+                        <CatalystPricings />
+                      </RequirePermission>
+                    }
                   />
-                  <Route path="car-catalyst" element={<CarCatalystPage />} />
+                  <Route
+                    path="car-catalyst"
+                    element={
+                      <RequirePermission permissionKey="settings.car-catalyst.view">
+                        <CarCatalystPage />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="car-catalyst/details"
-                    element={<CarCatalystDetails />}
+                    element={
+                      <RequirePermission permissionKey="settings.car-catalyst.view">
+                        <CarCatalystDetails />
+                      </RequirePermission>
+                    }
                   />
-                  <Route path="exchange-rates" element={<ExchangeRates />} />
-                  <Route path="customer-types" element={<CustomerTypes />} />
-                  <Route path="cash-registers" element={<CashRegisters />} />
-                  <Route path="tags" element={<Tags />} />
+                  <Route
+                    path="exchange-rates"
+                    element={
+                      <RequirePermission permissionKey="settings.exchange-rates.view">
+                        <ExchangeRates />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="customer-types"
+                    element={
+                      <RequirePermission permissionKey="settings.customer-types.view">
+                        <CustomerTypes />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="cash-registers"
+                    element={
+                      <RequirePermission permissionKey="settings.cash-registers.view">
+                        <CashRegisters />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="tags"
+                    element={
+                      <RequirePermission permissionKey="settings.tags.view">
+                        <Tags />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="offer-increase-options"
-                    element={<OfferIncreaseOptions />}
+                    element={
+                      <RequirePermission permissionKey="settings.offer-increase-options.view">
+                        <OfferIncreaseOptions />
+                      </RequirePermission>
+                    }
                   />
                   <Route
                     path="sale-percentages"
-                    element={<SalePercentages />}
+                    element={
+                      <RequirePermission permissionKey="settings.sale-percentages.view">
+                        <SalePercentages />
+                      </RequirePermission>
+                    }
                   />
                   <Route
                     path="programming-pricing"
-                    element={<ProgrammingPricingAdmin />}
+                    element={
+                      <RequirePermission permissionKey="settings.programming-pricing.view">
+                        <PermissionAwareProgrammingPricingAdmin />
+                      </RequirePermission>
+                    }
                   />
-                  <Route path="iron-management" element={<IronShopSettings />} />
-                  <Route path="hikvision" element={<Hikvision />} />
-                  <Route path="kitco" element={<Kitco />} />
-                  <Route path="rate-am" element={<RateAm />} />
-                  <Route path="azure-email" element={<AzureEmail />} />
+                  <Route
+                    path="iron-management"
+                    element={
+                      <RequirePermission permissionKey="settings.iron-management.view">
+                        <IronShopSettings />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="hikvision"
+                    element={
+                      <RequirePermission permissionKey="settings.hikvision.view">
+                        <Hikvision />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="kitco"
+                    element={
+                      <RequirePermission permissionKey="settings.kitco.view">
+                        <Kitco />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="rate-am"
+                    element={
+                      <RequirePermission permissionKey="settings.rate-am.view">
+                        <RateAm />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="azure-email"
+                    element={
+                      <RequirePermission permissionKey="settings.azure-email.view">
+                        <AzureEmail />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="iron-catalyst-powder-flow"
-                    element={<IronCatalystPowderFlow />}
+                    element={
+                      <RequirePermission permissionKey="settings.iron-catalyst-powder-flow.view">
+                        <IronCatalystPowderFlow />
+                      </RequirePermission>
+                    }
                   />
                 </Route>
 
-                <Route
-                  path="admin/vehicle-dictionaries"
-                  element={<VehicleAdminPage />}
-                />
-                <Route
-                  path="admin/vehicle-dictionaries/:dictionary"
-                  element={<VehicleAdminPage />}
-                />
-                <Route
-                  path="admin/vehicle-definitions"
-                  element={<VehicleAdminPage />}
-                />
-                <Route path="service-tasks" element={<ServiceTasks />} />
-                <Route path="car-catalyst" element={<CarCatalystPage />} />
-                <Route path="car-catalyst/details" element={<CarCatalystDetails />} />
-                <Route
-                  path="catalytic-converters"
-                  element={<CatalyticConverters />}
-                />
-                <Route
-                  path="catalytic-converters/:id"
-                  element={<CatalyticConverterDetails />}
-                />
+                  <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.parent} />}>
+                    <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.vehicleAdmin} />}>
+                      <Route path="admin/vehicle-dictionaries" element={<VehicleAdminPage />} />
+                      <Route path="admin/vehicle-dictionaries/:dictionary" element={<VehicleAdminPage />} />
+                      <Route path="admin/vehicle-definitions" element={<VehicleAdminPage />} />
+                    </Route>
+                    <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.serviceTasks} />}>
+                      <Route path="service-tasks" element={<ServiceTasks />} />
+                    </Route>
+                    <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.carCatalyst} />}>
+                      <Route path="car-catalyst" element={<CarCatalystPage />} />
+                      <Route path="car-catalyst/details" element={<CarCatalystDetails />} />
+                    </Route>
+                    <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.catalyticConverters} />}>
+                      <Route path="catalytic-converters" element={<CatalyticConverters />} />
+                      <Route path="catalytic-converters/:id" element={<CatalyticConverterDetails />} />
+                    </Route>
+                  </Route>
 
-                <Route path="reports" element={<Reports />}>
-                  <Route index element={<ReportsHome />} />
-                  <Route path="z-reports" element={<ZReports />} />
-                  <Route path="batch-reports" element={<BatchReports />} />
-                  <Route path="open-sessions" element={<OpenSessions />} />
-                  <Route path="powder-batches" element={<PowderBatches />} />
-                  <Route
-                    path="cashbox-sessions-reports"
-                    element={<CashboxSessionsReports />}
-                  />
-                  <Route
-                    path="iron-products-reports"
-                    element={<IronProductsReport />}
-                  />
-                  <Route path="iron-sale" element={<IronSaleReport />} />
-                  <Route path="iron-purchases" element={<IronPurchasesReport />} />
-                  <Route path="workshop-orders" element={<WorkshopOrdersReport />} />
-                  <Route path="service-task-reports" element={<ServiceTasksReport />} />
-                  <Route path="special-lots" element={<SpecialLotsReport />} />
-                </Route>
-
-                <Route path="finance-reports">
-                  <Route index element={<FinanceReportsHome />} />
-                  <Route path="dashboard" element={<DashboardReports />} />
-                  <Route element={<FinanceReports />}>
-                    <Route path="shop-reports" element={<ShopReports />} />
-                    <Route path="service-reports" element={<ServiceReports />} />
-                    <Route path="warehouse-reports" element={<WarehouseReports />} />
-                    <Route path="sales-reports" element={<SalesReports />} />
-                    <Route path="profit-summary" element={<ProfitSummary />} />
-                    <Route path="warehouse-profit" element={<WarehouseProfitSummary />} />
-                    <Route path="profit-detailed" element={<ProfitDetailed />} />
-                    <Route path="sale-profit" element={<SaleProfitLookup />} />
-                    <Route
-                      path="warehouse-inventory"
-                      element={<WarehouseInventoryStatus />}
-                    />
-                    <Route path="shop-inventory" element={<ShopInventoryStatus />} />
-                    <Route path="other-expenses" element={<OtherExpensesReports />} />
-                    <Route element={<ProtectedRoute allowedRoles={["SuperAdmin"]} />}>
-                      <Route path="cash-funds" element={<CashFundsReport />} />
+                <Route element={<RequirePermission permissionKey="analytics.view" />}>
+                  <Route element={<RequirePermission permissionKey="analytics.reports.view" />}>
+                    <Route path="reports" element={<Reports />}>
+                      <Route index element={<ReportsHome />} />
+                      <Route path="z-reports" element={<ZReports />} />
+                      <Route path="batch-reports" element={<BatchReports />} />
+                      <Route path="open-sessions" element={<OpenSessions />} />
+                      <Route path="powder-batches" element={<PowderBatches />} />
+                      <Route
+                        path="cashbox-sessions-reports"
+                        element={<CashboxSessionsReports />}
+                      />
+                      <Route
+                        path="iron-products-reports"
+                        element={<IronProductsReport />}
+                      />
+                      <Route path="iron-sale" element={<IronSaleReport />} />
+                      <Route path="iron-purchases" element={<IronPurchasesReport />} />
+                      <Route path="workshop-orders" element={<WorkshopOrdersReport />} />
+                      <Route path="service-task-reports" element={<ServiceTasksReport />} />
+                      <Route path="special-lots" element={<SpecialLotsReport />} />
                     </Route>
                   </Route>
                 </Route>
 
-                <Route path="warehouses" element={<Warehouses />}>
+                <Route element={<RequirePermission permissionKey="analytics.view" />}>
+                  <Route element={<RequirePermission permissionKey="analytics.finance-reports.view" />}>
+                    <Route path="finance-reports">
+                      <Route index element={<FinanceReportsHome />} />
+                      <Route path="dashboard" element={<DashboardReports />} />
+                      <Route element={<FinanceReports />}>
+                        <Route path="shop-reports" element={<ShopReports />} />
+                        <Route path="service-reports" element={<ServiceReports />} />
+                        <Route path="warehouse-reports" element={<WarehouseReports />} />
+                        <Route path="sales-reports" element={<SalesReports />} />
+                        <Route path="profit-summary" element={<ProfitSummary />} />
+                        <Route path="warehouse-profit" element={<WarehouseProfitSummary />} />
+                        <Route path="profit-detailed" element={<ProfitDetailed />} />
+                        <Route path="sale-profit" element={<SaleProfitLookup />} />
+                        <Route
+                          path="warehouse-inventory"
+                          element={<WarehouseInventoryStatus />}
+                        />
+                        <Route path="shop-inventory" element={<ShopInventoryStatus />} />
+                        <Route path="other-expenses" element={<OtherExpensesReports />} />
+                        <Route element={<ProtectedRoute allowedRoles={["SuperAdmin"]} />}>
+                          <Route path="cash-funds" element={<CashFundsReport />} />
+                        </Route>
+                      </Route>
+                    </Route>
+                  </Route>
+                </Route>
+
+                <Route
+                  path="warehouses"
+                  element={
+                    <RequirePermission permissionKey={LOCATION_PERMISSION_KEYS.parent}>
+                      <RequirePermission permissionKey={LOCATION_PERMISSION_KEYS.warehouses}>
+                        <Warehouses />
+                      </RequirePermission>
+                    </RequirePermission>
+                  }
+                >
                   <Route
                     index
                     element={<Navigate to="total-batches" replace />}
@@ -406,27 +597,79 @@ export const App = () => {
                     path="expense-types"
                     element={<Navigate to="/warehouses/add-product?tab=expenses" replace />}
                   />
-                  <Route path="total-batches" element={<TotalBatches />} />
-                  <Route path="powder-packages" element={<PowderPackages />} />
-                  <Route path="batches-to-sale" element={<BatchesToSale />} />
-                  <Route path="sold-batches" element={<SoldBatches />} />
-                  <Route path="adjusted-sales" element={<AdjustedSales />} />
-                  <Route path="profit" element={<ProfitReport />} />
-                  <Route path="add-product" element={<AddProduct />} />
-                  <Route path="products" element={<WarehouseProducts />} />
-                  <Route path="transfer-to-shop" element={<TransferToShop />} />
-                </Route>
-
-                <Route path="products" element={<Products />}>
                   <Route
-                    index
-                    element={<Navigate to="products-list" replace />}
+                    path="total-batches"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.totalBatches}><TotalBatches /></RequirePermission>}
                   />
-                  <Route path="products-list" element={<GeneralProducts />} />
+                  <Route
+                    path="powder-packages"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.powderPackages}><PowderPackages /></RequirePermission>}
+                  />
+                  <Route
+                    path="batches-to-sale"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.batchesToSale}><BatchesToSale /></RequirePermission>}
+                  />
+                  <Route
+                    path="sold-batches"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.soldBatches}><SoldBatches /></RequirePermission>}
+                  />
+                  <Route
+                    path="adjusted-sales"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.adjustedSales}><AdjustedSales /></RequirePermission>}
+                  />
+                  <Route
+                    path="profit"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.profit}><ProfitReport /></RequirePermission>}
+                  />
+                  <Route
+                    path="add-product"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.receiving}><AddProduct /></RequirePermission>}
+                  />
+                  <Route
+                    path="products"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.products}><WarehouseProducts /></RequirePermission>}
+                  />
+                  <Route
+                    path="transfer-to-shop"
+                    element={<RequirePermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.transferToShop}><TransferToShop /></RequirePermission>}
+                  />
                 </Route>
 
-                <Route path="users" element={<UserManagement />} />
-                <Route path="agents" element={<AgentWorkspace />}>
+                <Route element={<RequirePermission permissionKey="management.view" />}>
+                  <Route element={<RequirePermission permissionKey="products.catalog.view" />}>
+                    <Route path="products" element={<Products />}>
+                      <Route
+                        index
+                        element={<Navigate to="products-list" replace />}
+                      />
+                      <Route path="products-list" element={<GeneralProducts />} />
+                    </Route>
+                  </Route>
+                </Route>
+
+                <Route
+                  path="users"
+                  element={
+                    <RequirePermission permissionKey="management.view">
+                      <UserManagement />
+                    </RequirePermission>
+                  }
+                />
+                <Route element={<ProtectedRoute allowedRoles={["SuperAdmin"]} />}>
+                  <Route
+                    path="admin/permissions"
+                    element={<AdminPermissions />}
+                  />
+                </Route>
+                <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.parent} />}>
+                  <Route
+                    path="agents"
+                    element={
+                      <RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.agents}>
+                        <AgentWorkspace />
+                      </RequirePermission>
+                    }
+                  >
                   <Route index element={<Agents />} />
                   <Route path="new" element={<CreateAgent />} />
                   <Route path="profitability" element={<AgentProfitabilityReport />} />
@@ -481,7 +724,8 @@ export const App = () => {
                   <Route path="product-credit/debt" element={<AgentProductCreditPage view="debt" />} />
                   <Route path="product-credit/payments" element={<AgentProductCreditPage view="payments" />} />
                 </Route>
-                <Route path="agent-types" element={<Navigate to="/agents/types" replace />} />
+                  <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.agents} />}>
+                    <Route path="agent-types" element={<Navigate to="/agents/types" replace />} />
                 <Route path="agent-types/new" element={<CreateEditAgentType />} />
                 <Route path="agent-types/:id" element={<CreateEditAgentType />} />
                 <Route path="agent-classification-rules" element={<Navigate to="/agents/classification-rules" replace />} />
@@ -506,27 +750,58 @@ export const App = () => {
                 <Route path="powder-deliveries" element={<Navigate to="/agents/cash-powder/deliveries" replace />} />
                 <Route path="powder-deliveries/create" element={<CreatePowderDelivery />} />
                 <Route path="powder-deliveries/:id" element={<PowderDeliveryDetails />} />
-                <Route
-                  path="carCatalyst"
-                  element={<Navigate to="/car-catalyst" replace />}
-                />
-                <Route path="customers" element={<Customers />} />
-                <Route path="capital-sources" element={<CapitalSourcesList />} />
-                <Route path="capital-sources/create" element={<CreateCapitalSource />} />
-                <Route path="capital-sources/:id" element={<CapitalSourceDetails />} />
-                <Route path="capital-sources/:id/edit" element={<EditCapitalSource />} />
-                <Route element={<ReferralWorkspace />}>
-                  <Route path="referral-persons" element={<ReferralPersons />} />
-                  <Route path="referral-persons/create" element={<ReferralPersonForm />} />
-                  <Route path="referral-persons/:id" element={<ReferralPersonDetails />} />
-                  <Route path="referral-persons/:id/edit" element={<ReferralPersonForm />} />
-                  <Route path="referral-persons/:personId/commission-rules/new" element={<ReferralPersonCommissionRuleForm />} />
-                  <Route path="commissions" element={<ReferralCommissions />} />
-                  <Route path="commissions/:id" element={<ReferralCommissionDetails />} />
+                  </Route>
                 </Route>
-                <Route path="catalytic-suppliers" element={<CatalyticSuppliers />} />
-                <Route path="calculator" element={<NewCalculator />} />
-                <Route path="service-templates" element={<ServiceTemplatePage />} />
+                <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.parent} />}>
+                  <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.carCatalyst} />}>
+                    <Route
+                      path="carCatalyst"
+                      element={<Navigate to="/car-catalyst" replace />}
+                    />
+                  </Route>
+                </Route>
+                <Route element={<RequirePermission permissionKey="management.view" />}>
+                  <Route element={<RequirePermission permissionKey="customers.view" />}>
+                    <Route path="customers" element={<Customers />} />
+                  </Route>
+                </Route>
+                <Route element={<RequirePermission permissionKey="analytics.view" />}>
+                  <Route element={<RequirePermission permissionKey="analytics.capital-sources.view" />}>
+                    <Route path="capital-sources" element={<CapitalSourcesList />} />
+                    <Route path="capital-sources/create" element={<CreateCapitalSource />} />
+                    <Route path="capital-sources/:id" element={<CapitalSourceDetails />} />
+                    <Route path="capital-sources/:id/edit" element={<EditCapitalSource />} />
+                  </Route>
+                </Route>
+                <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.parent} />}>
+                  <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.referrals} />}>
+                    <Route element={<ReferralWorkspace />}>
+                      <Route path="referral-persons" element={<ReferralPersons />} />
+                      <Route path="referral-persons/create" element={<ReferralPersonForm />} />
+                      <Route path="referral-persons/:id" element={<ReferralPersonDetails />} />
+                      <Route path="referral-persons/:id/edit" element={<ReferralPersonForm />} />
+                      <Route path="referral-persons/:personId/commission-rules/new" element={<ReferralPersonCommissionRuleForm />} />
+                      <Route path="commissions" element={<ReferralCommissions />} />
+                      <Route path="commissions/:id" element={<ReferralCommissionDetails />} />
+                    </Route>
+                  </Route>
+                  <Route element={<RequirePermission permissionKey={OPERATIONS_PERMISSION_KEYS.catalyticSuppliers} />}>
+                    <Route path="catalytic-suppliers" element={<CatalyticSuppliers />} />
+                  </Route>
+                </Route>
+                <Route element={<RequirePermission permissionKey="calculator.view" />}>
+                  <Route path="calculator" element={<NewCalculator />} />
+                </Route>
+                <Route
+                  path="service-templates"
+                  element={
+                    <RequirePermission permissionKey={LOCATION_PERMISSION_KEYS.parent}>
+                      <RequirePermission permissionKey={LOCATION_PERMISSION_KEYS.workshop}>
+                        <ServiceTemplatePage />
+                      </RequirePermission>
+                    </RequirePermission>
+                  }
+                />
               </Route>
             </Route>
 
@@ -540,15 +815,31 @@ export const App = () => {
               <Route element={<Home />}>
                 <Route
                   path="/warehouse-receiving"
-                  element={<WarehouseReceiving />}
+                  element={
+                    <RequireAdminPermission permissionKey={LOCATION_PERMISSION_KEYS.parent}>
+                      <RequireAdminPermission permissionKey={WAREHOUSE_PAGE_PERMISSION_KEYS.receiving}>
+                        <WarehouseReceiving />
+                      </RequireAdminPermission>
+                    </RequireAdminPermission>
+                  }
                 />
-                <Route path="/shops" element={<Shops />} />
+                <Route
+                  path="/shops"
+                  element={
+                    <RequireAdminPermission permissionKey={LOCATION_PERMISSION_KEYS.parent}>
+                      <RequireAdminPermission permissionKey={LOCATION_PERMISSION_KEYS.shops}>
+                        <Shops />
+                      </RequireAdminPermission>
+                    </RequireAdminPermission>
+                  }
+                />
               </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </CallingProvider>
+          </EffectivePermissionsProvider>
         </BrowserRouter>
 
         <ToastContainer {...toastOptions} />

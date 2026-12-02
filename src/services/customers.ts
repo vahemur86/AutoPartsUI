@@ -38,6 +38,31 @@ export const getCustomers = async (
   }
 };
 
+export const getAdminCustomers = async (
+  params?: Omit<GetCustomersParams, "cashRegisterId">,
+): Promise<CustomersResponse> => {
+  try {
+    const response = await api.get<CustomersResponse>(
+      `/catalyst/customers/admin-list`,
+      { params },
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to get customers."));
+  }
+};
+
+export const createAdminCustomer = async (
+  data: CreateCustomerRequest,
+): Promise<Customer> => {
+  try {
+    const response = await api.post<Customer>(`/catalyst/customers`, data);
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to create customer."));
+  }
+};
+
 export const getOrCreateCustomer = async ({
   data,
   cashRegisterId,

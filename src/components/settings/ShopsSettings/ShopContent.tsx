@@ -66,14 +66,16 @@ export const ShopContent: FC<ShopContentProps> = ({
             <h2 id="shop-list-title">{t("shops.sections.list")}</h2>
           </div>
           <span className={styles.countBadge}>{shops.length}</span>
-          <IconButton
-            variant="primary"
-            size="medium"
-            icon={<Plus size={17} />}
-            ariaLabel={t("common.add")}
-            title={t("common.add")}
-            onClick={onOpenForm}
-          />
+          {actionButtons && !isFormOpen && (
+            <IconButton
+              variant="primary"
+              size="medium"
+              icon={<Plus size={17} />}
+              ariaLabel={t("common.add")}
+              title={t("common.add")}
+              onClick={onOpenForm}
+            />
+          )}
         </header>
 
         {showSkeleton ? (

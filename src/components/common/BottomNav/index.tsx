@@ -17,6 +17,13 @@ import {
 
 // hooks
 import { useActiveRoute } from "@/hooks/useIsActive";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { useAppSelector } from "@/store/hooks";
+import { hasAnySettingsPermission } from "@/constants/settingsPermissions";
+import {
+  isPermissionManagedAdminRole,
+  LOCATION_PERMISSION_KEYS,
+} from "@/constants/locationPermissions";
 
 // styles
 import styles from "./BottomNav.module.css";
@@ -25,6 +32,9 @@ export const BottomNav: FC = () => {
   const navigate = useNavigate();
 
   const { isActive } = useActiveRoute();
+  const { hasPermission } = useEffectivePermissions();
+  const role = useAppSelector((state) => state.auth.user?.role);
+  const isAdminPermissionManaged = isPermissionManagedAdminRole(role);
 
   const navItems = [
     {
@@ -82,7 +92,29 @@ export const BottomNav: FC = () => {
 
   return (
     <nav className={styles.bottomNav}>
-      {navItems.map((item) => {
+      {navItems
+        .filter((item) => {
+          if (item.path === "/calculator") {
+            return hasPermission("calculator.view");
+          }
+          if (item.path === "/settings") {
+            return hasAnySettingsPermission(hasPermission);
+          }
+          if (item.path === "/warehouses" && isAdminPermissionManaged) {
+            return (
+              hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+              hasPermission(LOCATION_PERMISSION_KEYS.warehouses)
+            );
+          }
+          if (item.path === "/shops" && isAdminPermissionManaged) {
+            return (
+              hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+              hasPermission(LOCATION_PERMISSION_KEYS.shops)
+            );
+          }
+          return true;
+        })
+        .map((item) => {
         const Icon = item.icon;
         const active = isActive(item.path);
         const available = "available" in item && item.available;
@@ -104,7 +136,7 @@ export const BottomNav: FC = () => {
             />
           </button>
         );
-      })}
+        })}
     </nav>
   );
 };

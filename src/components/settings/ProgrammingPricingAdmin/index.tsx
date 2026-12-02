@@ -57,7 +57,11 @@ const getBrandBadgeText = (brandName: string) => {
   return cleaned.slice(0, 2);
 };
 
-export const ProgrammingPricingAdmin = () => {
+type ProgrammingPricingAdminProps = {
+  canUpdate: boolean;
+};
+
+export const ProgrammingPricingAdmin = ({ canUpdate }: ProgrammingPricingAdminProps) => {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<ProgrammingPricingEntry[]>([]);
   const [programmerOptions, setProgrammerOptions] = useState<string[]>([]);
@@ -231,6 +235,7 @@ export const ProgrammingPricingAdmin = () => {
   };
 
   const startEditing = (entry: ProgrammingPricingEntry) => {
+    if (!canUpdate) return;
     setEditingEntryId(entry.id);
     setEditingSellingPrice(entry.sellingPrice.toString());
   };
@@ -241,6 +246,7 @@ export const ProgrammingPricingAdmin = () => {
   };
 
   const saveSellingPrice = async (entryId: number) => {
+    if (!canUpdate) return;
     const parsed = Number(editingSellingPrice);
     if (Number.isNaN(parsed)) {
       toast.error(t("serviceTemplates.programmerAdmin.messages.invalidSellingPrice"));
@@ -445,13 +451,13 @@ export const ProgrammingPricingAdmin = () => {
                                     <span>
                                       {t("serviceTemplates.programmerAdmin.columns.sellingPrice")}: {formatMoney(entry.sellingPrice)}
                                     </span>
-                                    <Button
+                                    {canUpdate && <Button
                                       size="small"
                                       variant="secondary"
                                       onClick={() => startEditing(entry)}
                                     >
                                       {t("serviceTemplates.programmerAdmin.actions.editSellingPrice")}
-                                    </Button>
+                                    </Button>}
                                   </>
                                 )}
                               </div>

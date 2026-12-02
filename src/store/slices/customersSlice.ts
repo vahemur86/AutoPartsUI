@@ -6,7 +6,9 @@ import {
 
 // services
 import {
+  createAdminCustomer as createAdminCustomerApi,
   deleteCustomer,
+  getAdminCustomers,
   getCustomerNames,
   getCustomers,
   getOrCreateCustomer,
@@ -59,6 +61,20 @@ export const fetchCustomers = createAsyncThunk<
   }
 });
 
+export const fetchAdminCustomers = createAsyncThunk<
+  CustomersResponse,
+  Omit<GetCustomersParams, "cashRegisterId"> | undefined,
+  { rejectValue: string }
+>("customers/fetchAdminList", async (params, { rejectWithValue }) => {
+  try {
+    return await getAdminCustomers(params);
+  } catch (error: unknown) {
+    return rejectWithValue(
+      getApiErrorMessage(error, "Failed to fetch customers"),
+    );
+  }
+});
+
 export const createCustomer = createAsyncThunk<
   Customer,
   { data: CreateCustomerRequest; cashRegisterId?: number },
@@ -66,6 +82,20 @@ export const createCustomer = createAsyncThunk<
 >("customers/create", async (payload, { rejectWithValue }) => {
   try {
     return await getOrCreateCustomer(payload);
+  } catch (error: unknown) {
+    return rejectWithValue(
+      getApiErrorMessage(error, "Failed to create customer"),
+    );
+  }
+});
+
+export const createAdminCustomer = createAsyncThunk<
+  Customer,
+  CreateCustomerRequest,
+  { rejectValue: string }
+>("customers/createAdmin", async (data, { rejectWithValue }) => {
+  try {
+    return await createAdminCustomerApi(data);
   } catch (error: unknown) {
     return rejectWithValue(
       getApiErrorMessage(error, "Failed to create customer"),
@@ -153,6 +183,18 @@ const customersSlice = createSlice({
           state.totalItems = action.payload.totalItems;
         },
       )
+      .addCase(fetchAdminCustomers.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(
+        fetchAdminCustomers.fulfilled,
+        (state, action: PayloadAction<CustomersResponse>) => {
+          state.isLoading = false;
+          state.items = action.payload.results;
+          state.totalItems = action.payload.totalItems;
+        },
+      )
       .addCase(fetchCustomerNames.fulfilled, (state, action) => {
         state.names = action.payload;
       })
@@ -168,6 +210,18 @@ const customersSlice = createSlice({
       })
       .addCase(
         createCustomer.fulfilled,
+        (state, action: PayloadAction<Customer>) => {
+          state.isSubmitting = false;
+          state.items = [action.payload, ...state.items];
+          state.totalItems += 1;
+        },
+      )
+      .addCase(createAdminCustomer.pending, (state) => {
+        state.isSubmitting = true;
+        state.error = null;
+      })
+      .addCase(
+        createAdminCustomer.fulfilled,
         (state, action: PayloadAction<Customer>) => {
           state.isSubmitting = false;
           state.items = [action.payload, ...state.items];

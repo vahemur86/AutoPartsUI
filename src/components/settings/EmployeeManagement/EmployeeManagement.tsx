@@ -73,6 +73,11 @@ const percentageColumnHelper = createColumnHelper<EmployeeServicePercentageItem>
 const attendanceColumnHelper = createColumnHelper<EmployeeAttendanceItem>();
 const salaryColumnHelper = createColumnHelper<EmployeeSalaryRecordItem>();
 
+type EmployeeManagementProps = {
+  canCreate: boolean;
+  canUpdate: boolean;
+};
+
 const money = (value: number): string =>
   value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -165,7 +170,7 @@ const emptyPercentageForm = () => ({
   percentage: 0,
 });
 
-export const EmployeeManagement = () => {
+export const EmployeeManagement = ({ canCreate, canUpdate }: EmployeeManagementProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
@@ -628,6 +633,8 @@ export const EmployeeManagement = () => {
   }, [selectedEmployeeId]);
 
   const handleEmployeeSubmit = async () => {
+    if (employeeForm.id ? !canUpdate : !canCreate) return;
+
     const payloadBase = {
       firstName: employeeForm.firstName.trim(),
       lastName: employeeForm.lastName.trim(),
@@ -704,11 +711,13 @@ export const EmployeeManagement = () => {
   };
 
   const handleOpenEmployeeCreate = () => {
+    if (!canCreate) return;
     setEmployeeForm(emptyEmployeeForm());
     setIsEmployeeDrawerOpen(true);
   };
 
   const handleEmployeeEdit = (employee: EmployeeItem) => {
+    if (!canUpdate) return;
     const employeeCategoryIsProgramming = isProgrammingServiceCategory(
       serviceCategories.find(
         (category) => category.id === employee.serviceCategoryId,
@@ -738,6 +747,7 @@ export const EmployeeManagement = () => {
   };
 
   const handleToggleEmployee = useCallback(async (employee: EmployeeItem) => {
+    if (!canUpdate) return;
     try {
       if (employee.isActive) {
         await deactivateEmployee(employee.id);
@@ -749,9 +759,10 @@ export const EmployeeManagement = () => {
     } catch {
       toast.error(t("serviceTemplates.employeeManagement.messages.statusUpdateFailed"));
     }
-  }, [dispatch, t]);
+  }, [canUpdate, dispatch, t]);
 
   const handleSavePercentage = async () => {
+    if (!canUpdate) return;
     const employeeId = Number(servicePercentageForm.employeeId || 0);
     const serviceId = Number(servicePercentageForm.serviceId || 0);
     if (!employeeId || !serviceId) {
@@ -1177,34 +1188,36 @@ export const EmployeeManagement = () => {
         ),
       }),
       employeeColumnHelper.display({
-        id: "actions",
-        header: t("common.actions"),
-        cell: ({ row }) => (
-          <div className={styles.rowActions}>
-            <button
-              type="button"
-              className={`${styles.rowAction} ${styles.rowActionEdit}`}
-              onClick={() => handleEmployeeEdit(row.original)}
-              aria-label={t("common.edit")}
-              title={t("common.edit")}
-            >
-              <Pencil size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`${styles.rowAction} ${row.original.isActive ? styles.rowActionDeactivate : styles.rowActionActivate}`}
-              onClick={() => void handleToggleEmployee(row.original)}
-              aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-              title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
-              aria-pressed={row.original.isActive}
-            >
-              <Power size={14} aria-hidden="true" />
-            </button>
-          </div>
-        ),
-      }),
+            id: "actions",
+            header: t("common.actions"),
+            cell: ({ row }) => (
+              <div className={styles.rowActions}>
+                {canUpdate && <>
+                  <button
+                    type="button"
+                    className={`${styles.rowAction} ${styles.rowActionEdit}`}
+                    onClick={() => handleEmployeeEdit(row.original)}
+                    aria-label={t("common.edit")}
+                    title={t("common.edit")}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.rowAction} ${row.original.isActive ? styles.rowActionDeactivate : styles.rowActionActivate}`}
+                    onClick={() => void handleToggleEmployee(row.original)}
+                    aria-label={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                    title={row.original.isActive ? t("actions.deactivate") : t("actions.activate")}
+                    aria-pressed={row.original.isActive}
+                  >
+                    <Power size={14} aria-hidden="true" />
+                  </button>
+                </>}
+              </div>
+            ),
+          }),
     ],
-    [t, shops, handleToggleEmployee],
+    [canUpdate, t, shops, handleToggleEmployee],
   );
 
   const percentageColumns = useMemo(
@@ -1590,10 +1603,10 @@ export const EmployeeManagement = () => {
               <span className={styles.employeeCount}>
                 {t("serviceTemplates.employeeManagement.list.totalCount", { count: employees.length })}
               </span>
-              <Button onClick={handleOpenEmployeeCreate}>
+              {canCreate && <Button onClick={handleOpenEmployeeCreate}>
                 <Plus size={15} aria-hidden="true" />
                 {t("serviceTemplates.employeeManagement.list.addEmployee")}
-              </Button>
+              </Button>}
             </div>
           </section>
 
@@ -1812,10 +1825,10 @@ export const EmployeeManagement = () => {
                 <h3 className={styles.title}>{t("serviceTemplates.employeeManagement.sections.servicePercentages")}</h3>
                 <p>{t("serviceTemplates.employeeManagement.percentageWorkspace.description")}</p>
               </div>
-              <Button onClick={handleOpenPercentageDrawer}>
+              {canUpdate && <Button onClick={handleOpenPercentageDrawer}>
                 <Plus size={15} aria-hidden="true" />
                 {t("serviceTemplates.employeeManagement.percentageWorkspace.setPercentage")}
-              </Button>
+              </Button>}
             </div>
             <div className={styles.percentageBrowseControls}>
               <div className={styles.percentageViewTabs}>

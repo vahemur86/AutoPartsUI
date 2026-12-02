@@ -52,7 +52,7 @@ export const OtpGateProvider = ({ children }: { children: ReactNode }) => {
           pageKey: callbacks?.pageKey ?? undefined,
         }),
       ).unwrap();
-      toast.success("OTP sent successfully!");
+      toast.success(t("OTP.requestSent"));
     } catch (err: unknown) {
       toast.error(typeof err === "string" ? err : "Failed to send OTP");
     }

@@ -26,6 +26,7 @@ import { getProductColumns } from "./columns";
 
 // utils
 import { getErrorMessage } from "@/utils";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 
 // styles
 import styles from "./Content.module.css";
@@ -37,6 +38,7 @@ interface ProductsContentProps {
 export const ProductsContent = ({ onEdit }: ProductsContentProps) => {
   const { t } = useTranslation();
   const { mounted } = useIsMobile();
+  const { hasPermission } = useEffectivePermissions();
   const dispatch = useAppDispatch();
   const { products, isLoading } = useAppSelector((state) => state.products);
   const { brands, categories, unitTypes, boxSizes, fetchedData } =
@@ -84,10 +86,12 @@ export const ProductsContent = ({ onEdit }: ProductsContentProps) => {
         categories,
         unitTypes,
         boxSizes,
+        canEdit: hasPermission("products.update"),
+        canDelete: hasPermission("products.delete"),
         onEdit,
         onDelete: handleDelete,
       }),
-    [brands, categories, unitTypes, boxSizes, onEdit, handleDelete],
+    [brands, categories, unitTypes, boxSizes, hasPermission, onEdit, handleDelete],
   );
 
   if (isLoading && products.length === 0) {

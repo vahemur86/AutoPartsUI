@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
-import { KeyRound, LoaderCircle, Pencil, Plus, RefreshCw, UsersRound } from "lucide-react";
+import { KeyRound, LoaderCircle, Pencil, Plus, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
+import { Link } from "react-router-dom";
 
 // components
 import { SectionHeader } from "@/components/common";
@@ -413,6 +414,15 @@ export const UserManagement = () => {
           <div className={styles.tableHeader}>
             <h3 className={styles.tableTitle}>{t("users.table.title")}</h3>
             <div className={styles.headerActions}>
+              {isSuperAdmin && (
+                <Link
+                  className={styles.permissionsLink}
+                  to="/admin/permissions"
+                >
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  {t("adminPermissions.open")}
+                </Link>
+              )}
               <Button
                 variant="secondary"
                 className={styles.refreshButton}

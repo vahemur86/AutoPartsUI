@@ -124,6 +124,13 @@ api.interceptors.request.use(
   },
 );
 
+api.interceptors.request.use((config) => {
+  if (typeof window !== "undefined" && !config.headers.get("X-Page-Key")) {
+    config.headers.set("X-Page-Key", window.location.pathname);
+  }
+  return config;
+});
+
 // api.ts
 api.interceptors.response.use(
   (response) => {

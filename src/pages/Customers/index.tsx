@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { useMinimumLoadingDuration } from "@/hooks/useMinimumLoadingDuration";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 
 // icons
 import { Pencil, Plus, RotateCcw, Search, X } from "lucide-react";
@@ -24,8 +25,8 @@ import { CustomersDropdown } from "./customersActions/CustomersDropdown";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchCustomerTypes } from "@/store/slices/customerTypesSlice";
 import {
-  fetchCustomers,
-  createCustomer,
+  fetchAdminCustomers,
+  createAdminCustomer,
   updateCustomerType,
   removeCustomer,
 } from "@/store/slices/customersSlice";
@@ -44,6 +45,10 @@ const PAGE_SIZE = 20;
 export const Customers = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { hasPermission } = useEffectivePermissions();
+  const canCreate = hasPermission("customers.create");
+  const canChangeType = hasPermission("customers.type.update");
+  const canDelete = hasPermission("customers.delete");
 
   // Redux Selectors
   const { customerTypes } = useAppSelector((state) => state.customerTypes);
@@ -76,7 +81,7 @@ export const Customers = () => {
 
   const loadCustomers = useCallback(() => {
     dispatch(
-      fetchCustomers({
+      fetchAdminCustomers({
         page: currentPage + 1,
         pageSize: PAGE_SIZE,
         phone: filterPhone.trim() || undefined,
@@ -114,7 +119,7 @@ export const Customers = () => {
 
   const handleCreateSubmit = async (data: CreateCustomerRequest) => {
     try {
-      await dispatch(createCustomer({ data })).unwrap();
+      await dispatch(createAdminCustomer(data)).unwrap();
       toast.success(t("customers.success.customerCreated"));
       setIsAddDropdownOpen(false);
       loadCustomers();
@@ -172,11 +177,13 @@ export const Customers = () => {
   const columns = useMemo(
     () =>
       getCustomerColumns({
+        canChangeType,
+        canDelete,
         onEdit: handleOpenEdit,
         onDelete: (customer) => setDeletingCustomer(customer),
         t,
       }),
-    [handleOpenEdit, t],
+    [canChangeType, canDelete, handleOpenEdit, t],
   );
 
   const hasActiveFilters =
@@ -199,13 +206,15 @@ export const Customers = () => {
                 {t("common.reset")}
               </Button>
             )}
-            <Button
-              className={`${styles.customerButton} ${styles.primaryButton}`}
-              onClick={() => setIsAddDropdownOpen(true)}
-            >
-              <Plus size={16} />
-              {t("customers.actions.addCustomer")}
-            </Button>
+            {canCreate && (
+              <Button
+                className={`${styles.customerButton} ${styles.primaryButton}`}
+                onClick={() => setIsAddDropdownOpen(true)}
+              >
+                <Plus size={16} />
+                {t("customers.actions.addCustomer")}
+              </Button>
+            )}
           </div>
         }
       />
@@ -300,13 +309,13 @@ export const Customers = () => {
       </main>
 
       <CustomersDropdown
-        open={isAddDropdownOpen}
+        open={isAddDropdownOpen && canCreate}
         onOpenChange={setIsAddDropdownOpen}
         onSave={handleCreateSubmit}
         isSubmitting={isSubmitting}
       />
 
-      {isEditModalOpen && editingCustomer && createPortal(
+      {isEditModalOpen && editingCustomer && canChangeType && createPortal(
         <div className={styles.backdrop} onMouseDown={(event) => event.currentTarget === event.target && setIsEditModalOpen(false)}>
           <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="customer-edit-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className={styles.drawerHeader}>
@@ -371,7 +380,7 @@ export const Customers = () => {
         document.body,
       )}
 
-      {!!deletingCustomer && (
+      {!!deletingCustomer && canDelete && (
         <ConfirmationModal
           open={!!deletingCustomer}
           onOpenChange={(open) => !open && setDeletingCustomer(null)}

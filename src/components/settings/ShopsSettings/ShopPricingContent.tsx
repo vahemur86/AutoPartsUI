@@ -19,6 +19,7 @@ interface ShopPricingContentProps {
   setMarkupPercentage: (value: string) => void;
   pricingSettings: ShopPricing | null;
   isLoading: boolean;
+  isReadOnly?: boolean;
 }
 
 export const ShopPricingContent: FC<ShopPricingContentProps> = ({
@@ -30,6 +31,7 @@ export const ShopPricingContent: FC<ShopPricingContentProps> = ({
   setMarkupPercentage,
   pricingSettings,
   isLoading,
+  isReadOnly = false,
 }) => {
   const { t, i18n } = useTranslation();
   const locale = (i18n.resolvedLanguage ?? i18n.language).startsWith("en")
@@ -76,7 +78,7 @@ export const ShopPricingContent: FC<ShopPricingContentProps> = ({
             placeholder={t("shops.pricing.markupPlaceholder")}
             value={markupPercentage}
             onChange={(e) => setMarkupPercentage(e.target.value)}
-            disabled={isLoading || selectedShopId === 0}
+            disabled={isLoading || isReadOnly || selectedShopId === 0}
             suffix="%"
           />
         </div>

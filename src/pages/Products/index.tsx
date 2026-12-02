@@ -15,6 +15,7 @@ import { AddProductDropdown } from "@/components/products/General/actions/AddPro
 
 // ui-kit
 import { Button } from "@/ui-kit";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 
 // types
 import type { Product } from "@/types/products";
@@ -26,6 +27,7 @@ import styles from "@/components/products/General/Products.module.css";
 export const Products = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { hasPermission } = useEffectivePermissions();
 
   const [isAddingProduct, setIsAddingProduct] = useState(false);
 
@@ -57,17 +59,19 @@ export const Products = () => {
         icon={<ClipboardList size={17} />}
         appearance="warehouse"
         actions={
-          <div className={styles.languagesHeader}>
-            <Button className={styles.addButton} onClick={() => setIsAddingProduct(true)}>
-              <Plus size={16} />
-              {t("products.quickAdd")}
-            </Button>
-          </div>
+          hasPermission("products.create") ? (
+            <div className={styles.languagesHeader}>
+              <Button className={styles.addButton} onClick={() => setIsAddingProduct(true)}>
+                <Plus size={16} />
+                {t("products.quickAdd")}
+              </Button>
+            </div>
+          ) : null
         }
       />
 
       <AddProductDropdown
-        open={isAddingProduct}
+        open={isAddingProduct && hasPermission("products.create")}
         onOpenChange={handleCloseAddDropdown}
         onSave={handleSaveProduct}
       />

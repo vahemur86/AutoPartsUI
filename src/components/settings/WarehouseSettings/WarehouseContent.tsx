@@ -60,14 +60,16 @@ export const WarehouseContent: FC<WarehouseContentProps> = ({
             <h2 id="warehouse-list-title">{t("warehouses.sections.list")}</h2>
           </div>
           <span className={styles.countBadge}>{warehouses.length}</span>
-          <IconButton
-            variant="primary"
-            size="medium"
-            icon={<Plus size={17} />}
-            ariaLabel={t("common.add")}
-            title={t("common.add")}
-            onClick={onOpenForm}
-          />
+          {actionButtons && !isFormOpen && (
+            <IconButton
+              variant="primary"
+              size="medium"
+              icon={<Plus size={17} />}
+              ariaLabel={t("common.add")}
+              title={t("common.add")}
+              onClick={onOpenForm}
+            />
+          )}
         </header>
 
         {showSkeleton ? (

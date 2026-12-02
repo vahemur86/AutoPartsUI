@@ -46,6 +46,13 @@ import {
 
 // hooks
 import { useActiveRoute } from "@/hooks/useIsActive";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
+import { hasAnySettingsPermission } from "@/constants/settingsPermissions";
+import {
+  isPermissionManagedAdminRole,
+  LOCATION_PERMISSION_KEYS,
+} from "@/constants/locationPermissions";
+import { OPERATIONS_PERMISSION_KEYS } from "@/constants/operationsPermissions";
 
 // services
 import {
@@ -98,14 +105,47 @@ export const Header: FC = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { isActive } = useActiveRoute();
+  const { hasPermission } = useEffectivePermissions();
+  const isAdminPermissionManaged = isPermissionManagedAdminRole(user?.role);
+  const canViewWarehouses =
+    !isAdminPermissionManaged ||
+    (hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+      hasPermission(LOCATION_PERMISSION_KEYS.warehouses));
+  const canViewShops =
+    !isAdminPermissionManaged ||
+    (hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+      hasPermission(LOCATION_PERMISSION_KEYS.shops));
+  const canViewWorkshop =
+    !isAdminPermissionManaged ||
+    (hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+      hasPermission(LOCATION_PERMISSION_KEYS.workshop));
+  const canViewLocationsMenu =
+    !isAdminPermissionManaged ||
+    (hasPermission(LOCATION_PERMISSION_KEYS.parent) &&
+      (hasPermission(LOCATION_PERMISSION_KEYS.warehouses) ||
+        hasPermission(LOCATION_PERMISSION_KEYS.shops) ||
+        hasPermission(LOCATION_PERMISSION_KEYS.workshop)));
+  const canViewOperationsPermission = (permissionKey: string) =>
+    !isAdminPermissionManaged ||
+    (hasPermission(OPERATIONS_PERMISSION_KEYS.parent) && hasPermission(permissionKey));
+  const canViewOperationsMenu =
+    !isAdminPermissionManaged ||
+    (hasPermission(OPERATIONS_PERMISSION_KEYS.parent) &&
+      Object.values(OPERATIONS_PERMISSION_KEYS).some(
+        (permissionKey) =>
+          permissionKey !== OPERATIONS_PERMISSION_KEYS.parent &&
+          hasPermission(permissionKey),
+      ));
   const isDashboardActive = isActive("/finance-reports/dashboard");
   const isOperationsActive =
     isActive("/referral-persons") ||
     isActive("/commissions") ||
+    isActive("/catalytic-suppliers") ||
     isActive("/service-tasks") ||
     isActive("/admin/vehicle-definitions") ||
     isActive("/admin/vehicle-dictionaries") ||
     isActive("/car-catalyst") ||
+    isActive("/catalytic-converters") ||
     isActive("/agents") ||
     isActive("/agent-types") ||
     isActive("/agent-classification-rules") ||
@@ -357,342 +397,392 @@ export const Header: FC = () => {
                 onClick={() => navigate("/finance-reports/dashboard")}
               />
             </div>
-            <div
-              ref={operationsRef}
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.operations"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isOperationsActive}
-                icon={<Layers size={16} />}
-                text={t("header.operations")}
-                onClick={() =>
-                  setOpenDropdown((current) =>
-                    current === "operations" ? null : "operations",
-                  )
-                }
-              />
-            </div>
+            {canViewOperationsMenu && (
+              <div
+                ref={operationsRef}
+                onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.operations"))}
+                onMouseLeave={handleHideTooltip}
+                style={{ display: "flex" }}
+              >
+                <Tab
+                  variant="underline"
+                  active={isOperationsActive}
+                  icon={<Layers size={16} />}
+                  text={t("header.operations")}
+                  onClick={() =>
+                    setOpenDropdown((current) =>
+                      current === "operations" ? null : "operations",
+                    )
+                  }
+                />
+              </div>
+            )}
             <Dropdown
-              open={openDropdown === "operations"}
+              open={canViewOperationsMenu && openDropdown === "operations"}
               onOpenChange={(open) => setOpenDropdown(open ? "operations" : null)}
               anchorRef={operationsRef}
               align="start"
               side="bottom"
               contentClassName={styles.menuDropdown}
             >
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/referral-persons") || isActive("/commissions") ? styles.menuItemActive : ""}`}
+              {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.referrals) && (
+                <button
+                  type="button"
+                  className={`${styles.menuItem} ${isActive("/referral-persons") || isActive("/commissions") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/referral-persons");
                   setOpenDropdown(null);
                 }}
               >
-                <Users className={styles.menuItemIcon} size={16} />
-                {t("header.referrals")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/catalytic-suppliers") ? styles.menuItemActive : ""}`}
+                    <Users className={styles.menuItemIcon} size={16} />
+                    {t("header.referrals")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.catalyticSuppliers) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/catalytic-suppliers") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/catalytic-suppliers");
                   setOpenDropdown(null);
                 }}
               >
-                <Truck className={styles.menuItemIcon} size={16} />
-                {t("catalyticSuppliers.title")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/agents") || isActive("/agent-types") || isActive("/agent-classification-rules") || isActive("/agent-contracts") || isActive("/agent-advances") || isActive("/powder-deliveries") || isActive("/repayments") ? styles.menuItemActive : ""}`}
+                    <Truck className={styles.menuItemIcon} size={16} />
+                    {t("catalyticSuppliers.title")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.agents) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/agents") || isActive("/agent-types") || isActive("/agent-classification-rules") || isActive("/agent-contracts") || isActive("/agent-advances") || isActive("/powder-deliveries") || isActive("/repayments") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/agents");
                   setOpenDropdown(null);
                 }}
               >
-                <Users className={styles.menuItemIcon} size={16} />
-                {t("header.agents")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/service-tasks") ? styles.menuItemActive : ""}`}
+                    <Users className={styles.menuItemIcon} size={16} />
+                    {t("header.agents")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.serviceTasks) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/service-tasks") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/service-tasks");
                   setOpenDropdown(null);
                 }}
               >
-                <Wrench className={styles.menuItemIcon} size={16} />
-                {t("settings.navigation.serviceTasks")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/admin/vehicle-definitions") || isActive("/admin/vehicle-dictionaries") ? styles.menuItemActive : ""}`}
+                    <Wrench className={styles.menuItemIcon} size={16} />
+                    {t("settings.navigation.serviceTasks")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.vehicleAdmin) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/admin/vehicle-definitions") || isActive("/admin/vehicle-dictionaries") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/admin/vehicle-definitions");
                   setOpenDropdown(null);
                 }}
               >
-                <CarFront className={styles.menuItemIcon} size={16} />
-                {t("vehicleAdmin.menuTitle")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/car-catalyst") ? styles.menuItemActive : ""}`}
+                    <CarFront className={styles.menuItemIcon} size={16} />
+                    {t("vehicleAdmin.menuTitle")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.carCatalyst) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/car-catalyst") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/car-catalyst");
                   setOpenDropdown(null);
                 }}
               >
-                <FlaskConical className={styles.menuItemIcon} size={16} />
-                {t("settings.navigation.carCatalyst")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/catalytic-converters") ? styles.menuItemActive : ""}`}
+                    <FlaskConical className={styles.menuItemIcon} size={16} />
+                    {t("settings.navigation.carCatalyst")}
+                  </button>
+                )}
+                {canViewOperationsPermission(OPERATIONS_PERMISSION_KEYS.catalyticConverters) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/catalytic-converters") ? styles.menuItemActive : ""}`}
                 onClick={() => {
                   navigate("/catalytic-converters");
                   setOpenDropdown(null);
                 }}
               >
-                <PackageSearch className={styles.menuItemIcon} size={16} />
-                {t("catalyticConverters.title")}
-              </button>
-            </Dropdown>
-            <div
-              ref={locationsRef}
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.locations"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isLocationsActive}
-                icon={<MapPin size={16} />}
-                text={t("header.locations")}
-                onClick={() =>
-                  setOpenDropdown((current) =>
-                    current === "locations" ? null : "locations",
-                  )
-                }
-              />
-            </div>
-            <Dropdown
-              open={openDropdown === "locations"}
-              onOpenChange={(open) => setOpenDropdown(open ? "locations" : null)}
-              anchorRef={locationsRef}
-              align="start"
-              side="bottom"
-              contentClassName={styles.menuDropdown}
-            >
-              {isWarehouseUser ? (
+                      <PackageSearch className={styles.menuItemIcon} size={16} />
+                      {t("catalyticConverters.title")}
+                    </button>
+                  )}
+                </Dropdown>
+            {canViewLocationsMenu && (
+              <>
+                <div
+                  ref={locationsRef}
+                  onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.locations"))}
+                  onMouseLeave={handleHideTooltip}
+                  style={{ display: "flex" }}
+                >
+                  <Tab
+                    variant="underline"
+                    active={isLocationsActive}
+                    icon={<MapPin size={16} />}
+                    text={t("header.locations")}
+                    onClick={() =>
+                      setOpenDropdown((current) =>
+                        current === "locations" ? null : "locations",
+                      )
+                    }
+                  />
+                </div>
+                <Dropdown
+                  open={openDropdown === "locations"}
+                  onOpenChange={(open) => setOpenDropdown(open ? "locations" : null)}
+                  anchorRef={locationsRef}
+                  align="start"
+                  side="bottom"
+                  contentClassName={styles.menuDropdown}
+                >
+                  {isWarehouseUser ? (
+                    <button
+                      type="button"
+                      className={`${styles.menuItem} ${isActive("/warehouse-receiving") ? styles.menuItemActive : ""}`}
+                      onClick={() => {
+                        navigate("/warehouse-receiving");
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <Archive className={styles.menuItemIcon} size={16} />
+                      {t("warehouses.navigation.receiving")}
+                    </button>
+                  ) : (
+                    canViewWarehouses && (
+                      <button
+                        type="button"
+                        className={`${styles.menuItem} ${isActive("/warehouses") ? styles.menuItemActive : ""}`}
+                        onClick={() => {
+                          navigate("/warehouses");
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <Archive className={styles.menuItemIcon} size={16} />
+                        {t("header.warehouses")}
+                      </button>
+                    )
+                  )}
+                  {canViewShops && (
+                    <button
+                      type="button"
+                      className={`${styles.menuItem} ${isActive("/shops") ? styles.menuItemActive : ""}`}
+                      onClick={() => {
+                        navigate("/shops");
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <Store className={styles.menuItemIcon} size={16} />
+                      {t("header.shops")}
+                    </button>
+                  )}
+                  {canViewWorkshop && (
+                    <button
+                      type="button"
+                      className={`${styles.menuItem} ${isActive("/service-templates") ? styles.menuItemActive : ""}`}
+                      onClick={() => {
+                        navigate("/service-templates");
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <Hammer className={styles.menuItemIcon} size={16} />
+                      {t("header.workshop")}
+                    </button>
+                  )}
+                </Dropdown>
+              </>
+            )}
+            {hasPermission("analytics.view") && (
+              <div
+                ref={analyticsRef}
+                onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.analytics"))}
+                onMouseLeave={handleHideTooltip}
+                style={{ display: "flex" }}
+              >
+                <Tab
+                  variant="underline"
+                  active={isAnalyticsActive}
+                  icon={<BarChart3 size={16} />}
+                  text={t("header.analytics")}
+                  onClick={() =>
+                    setOpenDropdown((current) =>
+                      current === "analytics" ? null : "analytics",
+                    )
+                  }
+                />
+              </div>
+            )}
+            {hasPermission("analytics.view") && (
+              <Dropdown
+                open={openDropdown === "analytics"}
+                onOpenChange={(open) => setOpenDropdown(open ? "analytics" : null)}
+                anchorRef={analyticsRef}
+                align="start"
+                side="bottom"
+                contentClassName={styles.menuDropdown}
+              >
+                {hasPermission("analytics.reports.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/reports") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/reports");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <FileText className={styles.menuItemIcon} size={16} />
+                    {t("header.reports")}
+                  </button>
+                )}
+                {hasPermission("analytics.finance-reports.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/finance-reports") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/finance-reports");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <PieChart className={styles.menuItemIcon} size={16} />
+                    {t("header.financeReports")}
+                  </button>
+                )}
+                {hasPermission("analytics.capital-sources.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/capital-sources") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/capital-sources");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <PiggyBank className={styles.menuItemIcon} size={16} />
+                    {t("header.capitalSources")}
+                  </button>
+                )}
+              </Dropdown>
+            )}
+            {hasPermission("management.view") && (
+              <div
+                ref={managementRef}
+                onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.administration"))}
+                onMouseLeave={handleHideTooltip}
+                style={{ display: "flex" }}
+              >
+                <Tab
+                  variant="underline"
+                  active={isManagementActive}
+                  icon={<Settings2 size={16} />}
+                  text={t("header.administration")}
+                  onClick={() =>
+                    setOpenDropdown((current) =>
+                      current === "management" ? null : "management",
+                    )
+                  }
+                />
+              </div>
+            )}
+            {hasPermission("management.view") && (
+              <Dropdown
+                open={openDropdown === "management"}
+                onOpenChange={(open) => setOpenDropdown(open ? "management" : null)}
+                anchorRef={managementRef}
+                align="start"
+                side="bottom"
+                contentClassName={styles.menuDropdown}
+              >
+                {hasPermission("products.catalog.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/products") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/products");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <Box className={styles.menuItemIcon} size={16} />
+                    {t("header.productCatalog")}
+                  </button>
+                )}
+                {hasPermission("customers.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/customers") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/customers");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <Users className={styles.menuItemIcon} size={16} />
+                    {t("header.customers")}
+                  </button>
+                )}
                 <button
                   type="button"
-                  className={`${styles.menuItem} ${isActive("/warehouse-receiving") ? styles.menuItemActive : ""}`}
+                  className={`${styles.menuItem} ${isActive("/users") ? styles.menuItemActive : ""}`}
                   onClick={() => {
-                    navigate("/warehouse-receiving");
+                    navigate("/users");
                     setOpenDropdown(null);
                   }}
                 >
-                  <Archive className={styles.menuItemIcon} size={16} />
-                  {t("warehouses.navigation.receiving")}
+                  <User className={styles.menuItemIcon} size={16} />
+                  {t("header.users")}
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className={`${styles.menuItem} ${isActive("/warehouses") ? styles.menuItemActive : ""}`}
+                {hasPermission("settings.iron-catalyst-powder-flow.view") && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/settings/iron-catalyst-powder-flow") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/settings/iron-catalyst-powder-flow");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <Workflow className={styles.menuItemIcon} size={16} />
+                    {t("ironCatalystFlow.title")}
+                  </button>
+                )}
+                {hasAnySettingsPermission(hasPermission) && (
+                  <button
+                    type="button"
+                    className={`${styles.menuItem} ${isActive("/settings") ? styles.menuItemActive : ""}`}
+                    onClick={() => {
+                      navigate("/settings");
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <Settings2 className={styles.menuItemIcon} size={16} />
+                    {t("header.settings")}
+                  </button>
+                )}
+              </Dropdown>
+            )}
+            {hasPermission("calculator.view") && (
+              <div
+                onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.calculator"))}
+                onMouseLeave={handleHideTooltip}
+                style={{ display: "flex" }}
+              >
+                <Tab
+                  variant="underline"
+                  active={isActive("/calculator")}
+                  icon={<Calculator size={16} />}
+                  text={t("header.calculator")}
                   onClick={() => {
-                    navigate("/warehouses");
+                    navigate("/calculator");
                     setOpenDropdown(null);
                   }}
-                >
-                  <Archive className={styles.menuItemIcon} size={16} />
-                  {t("header.warehouses")}
-                </button>
-              )}
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/shops") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/shops");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Store className={styles.menuItemIcon} size={16} />
-                {t("header.shops")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/service-templates") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/service-templates");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Hammer className={styles.menuItemIcon} size={16} />
-                {t("header.workshop")}
-              </button>
-            </Dropdown>
-            <div
-              ref={analyticsRef}
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.analytics"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isAnalyticsActive}
-                icon={<BarChart3 size={16} />}
-                text={t("header.analytics")}
-                onClick={() =>
-                  setOpenDropdown((current) =>
-                    current === "analytics" ? null : "analytics",
-                  )
-                }
-              />
-            </div>
-            <Dropdown
-              open={openDropdown === "analytics"}
-              onOpenChange={(open) => setOpenDropdown(open ? "analytics" : null)}
-              anchorRef={analyticsRef}
-              align="start"
-              side="bottom"
-              contentClassName={styles.menuDropdown}
-            >
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/reports") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/reports");
-                  setOpenDropdown(null);
-                }}
-              >
-                <FileText className={styles.menuItemIcon} size={16} />
-                {t("header.reports")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/finance-reports") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/finance-reports");
-                  setOpenDropdown(null);
-                }}
-              >
-                <PieChart className={styles.menuItemIcon} size={16} />
-                {t("header.financeReports")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/capital-sources") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/capital-sources");
-                  setOpenDropdown(null);
-                }}
-              >
-                <PiggyBank className={styles.menuItemIcon} size={16} />
-                {t("header.capitalSources")}
-              </button>
-            </Dropdown>
-            <div
-              ref={managementRef}
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.administration"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isManagementActive}
-                icon={<Settings2 size={16} />}
-                text={t("header.administration")}
-                onClick={() =>
-                  setOpenDropdown((current) =>
-                    current === "management" ? null : "management",
-                  )
-                }
-              />
-            </div>
-            <Dropdown
-              open={openDropdown === "management"}
-              onOpenChange={(open) => setOpenDropdown(open ? "management" : null)}
-              anchorRef={managementRef}
-              align="start"
-              side="bottom"
-              contentClassName={styles.menuDropdown}
-            >
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/products") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/products");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Box className={styles.menuItemIcon} size={16} />
-                {t("header.productCatalog")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/customers") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/customers");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Users className={styles.menuItemIcon} size={16} />
-                {t("header.customers")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/users") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/users");
-                  setOpenDropdown(null);
-                }}
-              >
-                <User className={styles.menuItemIcon} size={16} />
-                {t("header.users")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/settings/iron-catalyst-powder-flow") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/settings/iron-catalyst-powder-flow");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Workflow className={styles.menuItemIcon} size={16} />
-                {t("ironCatalystFlow.title")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.menuItem} ${isActive("/settings") ? styles.menuItemActive : ""}`}
-                onClick={() => {
-                  navigate("/settings");
-                  setOpenDropdown(null);
-                }}
-              >
-                <Settings2 className={styles.menuItemIcon} size={16} />
-                {t("header.settings")}
-              </button>
-            </Dropdown>
-            <div
-              onMouseEnter={(e) => handleShowTooltip(e.currentTarget, t("header.calculator"))}
-              onMouseLeave={handleHideTooltip}
-              style={{ display: "flex" }}
-            >
-              <Tab
-                variant="underline"
-                active={isActive("/calculator")}
-                icon={<Calculator size={16} />}
-                text={t("header.calculator")}
-                onClick={() => {
-                  navigate("/calculator");
-                  setOpenDropdown(null);
-                }}
-              />
-            </div>
+                />
+              </div>
+            )}
           </nav>
 
           <div className={styles.actions}>

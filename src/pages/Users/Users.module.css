@@ -98,6 +98,27 @@
   flex-wrap: wrap;
 }
 
+.permissionsLink {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #d6ddd9;
+  border-radius: 6px;
+  background: #f7faf8;
+  color: #355a47;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.permissionsLink:hover {
+  background: #edf4ef;
+}
+
 .formHeader {
   display: flex;
   justify-content: space-between;
@@ -494,7 +515,8 @@
     width: 100%;
   }
 
-  .headerActions > button {
+  .headerActions > button,
+  .headerActions > a {
     flex: 1 1 auto;
   }
 

@@ -22,6 +22,7 @@ export interface NavItem {
   showCheckmark?: boolean;
   group?: string;
   groupIcon?: LucideIcon;
+  permissionKey?: string;
 }
 
 interface ModuleLayoutProps {
