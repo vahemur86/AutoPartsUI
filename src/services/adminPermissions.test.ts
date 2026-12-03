@@ -8,11 +8,12 @@ vi.mock("@/services/index", () => ({
 }));
 
 import { api } from "@/services/index";
-import { adminPermissionsService } from "./adminPermissions";
+import { adminPermissionsService, invalidatePageOtpCatalogCache } from "./adminPermissions";
 
 describe("adminPermissionsService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    invalidatePageOtpCatalogCache();
   });
 
   it("uses the backend search and pagination contract for Admins", async () => {
@@ -113,6 +114,22 @@ describe("adminPermissionsService", () => {
 
     await expect(adminPermissionsService.getPageOtpCatalog()).resolves.toEqual(items);
     expect(api.get).toHaveBeenCalledWith("/page-otp/catalog");
+  });
+
+  it("reuses the OTP catalog briefly between landing and route checks", async () => {
+    const items = [{
+      permissionKey: "calculator.view",
+      displayName: "Calculator",
+      frontendRoute: "/calculator",
+      enabled: true,
+      version: 3,
+    }];
+    vi.mocked(api.get).mockResolvedValue({ data: { items } });
+
+    await expect(adminPermissionsService.getPageOtpCatalog()).resolves.toEqual(items);
+    await expect(adminPermissionsService.getPageOtpCatalog()).resolves.toEqual(items);
+
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 
   it("sends enabled state and expected version when updating page OTP", async () => {

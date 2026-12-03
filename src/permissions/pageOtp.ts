@@ -96,7 +96,8 @@ export const getPageOtpErrorPhase = (code: string | null) =>
       ? "denied" as const
       : "required" as const;
 
-export const shouldApplyPageOtpGate = isPermissionManagedAdminRole;
+export const shouldApplyPageOtpGate = (role: string | null | undefined): boolean =>
+  role?.toLowerCase() === "admin" && isPermissionManagedAdminRole(role);
 
 export const isPageOtpPermissionDenied = (error: unknown): boolean => {
   if (!error || typeof error !== "object") return false;

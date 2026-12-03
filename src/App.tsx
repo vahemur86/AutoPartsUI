@@ -11,6 +11,8 @@ import { RequirePermission } from "@/permissions/RequirePermission";
 import { RequireAdminPermission } from "@/permissions/RequireAdminPermission";
 import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 import { getAdminLandingPath } from "@/permissions/adminLanding";
+import { adminPermissionsService } from "@/services/adminPermissions";
+import type { PageOtpConfigurationItem } from "@/types/adminPermissions";
 import {
   LOCATION_DATA_PERMISSION_KEYS,
   LOCATION_PERMISSION_KEYS,
@@ -138,8 +140,8 @@ import { GeneralProducts } from "@/components/products/General";
 
 // Stores
 import { store } from "@/store/store";
-import { useEffect } from "react";
-import { useAppDispatch } from "@/store/hooks";
+import { useEffect, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { forceLogout } from "@/store/slices/authSlice";
 import { useNavigate } from "react-router-dom";
 
@@ -180,14 +182,51 @@ const PermissionAwareProgrammingPricingAdmin = () => {
 };
 
 const AdminLandingRedirect = () => {
+  const { t } = useTranslation();
   const { status, permissionKeys } = useEffectivePermissions();
   const { isMobile } = useIsMobile();
+  const role = useAppSelector((state) => state.auth.user?.role?.toLowerCase());
+  const token = useAppSelector((state) => state.auth.token);
+  const isAdmin = role === "admin";
+  const [otpCatalog, setOtpCatalog] = useState<PageOtpConfigurationItem[] | null>(null);
+  const [otpCatalogError, setOtpCatalogError] = useState(false);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (!isAdmin) {
+      setOtpCatalog([]);
+      return;
+    }
+
+    let cancelled = false;
+    setOtpCatalog(null);
+    setOtpCatalogError(false);
+    void adminPermissionsService.getPageOtpCatalog()
+      .then((items) => { if (!cancelled) setOtpCatalog(items); })
+      .catch(() => { if (!cancelled) setOtpCatalogError(true); });
+    return () => { cancelled = true; };
+  }, [status, isAdmin, token]);
 
   if (status !== "ready") {
     return <RequirePermission permissionKey="analytics.finance-reports.dashboard.view" />;
   }
+  if (isAdmin && otpCatalogError) {
+    return (
+      <div role="alert">
+        {t("pageOtp.catalogLoadError", {
+          defaultValue: "Unable to load page OTP settings. Please reload and try again.",
+        })}
+      </div>
+    );
+  }
+  if (isAdmin && otpCatalog === null) {
+    return <div role="status">{t("common.loading")}</div>;
+  }
 
-  const landingPath = getAdminLandingPath(permissionKeys, isMobile);
+  const otpProtectedPermissionKeys = new Set(
+    otpCatalog?.filter((item) => item.enabled).map((item) => item.permissionKey) ?? [],
+  );
+  const landingPath = getAdminLandingPath(permissionKeys, isMobile, otpProtectedPermissionKeys);
   return landingPath ? (
     <Navigate to={landingPath} replace />
   ) : (

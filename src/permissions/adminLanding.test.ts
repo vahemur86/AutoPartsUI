@@ -39,6 +39,30 @@ describe("getAdminLandingPath", () => {
     ).toBe("/calculator");
   });
 
+  it("prefers another accessible page over an OTP-protected mobile Calculator landing", () => {
+    expect(
+      getAdminLandingPath(
+        new Set([
+          "analytics.view",
+          "analytics.finance-reports.dashboard.view",
+          "calculator.view",
+        ]),
+        true,
+        new Set(["calculator.view"]),
+      ),
+    ).toBe("/finance-reports/dashboard");
+  });
+
+  it("uses an OTP-protected page when it is the only accessible landing", () => {
+    expect(
+      getAdminLandingPath(
+        new Set(["calculator.view"]),
+        true,
+        new Set(["calculator.view"]),
+      ),
+    ).toBe("/calculator");
+  });
+
   it("requires the Analytics parent permission for the Dashboard", () => {
     expect(
       getAdminLandingPath(

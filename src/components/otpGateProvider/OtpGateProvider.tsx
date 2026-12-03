@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/services";
-import { adminPermissionsService } from "@/services/adminPermissions";
+import { adminPermissionsService, getCachedPageOtpCatalog } from "@/services/adminPermissions";
 import { useAppSelector } from "@/store/hooks";
-import type { PageOtpConfigurationItem, PageOtpRequestResponse, PageOtpStatus } from "@/types/adminPermissions";
+import type { PageOtpRequestResponse, PageOtpStatus } from "@/types/adminPermissions";
 import { Button } from "@/ui-kit";
 import { getPageOtpErrorCode, getPageOtpErrorPhase, getPageOtpGatePhase, isOtpCodeExpired, isPageOtpPermissionDenied, resolvePageOtpPermissionKey, shouldApplyPageOtpGate } from "@/permissions/pageOtp";
 import styles from "./OtpGateProvider.module.css";
@@ -17,17 +17,6 @@ type GateState = {
   expiresAt?: string;
   errorKey?: string;
 };
-let pageConfigurationPromise: Promise<PageOtpConfigurationItem[]> | null = null;
-const loadPageConfiguration = () => {
-  if (!pageConfigurationPromise) {
-    pageConfigurationPromise = adminPermissionsService.getPageOtpCatalog().catch((error) => {
-      pageConfigurationPromise = null;
-      throw error;
-    });
-  }
-  return pageConfigurationPromise;
-};
-
 const publicPaths = ["/login", "/set-password", "/agent-portal"];
 const isPublicPath = (pathname: string) =>
   publicPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -96,13 +85,17 @@ export const OtpGateProvider = ({ children }: { children: ReactNode }) => {
     }
 
     try {
-      let permissionKey = resolvePageOtpPermissionKey(pathname, []);
-      if (!permissionKey) {
-        const entries = await loadPageConfiguration();
-        permissionKey = resolvePageOtpPermissionKey(pathname, entries);
-      }
+      const cachedEntries = getCachedPageOtpCatalog();
+      const entries = cachedEntries ?? await adminPermissionsService.getPageOtpCatalog();
+      const permissionKey = resolvePageOtpPermissionKey(pathname, entries);
       if (!permissionKey) {
         updateGate({ pathname, permissionKey: null, phase: "open" });
+        return;
+      }
+
+      const configuration = entries.find((item) => item.permissionKey === permissionKey);
+      if (configuration && !configuration.enabled) {
+        updateGate({ pathname, permissionKey, phase: "open" });
         return;
       }
 
@@ -211,7 +204,18 @@ export const OtpGateProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const stateMatchesRoute = gate.pathname === pathname;
-  const routeIsOpen = stateMatchesRoute && gate.phase === "open";
+  const bypassRoute = !shouldGateRoute || isPublicPath(pathname);
+  const cachedCatalog = getCachedPageOtpCatalog();
+  const cachedPermissionKey = cachedCatalog
+    ? resolvePageOtpPermissionKey(pathname, cachedCatalog)
+    : null;
+  const cachedConfiguration = cachedPermissionKey
+    ? cachedCatalog?.find((item) => item.permissionKey === cachedPermissionKey)
+    : undefined;
+  const cachedRouteIsUnprotected = shouldGateRoute && cachedCatalog !== null && (
+    !cachedPermissionKey || (cachedConfiguration !== undefined && !cachedConfiguration.enabled)
+  );
+  const routeIsOpen = bypassRoute || cachedRouteIsUnprotected || (stateMatchesRoute && gate.phase === "open");
   const showingDialog = stateMatchesRoute && ["required", "error", "locked", "denied"].includes(gate.phase);
   const retrySeconds = remainingSeconds(retryUntil, now);
   const expirySeconds = remainingSeconds(codeExpiresAt, now);

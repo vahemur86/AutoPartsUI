@@ -8,6 +8,10 @@ import type {
   UpdatePermissionProfileRequest,
 } from "@/types/adminPermissions";
 
+const pageOtpCatalogCacheDurationMs = 15_000;
+let pageOtpCatalogCache: { items: PageOtpConfigurationItem[]; loadedAt: number } | null = null;
+let pageOtpCatalogRequest: Promise<PageOtpConfigurationItem[]> | null = null;
+
 export const adminPermissionsService = {
   getPageOtpConfiguration: async () => {
     const response = await api.get<{ items: PageOtpConfigurationItem[] }>(
@@ -17,10 +21,20 @@ export const adminPermissionsService = {
   },
 
   getPageOtpCatalog: async () => {
-    const response = await api.get<{ items: PageOtpConfigurationItem[] }>(
-      "/page-otp/catalog",
-    );
-    return response.data.items;
+    const cached = getCachedPageOtpCatalog();
+    if (cached) return cached;
+    if (pageOtpCatalogRequest) return pageOtpCatalogRequest;
+
+    pageOtpCatalogRequest = api
+      .get<{ items: PageOtpConfigurationItem[] }>("/page-otp/catalog")
+      .then(({ data }) => {
+        pageOtpCatalogCache = { items: data.items, loadedAt: Date.now() };
+        return data.items;
+      })
+      .finally(() => {
+        pageOtpCatalogRequest = null;
+      });
+    return pageOtpCatalogRequest;
   },
 
   setPageOtpEnabled: async (
@@ -32,6 +46,7 @@ export const adminPermissionsService = {
       `/admin-permissions/page-otp/${encodeURIComponent(permissionKey)}`,
       { enabled, expectedVersion },
     );
+    invalidatePageOtpCatalogCache();
   },
 
   getAdmins: async (params: {
@@ -70,5 +85,15 @@ export const adminPermissionsService = {
     );
     return response.data;
   },
+};
 
+export const getCachedPageOtpCatalog = (): PageOtpConfigurationItem[] | null => {
+  if (!pageOtpCatalogCache || Date.now() - pageOtpCatalogCache.loadedAt > pageOtpCatalogCacheDurationMs) {
+    return null;
+  }
+  return pageOtpCatalogCache.items;
+};
+
+export const invalidatePageOtpCatalogCache = () => {
+  pageOtpCatalogCache = null;
 };

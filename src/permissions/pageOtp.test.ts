@@ -94,7 +94,7 @@ describe("OTP modal state", () => {
 describe("Admin-only page OTP routing", () => {
   it.each([
     ["Admin", true],
-    ["SuperAdmin", true],
+    ["SuperAdmin", false],
     ["Operator", false],
     ["Cashier", false],
     ["Programmer", false],

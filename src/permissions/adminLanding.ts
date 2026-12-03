@@ -41,6 +41,7 @@ const ADMIN_LANDING_CANDIDATES = [
 export const getAdminLandingPath = (
   permissionKeys: ReadonlySet<string>,
   preferCalculator = false,
+  otpProtectedPermissionKeys: ReadonlySet<string> = new Set(),
 ): string | null => {
   const candidates = preferCalculator
     ? [
@@ -50,9 +51,12 @@ export const getAdminLandingPath = (
       ]
     : ADMIN_LANDING_CANDIDATES;
 
-  return (
-    candidates.find((candidate) =>
-      candidate.permissionKeys.every((key) => permissionKeys.has(key)),
-    )?.path ?? null
+  const accessibleCandidates = candidates.filter((candidate) =>
+    candidate.permissionKeys.every((key) => permissionKeys.has(key)),
   );
+  const otpFreeCandidate = accessibleCandidates.find((candidate) =>
+    !candidate.permissionKeys.some((key) => otpProtectedPermissionKeys.has(key)),
+  );
+
+  return otpFreeCandidate?.path ?? accessibleCandidates[0]?.path ?? null;
 };
