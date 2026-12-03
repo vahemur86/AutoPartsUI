@@ -254,9 +254,9 @@ export const App = () => {
 
   return (
     <Provider store={store}>
-      <OtpGateProvider>
-        <LanguageInitializer />
-        <BrowserRouter>
+      <BrowserRouter>
+        <OtpGateProvider>
+          <LanguageInitializer />
           <AuthEventListener />
           <EffectivePermissionsProvider>
           <CallingProvider>
@@ -324,14 +324,16 @@ export const App = () => {
                       </RequirePermission>
                     }
                   />
-                  <Route
-                    path="page-control"
-                    element={
-                      <RequirePermission permissionKey="settings.page-control.view">
-                        <PageControl />
-                      </RequirePermission>
-                    }
-                  />
+                  <Route element={<ProtectedRoute allowedRoles={["SuperAdmin"]} />}>
+                    <Route
+                      path="page-control"
+                      element={
+                        <RequirePermission permissionKey="settings.page-control.view">
+                          <PageControl />
+                        </RequirePermission>
+                      }
+                    />
+                  </Route>
                   <Route
                     path="translation"
                     element={
@@ -857,10 +859,9 @@ export const App = () => {
           </Routes>
           </CallingProvider>
           </EffectivePermissionsProvider>
-        </BrowserRouter>
-
-        <ToastContainer {...toastOptions} />
-      </OtpGateProvider>
+          <ToastContainer {...toastOptions} />
+        </OtpGateProvider>
+      </BrowserRouter>
     </Provider>
   );
 };

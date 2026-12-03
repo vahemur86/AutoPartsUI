@@ -75,11 +75,22 @@ export interface PermissionProfileUpdateResponse {
   effectivePermissions: string[];
 }
 
-export interface UserPageOtpAccess {
-  pageId: number;
-  name: string;
-  url: string;
-  requiresOtp: boolean;
-  isApproved: boolean;
-  isGloballyProtected: boolean;
+
+export interface PageOtpConfigurationItem {
+  permissionKey: string;
+  displayName: string;
+  frontendRoute: string | null;
+  enabled: boolean;
+  version: number;
+}
+
+export interface PageOtpStatus {
+  enabled: boolean;
+  verified: boolean;
+  expiresAt?: string;
+}
+
+export interface PageOtpRequestResponse {
+  expiresAt: string;
+  retryAfterSeconds: number;
 }

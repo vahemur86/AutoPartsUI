@@ -108,6 +108,7 @@ export const api = axios.create({
     "Content-Type": "application/json",
   },
   timeout: 10000,
+  withCredentials: true,
 });
 
 api.interceptors.request.use(
@@ -124,14 +125,6 @@ api.interceptors.request.use(
   },
 );
 
-api.interceptors.request.use((config) => {
-  if (typeof window !== "undefined" && !config.headers.get("X-Page-Key")) {
-    config.headers.set("X-Page-Key", window.location.pathname);
-  }
-  return config;
-});
-
-// api.ts
 api.interceptors.response.use(
   (response) => {
     if (isLoginRequest(response.config.url)) {
@@ -140,41 +133,6 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    const responseData = error.response?.data;
-    const isOtpRequired =
-      error.response?.status === 403 &&
-      (responseData === "OTP_REQUIRED" ||
-        responseData?.message === "OTP_REQUIRED" ||
-        responseData?.error === "OTP_REQUIRED");
-
-    if (isOtpRequired) {
-      // Extract pageKey from the new response format
-      const pageKey = responseData?.pageKey ?? null;
-
-      return new Promise((resolve, reject) => {
-        if (typeof window === "undefined") {
-          reject(error);
-          return;
-        }
-
-        const event = new CustomEvent("otp:required", {
-          detail: {
-            pageKey,
-            onVerified: async () => {
-              try {
-                const response = await api.request(error.config);
-                resolve(response);
-              } catch (retryError) {
-                reject(retryError);
-              }
-            },
-            onCancel: () => reject(error),
-          },
-        });
-        window.dispatchEvent(event);
-      });
-    }
-
     if (
       error.response?.status === 401 &&
       !isLoginRequest(error.config?.url)

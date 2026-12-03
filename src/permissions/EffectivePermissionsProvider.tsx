@@ -8,10 +8,12 @@ import {
   type PropsWithChildren,
 } from "react";
 import { useAppSelector } from "@/store/hooks";
+import { useLocation } from "react-router-dom";
 import { effectivePermissionsService } from "@/services/effectivePermissions";
 import {
   canAccessPermission,
   createEffectivePermissionsSnapshot,
+  shouldFetchEffectivePermissions,
   type EffectivePermissionsSnapshot,
 } from "./effectivePermissionsState";
 import { EffectivePermissionsContext } from "./effectivePermissionsContext";
@@ -28,10 +30,13 @@ export const EffectivePermissionsProvider: FC<PropsWithChildren> = ({
     (state) => state.auth,
   );
   const role = user?.role?.toLowerCase() ?? null;
-  const canQuery =
-    isAuthenticated &&
-    !!token &&
-    (role === "admin" || role === "superadmin");
+  const { pathname } = useLocation();
+  const canQuery = shouldFetchEffectivePermissions(
+    isAuthenticated,
+    token,
+    role,
+    pathname,
+  );
   const [storedSnapshot, setStoredSnapshot] = useState<StoredSnapshot>({
     token: null,
     role: null,

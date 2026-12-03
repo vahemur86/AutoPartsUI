@@ -2,7 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
   canAccessPermission,
   createEffectivePermissionsSnapshot,
+  shouldFetchEffectivePermissions,
 } from "./effectivePermissionsState";
+
+describe("effective permission request decisions", () => {
+  it.each(["/login", "/set-password", "/agent-portal"])(
+    "does not request permissions on public route %s",
+    (pathname) => {
+      expect(shouldFetchEffectivePermissions(true, "token", "admin", pathname)).toBe(false);
+    },
+  );
+
+  it("requests permissions for an authenticated Admin on a protected route", () => {
+    expect(shouldFetchEffectivePermissions(true, "token", "admin", "/calculator")).toBe(true);
+  });
+
+  it("does not request permissions for unauthenticated or non-admin users", () => {
+    expect(shouldFetchEffectivePermissions(false, null, null, "/calculator")).toBe(false);
+    expect(shouldFetchEffectivePermissions(true, "token", "operator", "/calculator")).toBe(false);
+  });
+});
 
 describe("effective permission access decisions", () => {
   it("allows an Admin only when the authenticated response includes the key", () => {

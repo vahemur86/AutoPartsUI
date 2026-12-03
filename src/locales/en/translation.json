@@ -90,20 +90,20 @@
     "filterCatalog": "Filter modules and permissions",
     "adminSettingsTabs": "Admin settings",
     "otpAccess": {
-      "tab": "OTP access",
-      "title": "Page OTP access",
-      "description": "Choose pages that require OTP verification for this Admin. Access remains approved until revoked.",
+      "tab": "Page OTP settings",
+      "title": "Per-page OTP configuration",
+      "description": "Configure OTP requirements for catalog pages. Changes apply to all eligible Admin users.",
       "search": "Search pages",
       "loading": "Loading page settings…",
       "loadError": "Could not load page OTP settings.",
       "actionError": "Could not save the OTP setting.",
       "noPages": "No pages found.",
       "requireOtp": "Require OTP",
-      "notRequired": "OTP not required",
-      "globalRequired": "OTP required globally",
-      "pending": "Awaiting verification",
-      "approved": "Approved",
-      "revoke": "Revoke access"
+       "enabled": "OTP required",
+       "disabled": "OTP not required",
+       "toggle": "Require OTP for {{page}}",
+      "openConfig": "Configure page OTP",
+      "backToAdmins": "Back to Admins"
     },
     "workspaceModules": "Modules",
     "dashboardPermissionNote": "Dashboard is a separate page. The permission catalog has no dedicated permission for it, so no checkbox is shown here. Analytics permissions remain unchanged.",
@@ -4893,7 +4893,23 @@
     "cancel": "Cancel",
     "requiredVerification": "Verification is required to view this page. Please return to thedashboard.",
     "goBack": "Go back to dashboard",
-    "accessDenied": "Access denied. You do not have permission to view this page."
+    "accessDenied": "Access denied. You do not have permission to view this page.",
+    "checkingStatus": "Checking page verification...",
+    "requestAgain": "Request another OTP",
+    "codeLabel": "One-time password",
+    "codeExpires": "Code expires in {{seconds}}s",
+    "retryCountdown": "Try again in {{seconds}}s",
+    "lockedTitle": "OTP access locked",
+    "errors": {
+      "invalid": "The OTP code is invalid. Check it and try again.",
+      "expired": "The OTP code expired. Request a new code.",
+      "locked": "OTP requests are locked for this page. Contact your SuperAdmin.",
+      "rateLimited": "Too many OTP requests. Please wait before trying again.",
+      "notConfigured": "OTP is not configured for this page.",
+      "permissionRequired": "You do not have permission to access this page.",
+      "generic": "The OTP operation failed. Please try again.",
+      "statusUnavailable": "Could not verify page access. Retry before continuing."
+    }
   },
   "catalystPricing": {
     "title": "Catalyst Pricing",

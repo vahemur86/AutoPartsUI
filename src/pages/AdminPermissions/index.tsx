@@ -30,7 +30,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/ui-kit";
 import { SectionHeader } from "@/components/common";
 import { adminPermissionsService } from "@/services/adminPermissions";
-import { AdminPageOtpAccessPanel } from "./AdminPageOtpAccessPanel";
+import { AdminPageOtpConfigPanel } from "./AdminPageOtpConfigPanel";
 import type {
   AdminPermissionUser,
   PermissionMode,
@@ -709,13 +709,26 @@ export const AdminPermissions = () => {
 
         <section className={styles.profilePanel} aria-labelledby="profile-title">
           {!selectedAdmin ? (
-            <div className={styles.emptyProfile}>
-              <span className={styles.emptyIcon} aria-hidden="true">
-                <ShieldCheck size={25} />
-              </span>
-              <h2 id="profile-title">{t("adminPermissions.selectAdmin")}</h2>
-              <p>{t("adminPermissions.selectAdminDescription")}</p>
-            </div>
+            adminSettingsView === "otp" ? (
+              <div className={styles.globalOtpConfig}>
+                <Button type="button" variant="secondary" size="small" onClick={() => setAdminSettingsView("permissions")}>
+                  {t("adminPermissions.otpAccess.backToAdmins")}
+                </Button>
+                <AdminPageOtpConfigPanel key="global-page-otp-config" />
+              </div>
+            ) : (
+              <div className={styles.emptyProfile}>
+                <span className={styles.emptyIcon} aria-hidden="true">
+                  <ShieldCheck size={25} />
+                </span>
+                <h2 id="profile-title">{t("adminPermissions.selectAdmin")}</h2>
+                <p>{t("adminPermissions.selectAdminDescription")}</p>
+                <Button type="button" variant="secondary" onClick={() => setAdminSettingsView("otp")}>
+                  <KeyRound size={15} aria-hidden="true" />
+                  {t("adminPermissions.otpAccess.openConfig")}
+                </Button>
+              </div>
+            )
           ) : (
             <>
               <div className={styles.profileHeader}>
@@ -727,7 +740,11 @@ export const AdminPermissions = () => {
                     <span className={styles.overline}>
                       {t("adminPermissions.permissionProfile")}
                     </span>
-                    <h2 id="profile-title">{selectedAdmin.username}</h2>
+                    <h2 id="profile-title">
+                      {adminSettingsView === "otp"
+                        ? t("adminPermissions.otpAccess.title")
+                        : selectedAdmin.username}
+                    </h2>
                   </div>
                 </div>
                 {adminSettingsView === "permissions" && (
@@ -1057,7 +1074,7 @@ export const AdminPermissions = () => {
                     </Button>
                   </div>
                 </>
-              ) : null) : <AdminPageOtpAccessPanel key={selectedAdmin.userId} userId={selectedAdmin.userId} />}
+              ) : null) : <AdminPageOtpConfigPanel key="global-page-otp-config" />}
             </>
           )}
         </section>

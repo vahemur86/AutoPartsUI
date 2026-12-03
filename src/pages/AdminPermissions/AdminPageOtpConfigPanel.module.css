@@ -83,7 +83,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(110px, auto) minmax(150px, auto) auto;
+  grid-template-columns: minmax(160px, 1fr) minmax(110px, auto) minmax(150px, auto);
   align-items: center;
   gap: 12px;
   min-height: 58px;

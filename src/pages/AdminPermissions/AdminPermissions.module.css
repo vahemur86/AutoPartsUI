@@ -1742,3 +1742,8 @@
     padding: 12px;
   }
 }
+
+.globalOtpConfig {
+  min-height: 330px;
+  padding: 18px 0;
+}

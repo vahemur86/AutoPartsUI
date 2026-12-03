@@ -87,4 +87,43 @@ describe("adminPermissionsService", () => {
       }),
     ).rejects.toBe(conflict);
   });
+  it("loads catalog-backed page OTP configuration", async () => {
+    const items = [{
+      permissionKey: "calculator.view",
+      displayName: "Calculator",
+      frontendRoute: "/calculator",
+      enabled: true,
+      version: 3,
+    }];
+    vi.mocked(api.get).mockResolvedValue({ data: { items } });
+
+    await expect(adminPermissionsService.getPageOtpConfiguration()).resolves.toEqual(items);
+    expect(api.get).toHaveBeenCalledWith("/admin-permissions/page-otp");
+  });
+
+  it("loads Admin-readable OTP route metadata from the page OTP catalog", async () => {
+    const items = [{
+      permissionKey: "shops.view",
+      displayName: "Shops",
+      frontendRoute: "/shops",
+      enabled: false,
+      version: 2,
+    }];
+    vi.mocked(api.get).mockResolvedValue({ data: { items } });
+
+    await expect(adminPermissionsService.getPageOtpCatalog()).resolves.toEqual(items);
+    expect(api.get).toHaveBeenCalledWith("/page-otp/catalog");
+  });
+
+  it("sends enabled state and expected version when updating page OTP", async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: undefined });
+
+    await adminPermissionsService.setPageOtpEnabled("analytics.finance-reports.dashboard.view", true, 6);
+
+    expect(api.put).toHaveBeenCalledWith(
+      "/admin-permissions/page-otp/analytics.finance-reports.dashboard.view",
+      { enabled: true, expectedVersion: 6 },
+    );
+  });
+
 });
