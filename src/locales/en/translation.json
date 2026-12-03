@@ -288,6 +288,7 @@
       "label": "Azure Email sections",
       "status": "Status & test",
       "integrationSettings": "Integration settings",
+      "otpRecipient": "OTP recipient",
       "templates": "Email templates"
     },
     "status": {
@@ -326,6 +327,13 @@
       "enabled": "Integration enabled",
       "secretNote": "The access key is encrypted by the backend and is never returned or stored in browser storage."
     },
+    "otpRecipient": {
+      "title": "OTP code recipient",
+      "description": "Page access codes are sent to this address. The email identifies the requester by username and email, and names the requested page. Configure the code lifetime here too.",
+      "email": "OTP recipient email",
+      "expirationMinutes": "OTP code expiration (minutes)",
+      "expirationHint": "Choose 1–60 minutes. This lifetime is included in the email and enforced during verification."
+    },
     "templates": {
       "navigationLabel": "Email template type",
       "invitationTitle": "Account invitation",
@@ -353,11 +361,13 @@
     "validation": {
       "endpoint": "Enter an HTTPS Azure Communication Services endpoint.",
       "email": "Enter a valid email address.",
+      "otpExpirationMinutes": "Enter a whole number from 1 to 60.",
       "accessKeyRequired": "Enter an access key for this integration.",
       "requiredBodyPlaceholders": "Keep the {UserName} and {ActionUrl} placeholders in the email body."
     },
     "messages": {
       "settingsSaved": "Azure Email settings were saved.",
+      "otpRecipientSaved": "OTP recipient email was saved.",
       "testSucceeded": "The test email was sent successfully."
     },
     "errors": {

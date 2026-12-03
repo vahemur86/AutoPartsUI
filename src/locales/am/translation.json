@@ -287,6 +287,7 @@
       "label": "Azure Email բաժիններ",
       "status": "Կարգավիճակ և փորձարկում",
       "integrationSettings": "Կապի կարգավորումներ",
+      "otpRecipient": "OTP-ի ստացող",
       "templates": "Նամակների ձևանմուշներ"
     },
     "status": {
@@ -325,6 +326,13 @@
       "enabled": "Ինտեգրումը միացված է",
       "secretNote": "Մուտքի բանալին կոդավորված է պահվում backend-ում։ Այն երբեք չի վերադարձվում կամ պահվում դիտարկիչում։"
     },
+    "otpRecipient": {
+      "title": "OTP կոդի ստացող",
+      "description": "Էջի մուտքի հաստատման կոդերն ուղարկվում են այս հասցեին։ Նամակում նշվում են հարցնողի օգտանունը, էլ․ փոստը և էջը։ Գործողության ժամկետը նույնպես կարգավորվում է այստեղ։",
+      "email": "OTP ստացողի էլ․ փոստ",
+      "expirationMinutes": "OTP կոդի գործողության ժամկետը (րոպե)",
+      "expirationHint": "Ընտրեք 1-ից 60 րոպե։ Այս ժամկետը նշվում է նամակում և կիրառվում է կոդի ստուգման ժամանակ։"
+    },
     "templates": {
       "navigationLabel": "Նամակի ձևանմուշի տեսակ",
       "invitationTitle": "Հաշվի հրավեր",
@@ -352,11 +360,13 @@
     "validation": {
       "endpoint": "Մուտքագրեք HTTPS Azure Communication Services endpoint։",
       "email": "Մուտքագրեք վավեր էլեկտրոնային հասցե։",
+      "otpExpirationMinutes": "Մուտքագրեք ամբողջ թիվ՝ 1-ից 60։",
       "accessKeyRequired": "Այս ինտեգրման համար մուտքագրեք Access Key։",
       "requiredBodyPlaceholders": "Պահպանեք {UserName} և {ActionUrl} placeholder-ները նամակի մարմնում։"
     },
     "messages": {
       "settingsSaved": "Azure Email-ի կարգավորումները պահպանվեցին։",
+      "otpRecipientSaved": "OTP ստացողի հասցեն պահպանվեց։",
       "testSucceeded": "Փորձնական նամակը հաջողությամբ ուղարկվեց։"
     },
     "errors": {

@@ -24,6 +24,7 @@ const fields: Array<keyof AzureEmailSettingsPayload | "recipientEmail"> = [
   "passwordResetMessage",
   "passwordResetTextBody",
   "passwordResetHtmlBody",
+  "pageOtpRecipientEmail",
   "recipientEmail",
 ];
 

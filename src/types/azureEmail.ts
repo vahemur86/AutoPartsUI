@@ -16,6 +16,8 @@ export interface AzureEmailSettings {
   passwordResetMessage: string;
   passwordResetTextBody: string;
   passwordResetHtmlBody: string;
+  pageOtpRecipientEmail: string;
+  pageOtpExpirationMinutes: number;
   updatedAt: string | null;
   lastTestAt: string | null;
   lastTestStatus: AzureEmailTestStatus;
@@ -36,6 +38,8 @@ export interface AzureEmailSettingsPayload {
   passwordResetMessage: string;
   passwordResetTextBody: string;
   passwordResetHtmlBody: string;
+  pageOtpRecipientEmail: string;
+  pageOtpExpirationMinutes: number;
 }
 
 export interface AzureEmailTestPayload {

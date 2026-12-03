@@ -287,6 +287,7 @@
       "label": "Разделы Azure Email",
       "status": "Статус и тест",
       "integrationSettings": "Настройки подключения",
+      "otpRecipient": "Получатель OTP",
       "templates": "Шаблоны писем"
     },
     "status": {
@@ -325,6 +326,13 @@
       "enabled": "Интеграция включена",
       "secretNote": "Ключ доступа шифруется backend-сервисом и не возвращается и не сохраняется в браузере."
     },
+    "otpRecipient": {
+      "title": "Получатель OTP-кода",
+      "description": "Коды доступа к страницам отправляются на этот адрес. В письме указаны имя пользователя и почта запросившего, а также страница. Здесь же настраивается срок действия кода.",
+      "email": "Электронная почта получателя OTP",
+      "expirationMinutes": "Срок действия OTP-кода (минуты)",
+      "expirationHint": "Выберите от 1 до 60 минут. Срок указывается в письме и проверяется при вводе кода."
+    },
     "templates": {
       "navigationLabel": "Тип шаблона письма",
       "invitationTitle": "Приглашение в аккаунт",
@@ -352,11 +360,13 @@
     "validation": {
       "endpoint": "Введите HTTPS endpoint Azure Communication Services.",
       "email": "Введите корректный адрес электронной почты.",
+      "otpExpirationMinutes": "Введите целое число от 1 до 60.",
       "accessKeyRequired": "Введите ключ доступа для этой интеграции.",
       "requiredBodyPlaceholders": "Сохраните подстановки {UserName} и {ActionUrl} в теле письма."
     },
     "messages": {
       "settingsSaved": "Настройки Azure Email сохранены.",
+      "otpRecipientSaved": "Адрес получателя OTP сохранён.",
       "testSucceeded": "Тестовое письмо успешно отправлено."
     },
     "errors": {

@@ -232,6 +232,8 @@ const payloadFrom = (settings: AzureEmailSettings): AzureEmailSettingsPayload =>
   passwordResetMessage: settings.passwordResetMessage,
   passwordResetTextBody: settings.passwordResetTextBody,
   passwordResetHtmlBody: settings.passwordResetHtmlBody,
+  pageOtpRecipientEmail: settings.pageOtpRecipientEmail,
+  pageOtpExpirationMinutes: settings.pageOtpExpirationMinutes,
 });
 
 const localizedError = (error: unknown, fallback: string) => {
@@ -264,7 +266,7 @@ const templatePlaceholders = [
 
 export const AzureEmail = () => {
   const { t, i18n } = useTranslation();
-  const [activeTab, setActiveTab] = useState<"status" | "settings" | "templates">("status");
+  const [activeTab, setActiveTab] = useState<"status" | "settings" | "otpRecipient" | "templates">("status");
   const [activeTemplate, setActiveTemplate] = useState<"invitation" | "passwordReset">("invitation");
   const [settings, setSettings] = useState<AzureEmailSettings | null>(null);
   const [form, setForm] = useState<AzureEmailSettingsPayload | null>(null);
@@ -329,6 +331,13 @@ export const AzureEmail = () => {
     if (!isValidEmail(form.senderAddress.trim())) {
       errors.senderAddress = t("azureEmail.validation.email");
     }
+    if (!isValidEmail(form.pageOtpRecipientEmail.trim())) {
+      errors.pageOtpRecipientEmail = t("azureEmail.validation.email");
+    }
+    if (!Number.isInteger(form.pageOtpExpirationMinutes) ||
+      form.pageOtpExpirationMinutes < 1 || form.pageOtpExpirationMinutes > 60) {
+      errors.pageOtpExpirationMinutes = t("azureEmail.validation.otpExpirationMinutes");
+    }
     if (
       form.authenticationMode === "AccessKey" &&
       !settings?.accessKeyConfigured &&
@@ -371,6 +380,48 @@ export const AzureEmail = () => {
       setAccessKey("");
       setFieldErrors({});
       toast.success(t("azureEmail.messages.settingsSaved"));
+    } catch (error) {
+      if (error instanceof AzureEmailApiError && Object.keys(error.fieldErrors).length) {
+        setFieldErrors(error.fieldErrors);
+      } else {
+        toast.error(localizedError(error, t("azureEmail.errors.settingsSaveFailed")));
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveOtpRecipient = async () => {
+    if (!form) return;
+    const email = form.pageOtpRecipientEmail.trim();
+    const expirationMinutes = form.pageOtpExpirationMinutes;
+    const errors: AzureEmailSettingsFieldErrors = {};
+    if (!isValidEmail(email)) errors.pageOtpRecipientEmail = t("azureEmail.validation.email");
+    if (!Number.isInteger(expirationMinutes) || expirationMinutes < 1 || expirationMinutes > 60) {
+      errors.pageOtpExpirationMinutes = t("azureEmail.validation.otpExpirationMinutes");
+    }
+    if (Object.keys(errors).length) {
+      setFieldErrors((current) => ({ ...current, ...errors }));
+      return;
+    }
+
+    setIsSaving(true);
+    setFieldErrors((current) => ({
+      ...current,
+      pageOtpRecipientEmail: undefined,
+      pageOtpExpirationMinutes: undefined,
+    }));
+    try {
+      const saved = await updateAzureEmailSettings({
+        ...form,
+        pageOtpRecipientEmail: email,
+        pageOtpExpirationMinutes: expirationMinutes,
+        accessKey: null,
+      });
+      setSettings(saved);
+      setForm(payloadFrom(saved));
+      setFieldErrors({});
+      toast.success(t("azureEmail.messages.otpRecipientSaved"));
     } catch (error) {
       if (error instanceof AzureEmailApiError && Object.keys(error.fieldErrors).length) {
         setFieldErrors(error.fieldErrors);
@@ -486,6 +537,11 @@ export const AzureEmail = () => {
           aria-selected={activeTab === "settings"} className={activeTab === "settings" ? styles.activeTab : ""}
           onClick={() => setActiveTab("settings")}>
           <Settings2 size={16} aria-hidden="true" />{t("azureEmail.navigation.integrationSettings")}
+        </button>
+        <button type="button" role="tab" id="azure-email-otp-recipient-tab" aria-controls="azure-email-otp-recipient-panel"
+          aria-selected={activeTab === "otpRecipient"} className={activeTab === "otpRecipient" ? styles.activeTab : ""}
+          onClick={() => setActiveTab("otpRecipient")}>
+          <Mail size={16} aria-hidden="true" />{t("azureEmail.navigation.otpRecipient")}
         </button>
         <button type="button" role="tab" id="azure-email-templates-tab" aria-controls="azure-email-templates-panel"
           aria-selected={activeTab === "templates"} className={activeTab === "templates" ? styles.activeTab : ""}
@@ -652,6 +708,62 @@ export const AzureEmail = () => {
               <div className={styles.secretNote} role="note">{t("azureEmail.settings.secretNote")}</div>
               <div className={styles.formActions}>
                 <Button onClick={() => void handleSave()} disabled={isSaving || settingsLoading}>
+                  {isSaving ? <RefreshCw size={15} className={styles.spinning} /> : <Check size={15} />}
+                  {isSaving ? t("common.saving") : t("common.save")}
+                </Button>
+              </div>
+            </section>
+          </section>
+        ) : null
+      )}
+
+      {activeTab === "otpRecipient" && (
+        settingsLoading && !form ? (
+          <div id="azure-email-otp-recipient-panel" role="tabpanel" aria-labelledby="azure-email-otp-recipient-tab" className={styles.loading} aria-busy="true">
+            {t("common.loading")}
+          </div>
+        ) : settingsError && !form ? (
+          <section id="azure-email-otp-recipient-panel" role="tabpanel" aria-labelledby="azure-email-otp-recipient-tab" className={styles.tabPanel}>
+            <div className={styles.panel} role="alert">
+              <p>{t("azureEmail.errors.settingsLoadFailed")}</p>
+              <Button variant="secondary" onClick={() => void refreshSettings()}>
+                <RefreshCw size={15} aria-hidden="true" />{t("common.refresh")}
+              </Button>
+            </div>
+          </section>
+        ) : form ? (
+          <section id="azure-email-otp-recipient-panel" role="tabpanel" aria-labelledby="azure-email-otp-recipient-tab" className={styles.tabPanel}>
+            <section className={styles.panel}>
+              <div className={styles.sectionHeader}>
+                <h2><Mail size={17} aria-hidden="true" />{t("azureEmail.otpRecipient.title")}</h2>
+              </div>
+              <p className={styles.realEmailNotice}>{t("azureEmail.otpRecipient.description")}</p>
+              <TextField
+                className={styles.wide}
+                label={t("azureEmail.otpRecipient.email")}
+                type="email"
+                autoComplete="email"
+                value={form.pageOtpRecipientEmail}
+                onChange={(event) => updateForm("pageOtpRecipientEmail", event.target.value)}
+                error={Boolean(fieldErrors.pageOtpRecipientEmail)}
+                helperText={fieldErrors.pageOtpRecipientEmail}
+                required
+              />
+              <TextField
+                className={styles.wide}
+                label={t("azureEmail.otpRecipient.expirationMinutes")}
+                type="number"
+                min={1}
+                max={60}
+                step={1}
+                value={form.pageOtpExpirationMinutes}
+                onChange={(event) => updateForm("pageOtpExpirationMinutes", Number(event.target.value))}
+                error={Boolean(fieldErrors.pageOtpExpirationMinutes)}
+                helperText={fieldErrors.pageOtpExpirationMinutes ?? t("azureEmail.otpRecipient.expirationHint")}
+                required
+              />
+              <div className={styles.formActions}>
+                <Button onClick={() => void handleSaveOtpRecipient()} disabled={isSaving || settingsLoading}>
                   {isSaving ? <RefreshCw size={15} className={styles.spinning} /> : <Check size={15} />}
                   {isSaving ? t("common.saving") : t("common.save")}
                 </Button>
