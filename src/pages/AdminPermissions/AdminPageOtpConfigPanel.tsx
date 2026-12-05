@@ -7,6 +7,8 @@ import type { PageOtpConfigurationItem } from "@/types/adminPermissions";
 import { updatePageOtpConfiguration } from "@/permissions/pageOtp";
 import styles from "./AdminPageOtpConfigPanel.module.css";
 
+const permissionTranslationSegment = (permissionKey: string) => permissionKey.replaceAll(".", "__");
+
 export const AdminPageOtpConfigPanel = () => {
   const { t } = useTranslation();
   const [items, setItems] = useState<PageOtpConfigurationItem[]>([]);
@@ -35,12 +37,16 @@ export const AdminPageOtpConfigPanel = () => {
   const filteredItems = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     if (!query) return items;
-    return items.filter((item) =>
-      `${item.displayName} ${item.permissionKey} ${item.frontendRoute ?? ""}`
+    return items.filter((item) => {
+      const localizedName = t(
+        `adminPermissions.catalog.permissions.${permissionTranslationSegment(item.permissionKey)}`,
+        { defaultValue: item.displayName },
+      );
+      return `${localizedName} ${item.displayName} ${item.permissionKey} ${item.frontendRoute ?? ""}`
         .toLocaleLowerCase()
-        .includes(query),
-    );
-  }, [items, search]);
+        .includes(query);
+    });
+  }, [items, search, t]);
 
   const handleEnabledChange = async (item: PageOtpConfigurationItem, enabled: boolean) => {
     setSavingKey(item.permissionKey);
@@ -105,10 +111,15 @@ export const AdminPageOtpConfigPanel = () => {
         <p className={styles.state}>{t("adminPermissions.otpAccess.noPages")}</p>
       ) : (
         <div className={styles.list}>
-          {filteredItems.map((item) => (
+          {filteredItems.map((item) => {
+            const pageName = t(
+              `adminPermissions.catalog.permissions.${permissionTranslationSegment(item.permissionKey)}`,
+              { defaultValue: item.displayName },
+            );
+            return (
             <article className={styles.row} key={item.permissionKey}>
               <div className={styles.pageInfo}>
-                <strong>{item.displayName}</strong>
+                <strong>{pageName}</strong>
                 <span>{item.frontendRoute ?? "?"}</span>
                 <small>{item.permissionKey}</small>
               </div>
@@ -121,12 +132,13 @@ export const AdminPageOtpConfigPanel = () => {
                   checked={item.enabled}
                   disabled={savingKey !== null}
                   onChange={(event) => void handleEnabledChange(item, event.target.checked)}
-                  aria-label={t("adminPermissions.otpAccess.toggle", { page: item.displayName })}
+                  aria-label={t("adminPermissions.otpAccess.toggle", { page: pageName })}
                 />
                 <span>{t("adminPermissions.otpAccess.requireOtp")}</span>
               </label>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

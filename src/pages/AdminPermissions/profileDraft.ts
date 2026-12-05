@@ -2,6 +2,7 @@ import type {
   PermissionCatalogItem,
   PermissionMode,
   PermissionModule,
+  PermissionProfile,
   PermissionRule,
 } from "@/types/adminPermissions";
 
@@ -9,6 +10,13 @@ export interface PermissionDraft {
   mode: PermissionMode | null;
   rules: PermissionRule[];
 }
+
+export const restorePermissionDraft = (
+  profile: Pick<PermissionProfile, "mode" | "rules">,
+): PermissionDraft => ({
+  mode: profile.mode,
+  rules: profile.rules.map((rule) => ({ ...rule })),
+});
 
 export const isSupportedPermissionType = (type: string) =>
   type === "Page" || type === "API";

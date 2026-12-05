@@ -10,6 +10,8 @@ import {
   FlaskConical,
   Home,
   KeyRound,
+  Maximize2,
+  Minimize2,
   Package,
   RefreshCw,
   Save,
@@ -44,6 +46,7 @@ import {
   hasUnsupportedPermissionType,
   isPermissionMode,
   isSupportedPermissionType,
+  restorePermissionDraft,
   togglePermission,
   type PermissionDraft,
 } from "./profileDraft";
@@ -97,6 +100,8 @@ const isConcurrencyConflict = (error: unknown) =>
   "status" in error.response &&
   error.response.status === 409;
 
+const permissionTranslationSegment = (permissionKey: string) => permissionKey.replaceAll(".", "__");
+
 export const AdminPermissions = () => {
   const { t } = useTranslation();
   const [admins, setAdmins] = useState<AdminPermissionUser[]>([]);
@@ -111,9 +116,11 @@ export const AdminPermissions = () => {
   const [selectedAdminDetails, setSelectedAdminDetails] =
     useState<AdminPermissionUser | null>(null);
   const [adminSettingsView, setAdminSettingsView] = useState<"permissions" | "otp">("permissions");
+  const [workspaceMaximized, setWorkspaceMaximized] = useState(false);
   const [catalog, setCatalog] = useState<PermissionModule[]>([]);
   const [selectedWorkspaceModuleKey, setSelectedWorkspaceModuleKey] = useState<string | null>(null);
   const [selectedWorkspaceSubmoduleKey, setSelectedWorkspaceSubmoduleKey] = useState<string | null>(null);
+  const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogReload, setCatalogReload] = useState(0);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState(false);
@@ -124,7 +131,6 @@ export const AdminPermissions = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<"conflict" | "general" | null>(null);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
-  const [catalogSearch, setCatalogSearch] = useState("");
   const profileRequestId = useRef(0);
 
   useEffect(() => {
@@ -186,10 +192,7 @@ export const AdminPermissions = () => {
       const loaded = await adminPermissionsService.getProfile(userId);
       if (requestId !== profileRequestId.current) return;
       setProfile(loaded);
-      setDraft({
-        mode: loaded.mode,
-        rules: loaded.rules.map((rule) => ({ ...rule })),
-      });
+      setDraft(restorePermissionDraft(loaded));
     } catch {
       if (requestId === profileRequestId.current) setProfileError(true);
     } finally {
@@ -251,20 +254,25 @@ export const AdminPermissions = () => {
     if (!query) return catalog;
     return catalog
       .map((module) => {
-        const moduleMatches =
-          `${module.name} ${module.moduleKey}`.toLocaleLowerCase().includes(query);
-        const permissions = module.permissions.filter((permission) =>
-          `${permission.displayName} ${permission.key} ${permission.frontendRoute ?? ""} ${permission.permissionType}`
+        const localizedModule = t(`adminPermissions.catalog.modules.${module.moduleKey}`, {
+          defaultValue: module.name,
+        });
+        const moduleMatches = `${localizedModule} ${module.name} ${module.moduleKey}`
+          .toLocaleLowerCase()
+          .includes(query);
+        const permissions = module.permissions.filter((permission) => {
+          const localizedName = t(
+            `adminPermissions.catalog.permissions.${permissionTranslationSegment(permission.key)}`,
+            { defaultValue: permission.displayName },
+          );
+          return `${localizedName} ${permission.displayName} ${permission.key} ${permission.frontendRoute ?? ""} ${permission.permissionType}`
             .toLocaleLowerCase()
-            .includes(query),
-        );
-        return {
-          ...module,
-          permissions: moduleMatches ? module.permissions : permissions,
-        };
+            .includes(query);
+        });
+        return { ...module, permissions: moduleMatches ? module.permissions : permissions };
       })
       .filter((module) => module.permissions.length > 0);
-  }, [catalog, catalogSearch]);
+  }, [catalog, catalogSearch, t]);
   const displayGroups = useMemo(
     () => getPermissionDisplayGroups(filteredModules, catalog),
     [catalog, filteredModules],
@@ -278,33 +286,20 @@ export const AdminPermissions = () => {
     .find((permission) => permission.key === "analytics.finance-reports.dashboard.view");
   const workspaceItems = useMemo<PermissionWorkspaceItem[]>(() => {
     const query = catalogSearch.trim().toLocaleLowerCase();
-    const dashboardLabel = t("header.dashboard").toLocaleLowerCase();
+    const dashboardLabel = t("header.dashboard");
     const dashboardSearchText = `${dashboardLabel} ${dashboardPermission?.key ?? ""} ${dashboardPermission?.frontendRoute ?? ""}`.toLocaleLowerCase();
-    const showDashboard =
-      !!dashboardPermission && (!query || dashboardSearchText.includes(query));
-
+    const showDashboard = !!dashboardPermission && (!query || dashboardSearchText.includes(query));
     return [
       ...(showDashboard
-        ? [
-            {
-              key: "dashboard",
-              title: t("header.dashboard"),
-              iconKey: "dashboard",
-              permissionCount: 1,
-              group: null,
-              module: null,
-            },
-          ]
+        ? [{ key: "dashboard", title: dashboardLabel, iconKey: "dashboard", permissionCount: 1, group: null, module: null }]
         : []),
       ...displayGroups.map((group) => {
         const definition = PERMISSION_DISPLAY_GROUPS.find((item) => item.id === group.id);
         const childModuleKeys = new Set<string>(definition?.childModuleKeys ?? []);
-        const parentCount =
-          catalog.find((module) => module.moduleKey === group.parentModuleKey)?.permissions.length ?? 0;
+        const parentCount = catalog.find((module) => module.moduleKey === group.parentModuleKey)?.permissions.length ?? 0;
         const childCount = catalog
           .filter((module) => childModuleKeys.has(module.moduleKey))
           .reduce((count, module) => count + module.permissions.length, 0);
-
         return {
           key: group.id,
           title: t(`adminPermissions.${group.titleKey}`),
@@ -316,31 +311,19 @@ export const AdminPermissions = () => {
       }),
       ...standaloneModules.map((module) => ({
         key: module.moduleKey,
-        title:
-          module.moduleKey === "analytics" || module.moduleKey === "calculator"
-            ? t(`adminPermissions.modules.${module.moduleKey}`, {
-                defaultValue: module.name,
-              })
-            : module.name,
+        title: t(`adminPermissions.catalog.modules.${module.moduleKey}`, { defaultValue: module.name }),
         iconKey: module.moduleKey,
-        permissionCount:
-          module.moduleKey === "analytics"
-            ? module.permissions.length
-            : catalog.find((item) => item.moduleKey === module.moduleKey)?.permissions.length ??
-              module.permissions.length,
+        permissionCount: catalog.find((item) => item.moduleKey === module.moduleKey)?.permissions.length ?? module.permissions.length,
         group: null,
         module,
       })),
     ];
   }, [catalog, catalogSearch, dashboardPermission, displayGroups, standaloneModules, t]);
   const selectedWorkspaceItem =
-    workspaceItems.find((item) => item.key === selectedWorkspaceModuleKey) ??
-    workspaceItems[0] ??
-    null;
+    workspaceItems.find((item) => item.key === selectedWorkspaceModuleKey) ?? workspaceItems[0] ?? null;
   const selectedWorkspaceSubmodule = selectedWorkspaceItem?.group
-    ? selectedWorkspaceItem.group.childModules.find(
-        (module) => module.moduleKey === selectedWorkspaceSubmoduleKey,
-      ) ?? selectedWorkspaceItem.group.childModules[0] ?? null
+    ? selectedWorkspaceItem.group.childModules.find((module) => module.moduleKey === selectedWorkspaceSubmoduleKey) ??
+      selectedWorkspaceItem.group.childModules[0] ?? null
     : null;
 
   const toggleCatalogPermission = (
@@ -357,6 +340,10 @@ export const AdminPermissions = () => {
     permission: PermissionModule["permissions"][number],
     isParent = false,
   ) => {
+    const permissionName = t(
+      `adminPermissions.catalog.permissions.${permissionTranslationSegment(permission.key)}`,
+      { defaultValue: permission.displayName },
+    );
     const isParentPermission =
       isParent ||
       permission.key === "analytics.view" ||
@@ -397,7 +384,7 @@ export const AdminPermissions = () => {
         </span>
         <span className={styles.permissionCopy}>
           <span className={styles.permissionName}>
-            {permission.displayName}
+            {permissionName}
             {isParentPermission && (
               <span className={styles.parentBadge}>
                 {t("adminPermissions.parentPermission")}
@@ -445,10 +432,18 @@ export const AdminPermissions = () => {
               </tr>
             </thead>
             <tbody>
-              {matrix.resources.map((resource) => (
+              {matrix.resources.map((resource) => {
+                const displayPermission = Object.values(resource.permissions).find(Boolean);
+                const resourceName = displayPermission
+                  ? t(
+                      `adminPermissions.catalog.permissions.${permissionTranslationSegment(displayPermission.key)}`,
+                      { defaultValue: resource.name },
+                    )
+                  : resource.name;
+                return (
                 <tr key={resource.key}>
                   <th scope="row">
-                    <span className={styles.matrixResourceName}>{resource.name}</span>
+                    <span className={styles.matrixResourceName}>{resourceName}</span>
                     {resource.route && (
                       <code className={styles.matrixResourceRoute}>{resource.route}</code>
                     )}
@@ -473,13 +468,13 @@ export const AdminPermissions = () => {
                       <td key={permission.key}>
                         <label
                           className={`${styles.matrixCell} ${enabled ? styles.matrixCellEnabled : styles.matrixCellDisabled}`}
-                          title={`${permission.displayName} · ${permission.key}`}
+                          title={`${resourceName} · ${permission.key}`}
                         >
                           <input
                             type="checkbox"
                             checked={enabled}
                             disabled={disabled}
-                            aria-label={`${resource.name}: ${t(`adminPermissions.actions.${action}`)} — ${enabled ? t("adminPermissions.enabled") : t("adminPermissions.disabled")}`}
+                            aria-label={`${resourceName}: ${t(`adminPermissions.actions.${action}`)} — ${enabled ? t("adminPermissions.enabled") : t("adminPermissions.disabled")}`}
                             onChange={(event) =>
                               toggleCatalogPermission(permission, event.target.checked)
                             }
@@ -490,7 +485,8 @@ export const AdminPermissions = () => {
                     );
                   })}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -527,6 +523,14 @@ export const AdminPermissions = () => {
     if (isDirty && !window.confirm(t("adminPermissions.confirmDiscard"))) return;
     setSaveSucceeded(false);
     if (selectedAdminId !== null) void loadProfile(selectedAdminId);
+  };
+
+  const handleCancelChanges = () => {
+    if (!profile || !draft || !isDirty) return;
+    if (!window.confirm(t("adminPermissions.confirmDiscard"))) return;
+    setDraft(restorePermissionDraft(profile));
+    setSaveError(null);
+    setSaveSucceeded(false);
   };
 
   const handleChangeMode = (mode: PermissionMode) => {
@@ -595,7 +599,9 @@ export const AdminPermissions = () => {
   };
 
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page} ${workspaceMaximized && adminSettingsView === "permissions" ? styles.maximizedPage : ""}`}
+    >
       <SectionHeader
         title={t("adminPermissions.title")}
         eyebrow={t("adminPermissions.eyebrow")}
@@ -748,16 +754,33 @@ export const AdminPermissions = () => {
                   </div>
                 </div>
                 {adminSettingsView === "permissions" && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="small"
-                    disabled={isLoadingProfile || isSaving}
-                    onClick={handleReloadProfile}
-                  >
-                    <RefreshCw size={15} aria-hidden="true" />
-                    {t("common.refresh")}
-                  </Button>
+                  <div className={styles.profileHeaderActions}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="small"
+                      disabled={isLoadingProfile || isSaving}
+                      onClick={handleReloadProfile}
+                    >
+                      <RefreshCw size={15} aria-hidden="true" />
+                      {t("common.refresh")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="small"
+                      aria-label={t(workspaceMaximized ? "adminPermissions.exitFullscreen" : "adminPermissions.enterFullscreen")}
+                      aria-pressed={workspaceMaximized}
+                      onClick={() => setWorkspaceMaximized((current) => !current)}
+                    >
+                      {workspaceMaximized ? (
+                        <Minimize2 size={15} aria-hidden="true" />
+                      ) : (
+                        <Maximize2 size={15} aria-hidden="true" />
+                      )}
+                      {t(workspaceMaximized ? "adminPermissions.exitFullscreen" : "adminPermissions.enterFullscreen")}
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -996,7 +1019,7 @@ export const AdminPermissions = () => {
                                                 setSelectedWorkspaceSubmoduleKey(module.moduleKey)
                                               }
                                             >
-                                              <span>{module.name}</span>
+                                              <span>{t(`adminPermissions.catalog.modules.${module.moduleKey}`, { defaultValue: module.name })}</span>
                                               <span className={styles.workspaceModuleCount}>
                                                 {module.permissions.length}
                                               </span>
@@ -1006,7 +1029,7 @@ export const AdminPermissions = () => {
                                       </nav>
                                       {selectedWorkspaceSubmodule && (
                                         <div className={styles.workspacePermissionContent}>
-                                          <h4>{selectedWorkspaceSubmodule.name}</h4>
+                                          <h4>{t(`adminPermissions.catalog.modules.${selectedWorkspaceSubmodule.moduleKey}`, { defaultValue: selectedWorkspaceSubmodule.name })}</h4>
                                           {renderPermissionMatrix(selectedWorkspaceSubmodule)}
                                         </div>
                                       )}
@@ -1057,21 +1080,32 @@ export const AdminPermissions = () => {
                         ? t("adminPermissions.unsavedChanges")
                         : t("adminPermissions.noChanges")}
                     </span>
-                    <Button
-                      type="button"
-                      disabled={!canSave}
-                      aria-busy={isSaving}
-                      onClick={() => void handleSave()}
-                    >
-                      {isSaving ? (
-                        <RefreshCw size={16} aria-hidden="true" />
-                      ) : (
-                        <Save size={16} aria-hidden="true" />
-                      )}
-                      {isSaving
-                        ? t("common.saving")
-                        : t("common.save")}
-                    </Button>
+                    <div className={styles.saveActions}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="small"
+                        disabled={!isDirty || isSaving}
+                        onClick={handleCancelChanges}
+                      >
+                        {t("adminPermissions.cancelChanges")}
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={!canSave}
+                        aria-busy={isSaving}
+                        onClick={() => void handleSave()}
+                      >
+                        {isSaving ? (
+                          <RefreshCw size={16} aria-hidden="true" />
+                        ) : (
+                          <Save size={16} aria-hidden="true" />
+                        )}
+                        {isSaving
+                          ? t("common.saving")
+                          : t("adminPermissions.saveChanges")}
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : null) : <AdminPageOtpConfigPanel key="global-page-otp-config" />}

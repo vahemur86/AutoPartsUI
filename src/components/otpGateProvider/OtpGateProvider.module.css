@@ -8,7 +8,19 @@
   display: grid;
   min-height: 100vh;
   place-items: center;
-  color: #64717b;
+}
+
+.loadingIndicator {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(100, 113, 123, 0.2);
+  border-top-color: #64717b;
+  border-radius: 50%;
+  animation: loadingSpin 0.8s linear infinite;
+}
+
+@keyframes loadingSpin {
+  to { transform: rotate(360deg); }
 }
 
 .otpCardContainer {

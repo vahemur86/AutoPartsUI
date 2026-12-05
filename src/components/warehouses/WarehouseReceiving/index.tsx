@@ -26,6 +26,7 @@ import {
   TextField,
 } from "@/ui-kit";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useEffectivePermissions } from "@/permissions/effectivePermissionsContext";
 import { fetchWarehouses } from "@/store/slices/warehousesSlice";
 import { searchProducts } from "@/services/products";
 import { getCategoriesTree } from "@/services/settings/productSettings";
@@ -184,9 +185,16 @@ export const WarehouseReceiving = () => {
   const dispatch = useAppDispatch();
   const { warehouses } = useAppSelector((state) => state.warehouses);
   const { products } = useAppSelector((state) => state.products);
+  const { hasPermission } = useEffectivePermissions();
   const user = useAppSelector((state) => state.auth.user);
   const userRole = user?.role?.toLowerCase();
   const canManagePrices = userRole === "admin" || userRole === "superadmin";
+  const canPerformAdminPermission = (permissionKey: string) =>
+    userRole !== "admin" || hasPermission(permissionKey);
+  const canCreateReceipt = canPerformAdminPermission("warehouses.receiving.create");
+  const canUpdateReceipt = canPerformAdminPermission("warehouses.receiving.update");
+  const canApproveReceipt = canPerformAdminPermission("warehouses.receiving.approve");
+  const canDeleteReceipt = canPerformAdminPermission("warehouses.receiving.delete");
 
   const [warehouseId, setWarehouseId] = useState("");
   const [receipts, setReceipts] = useState<WarehouseReceipt[]>([]);
@@ -248,7 +256,8 @@ export const WarehouseReceiving = () => {
 
   const hasUnsavedChanges = itemsDirty || expensesDirty;
   const isConfirmed = receipt?.status === 3;
-  const canEditReceipt = !!receipt && !isConfirmed && !busy;
+  const canEditReceipt = !!receipt && !isConfirmed && !busy && canUpdateReceipt;
+  const canApproveCurrentReceipt = receipt?.status === 2 && !busy && canApproveReceipt;
   const apiLanguageCode = mapI18nCodeToApiCode(
     i18n.resolvedLanguage ?? i18n.language,
   );
@@ -586,6 +595,7 @@ export const WarehouseReceiving = () => {
   const deleteReceipt = async () => {
     const target = receiptToDelete;
     if (
+      !canDeleteReceipt ||
       !target ||
       (target.status !== 1 && target.status !== 2) ||
       busy ||
@@ -678,6 +688,7 @@ export const WarehouseReceiving = () => {
 
   const createReceipt = async () => {
     if (
+      !canCreateReceipt ||
       !warehouseId ||
       operationInProgressRef.current ||
       newReceiptLoading ||
@@ -1142,6 +1153,7 @@ export const WarehouseReceiving = () => {
 
   const confirmReceipt = async () => {
     if (
+      !canApproveReceipt ||
       !receipt ||
       receipt.status !== 2 ||
       busy ||
@@ -1371,7 +1383,7 @@ export const WarehouseReceiving = () => {
           landedCost: formatAmd(item.totalLandedCost),
         })}</span>
       </button>
-      {(item.status === 1 || item.status === 2) && (
+      {canDeleteReceipt && (item.status === 1 || item.status === 2) && (
         <IconButton
           size="small"
           variant="secondary"
@@ -1424,16 +1436,18 @@ export const WarehouseReceiving = () => {
               onChange={(event) => setReceiptDate(event.target.value)}
               disabled={newReceiptLoading || busy}
             />
-            <Button
-              type="button"
-              onClick={() => void createReceipt()}
-              disabled={!warehouseId || !receiptDate || newReceiptLoading || busy}
-            >
-              <Plus size={16} aria-hidden="true" />
-              {newReceiptLoading
-                ? t("warehouses.receiving.actions.creating")
-                : t("warehouses.receiving.actions.newReceipt")}
-            </Button>
+            {canCreateReceipt && (
+              <Button
+                type="button"
+                onClick={() => void createReceipt()}
+                disabled={!warehouseId || !receiptDate || newReceiptLoading || busy}
+              >
+                <Plus size={16} aria-hidden="true" />
+                {newReceiptLoading
+                  ? t("warehouses.receiving.actions.creating")
+                  : t("warehouses.receiving.actions.newReceipt")}
+              </Button>
+            )}
           </>
         )}
       </section>
@@ -2371,9 +2385,9 @@ export const WarehouseReceiving = () => {
                 </p>
               )}
 
-              {canEditReceipt && (
+              {(canEditReceipt || canApproveCurrentReceipt) && (
                 <div className={styles.receiptActions}>
-                  {receipt.status === 2 && (
+                  {canApproveCurrentReceipt && (
                     <Button
                       type="button"
                       onClick={() => setShowConfirmReceipt(true)}
@@ -2383,17 +2397,19 @@ export const WarehouseReceiving = () => {
                       {t("warehouses.receiving.actions.confirm")}
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant={receipt.status === 2 ? "secondary" : undefined}
-                    onClick={() => void calculateReceipt()}
-                    disabled={busy || items.length === 0}
-                  >
-                    <Calculator size={16} aria-hidden="true" />
-                    {busy
-                      ? t("common.loading")
-                      : t("warehouses.receiving.actions.calculate")}
-                  </Button>
+                  {canEditReceipt && (
+                    <Button
+                      type="button"
+                      variant={receipt.status === 2 ? "secondary" : undefined}
+                      onClick={() => void calculateReceipt()}
+                      disabled={busy || items.length === 0}
+                    >
+                      <Calculator size={16} aria-hidden="true" />
+                      {busy
+                        ? t("common.loading")
+                        : t("warehouses.receiving.actions.calculate")}
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -2588,16 +2604,18 @@ export const WarehouseReceiving = () => {
                 onChange={(event) => setReceiptDate(event.target.value)}
                 disabled={newReceiptLoading || busy}
               />
-              <Button
-                type="button"
-                onClick={() => void createReceipt()}
-                disabled={!warehouseId || !receiptDate || newReceiptLoading || busy}
-              >
-                <Plus size={16} aria-hidden="true" />
-                {newReceiptLoading
-                  ? t("warehouses.receiving.actions.creating")
-                  : t("warehouses.receiving.actions.newReceipt")}
-              </Button>
+              {canCreateReceipt && (
+                <Button
+                  type="button"
+                  onClick={() => void createReceipt()}
+                  disabled={!warehouseId || !receiptDate || newReceiptLoading || busy}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  {newReceiptLoading
+                    ? t("warehouses.receiving.actions.creating")
+                    : t("warehouses.receiving.actions.newReceipt")}
+                </Button>
+              )}
             </section>
           </div>
         </section>

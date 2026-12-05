@@ -225,7 +225,9 @@ export const OtpGateProvider = ({ children }: { children: ReactNode }) => {
   return (
     <div className={styles.appContainer}>
       {routeIsOpen ? children : !showingDialog ? (
-        <div className={styles.loadingState} role="status">{t("OTP.checkingStatus")}</div>
+        <div className={styles.loadingState} role="status" aria-label={t("OTP.checkingStatus")}>
+          <span className={styles.loadingIndicator} aria-hidden="true" />
+        </div>
       ) : null}
       {showingDialog && (
         <div className={styles.otpCardContainer}>

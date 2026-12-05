@@ -8,6 +8,7 @@ import {
   changePermissionMode,
   getEnabledPermissionKeys,
   hasUnsupportedPermissionType,
+  restorePermissionDraft,
   togglePermission,
 } from "./profileDraft";
 
@@ -226,5 +227,23 @@ describe("admin permission profile drafts", () => {
         moduleKey: null,
       },
     ]);
+  });
+
+  it("restores an independent copy of the saved profile draft when canceling", () => {
+    const savedProfile = {
+      mode: "Custom" as const,
+      rules: [
+        {
+          ruleType: "GrantPermission" as const,
+          permissionKey: "calculator.view",
+          moduleKey: null,
+        },
+      ],
+    };
+    const restored = restorePermissionDraft(savedProfile);
+
+    expect(restored).toEqual(savedProfile);
+    expect(restored.rules).not.toBe(savedProfile.rules);
+    expect(restored.rules[0]).not.toBe(savedProfile.rules[0]);
   });
 });
