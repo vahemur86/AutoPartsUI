@@ -31,6 +31,7 @@ import { Button, ConfirmationModal, MultiSelect, Select, TextField } from "@/ui-
 import {
   getMyEcuPricing,
   getMyEcus,
+  getMyVehicleEcuLinks,
   getVehicleEcuLinks,
   getVehicleEcuServices,
   createEcu,
@@ -99,6 +100,7 @@ export const ProgrammerPortal = () => {
   const authUser = useAppSelector((state) => state.auth.user);
 
   const [activeSection, setActiveSection] = useState<ProgrammerSection>("overview");
+  const [ecuWorkspaceTab, setEcuWorkspaceTab] = useState<"workflow" | "myEcus" | "vehicleLinks">("workflow");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -111,6 +113,7 @@ export const ProgrammerPortal = () => {
   const [legacyEntries, setLegacyEntries] = useState<ProgrammingPricingEntry[]>([]);
   const [ecuEntries, setEcuEntries] = useState<EcuProgrammerPricingDto[]>([]);
   const [myEcus, setMyEcus] = useState<EcuDto[]>([]);
+  const [myVehicleEcuLinks, setMyVehicleEcuLinks] = useState<VehicleEcuDto[]>([]);
   const [ecus, setEcus] = useState<EcuDto[]>([]);
 
   const [selectedVehicles, setSelectedVehicles] = useState<VehicleDefinitionSearchItem[]>([]);
@@ -181,13 +184,14 @@ export const ProgrammerPortal = () => {
   const loadPageData = async () => {
     setIsLoading(true);
     try {
-      const [lookupData, serviceData, legacyData, ecuData, ecuPricingData, myEcuData] = await Promise.all([
+      const [lookupData, serviceData, legacyData, ecuData, ecuPricingData, myEcuData, myVehicleLinkData] = await Promise.all([
         getVehicleDefinitionLookups(currentApiLanguage),
         getProgrammingServices(),
         getMyProgrammingPricing(),
         searchEcus(),
         getMyEcuPricing(),
         getMyEcus(),
+        getMyVehicleEcuLinks(),
       ]);
       setLookups(lookupData);
       setServices(serviceData.filter((item) => item.serviceCategoryName?.toLowerCase() === "programming"));
@@ -195,6 +199,7 @@ export const ProgrammerPortal = () => {
       setEcus(ecuData);
       setEcuEntries(ecuPricingData);
       setMyEcus(myEcuData);
+      setMyVehicleEcuLinks(myVehicleLinkData);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
     } finally {
@@ -313,6 +318,16 @@ export const ProgrammerPortal = () => {
   }).filter((mapping): mapping is VehicleEcuServiceDto => Boolean(mapping));
   const isBulkPricingReady = selectedVehicleIds.length > 0 && selectedServiceReadyMappings.length === selectedVehicleIds.length;
 
+  const handleRefreshEcuLists = async () => {
+    try {
+      const [ecuProposals, vehicleLinks] = await Promise.all([getMyEcus(), getMyVehicleEcuLinks()]);
+      setMyEcus(ecuProposals);
+      setMyVehicleEcuLinks(vehicleLinks);
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
+    }
+  };
+
   const handleCreateEcu = async () => {
     if (!ecuManufacturer.trim() || !ecuModel.trim()) {
       toast.error(t("programmerPortal.ecu.required"));
@@ -367,8 +382,12 @@ export const ProgrammerPortal = () => {
           failures.push(error instanceof Error ? error.message : `Vehicle #${id}`);
         }
       }
-      const refreshed = await Promise.all(selectedVehicleIds.map((id) => getVehicleEcuLinks(id)));
+      const [refreshed, myLinks] = await Promise.all([
+        Promise.all(selectedVehicleIds.map((id) => getVehicleEcuLinks(id))),
+        getMyVehicleEcuLinks(),
+      ]);
       setVehicleLinks(refreshed.flat());
+      setMyVehicleEcuLinks(myLinks);
       if (failures.length) {
         toast.error(t("programmerPortal.ecu.bulkLinkPartial", { linked: linkedCount, already: alreadyLinkedCount, failed: failures.length }));
       } else {
@@ -581,6 +600,13 @@ export const ProgrammerPortal = () => {
             </>
           ) : activeSection === "ecu" ? (
             <div className={styles.ecuWizard}>
+              <div className={styles.orderStatusTabs} role="tablist" aria-label={t("programmerPortal.ecu.workspaceTabs") }>
+                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "workflow"} className={ecuWorkspaceTab === "workflow" ? styles.orderStatusActive : ""} onClick={() => setEcuWorkspaceTab("workflow")}>{t("programmerPortal.ecu.workflowTab")}</button>
+                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "myEcus"} className={ecuWorkspaceTab === "myEcus" ? styles.orderStatusActive : ""} onClick={() => setEcuWorkspaceTab("myEcus")}>{t("programmerPortal.ecu.myProposals")}</button>
+                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "vehicleLinks"} className={ecuWorkspaceTab === "vehicleLinks" ? styles.orderStatusActive : ""} onClick={() => setEcuWorkspaceTab("vehicleLinks")}>{t("programmerPortal.ecu.vehicleLinksTab")}</button>
+              </div>
+              {ecuWorkspaceTab === "workflow" ? (
+              <div className={styles.ecuWizard}>
               <div className={styles.wizardProgress}>
                 {[1, 2, 3].map((step) => (
                   <button key={step} type="button" className={`${styles.wizardStep} ${ecuStep === step ? styles.wizardStepActive : ""} ${ecuStep > step ? styles.wizardStepComplete : ""}`} onClick={() => setEcuStep(step as 1 | 2 | 3)}>
@@ -783,6 +809,38 @@ export const ProgrammerPortal = () => {
                 )}
                 {isSaving && <div className={styles.operationLoader}><PrpServiceLoader ariaLabel={t("common.saving")} /></div>}
               </div>
+              ) : ecuWorkspaceTab === "myEcus" ? (
+                <article className={`${styles.panel} ${styles.submissionAccent}`}>
+                  <div className={styles.panelHeader}><h3>{t("programmerPortal.ecu.myProposals")}</h3><button type="button" onClick={() => void handleRefreshEcuLists()}><RefreshCw size={15} /> {t("common.refresh")}</button></div>
+                  {myEcus.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.ecu.noProposals")}</div> : (
+                    <div className={styles.submissionTable}>
+                      {myEcus.map((ecu) => (
+                        <div className={styles.submissionTableRow} key={`my-ecu-${ecu.id}`}>
+                          <div><span className={styles.rowType}>ECU</span><strong>{ecu.manufacturer} {ecu.model}</strong><small>{[ecu.hardwareNumber && `HW ${ecu.hardwareNumber}`, ecu.softwareNumber && `SW ${ecu.softwareNumber}`].filter(Boolean).join(" · ") || ecu.createdAt.slice(0, 10)}</small></div>
+                          <span className={statusClass(ecu.approvalStatus)}>{ecuStatusLabel(ecu.approvalStatus, t)}</span>
+                          <div>{ecu.approvalStatus === 2 && ecu.rejectionReason && <><span>{t("programmerPortal.ecu.rejectionReason")}</span><strong>{ecu.rejectionReason}</strong></>}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ) : (
+                <article className={`${styles.panel} ${styles.submissionAccent}`}>
+                  <div className={styles.panelHeader}><h3>{t("programmerPortal.ecu.vehicleLinksTitle")}</h3><button type="button" onClick={() => void handleRefreshEcuLists()}><RefreshCw size={15} /> {t("common.refresh")}</button></div>
+                  {myVehicleEcuLinks.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.ecu.noVehicleLinks")}</div> : (
+                    <div className={styles.submissionTable}>
+                      {myVehicleEcuLinks.map((link) => (
+                        <div className={styles.submissionTableRow} key={`my-vehicle-ecu-${link.id}`}>
+                          <div><span className={styles.rowType}>{link.vehicleName}</span><strong>{link.ecuManufacturer} {link.ecuModel}</strong><small>{[link.hardwareNumber && `HW ${link.hardwareNumber}`, link.softwareNumber && `SW ${link.softwareNumber}`].filter(Boolean).join(" · ") || link.createdAt.slice(0, 10)}</small></div>
+                          <span className={statusClass(link.approvalStatus)}>{ecuStatusLabel(link.approvalStatus, t)}</span>
+                          <div>{link.approvalStatus === 2 && link.rejectionReason && <><span>{t("programmerPortal.ecu.rejectionReason")}</span><strong>{link.rejectionReason}</strong></>}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              )}
+            </div>
           ) : activeSection === "agents" ? (
             <div className={`${styles.agentsWorkspace} ${styles.agentsAccent}`}>
               <article className={styles.panel}>
@@ -834,22 +892,7 @@ export const ProgrammerPortal = () => {
               <div className={styles.emptyState}><ShoppingCart size={22} /><span>{t("programmerPortal.agentOrders.noOrders")}</span></div>
             </article>
           ) : activeSection === "submissions" ? (
-            <>
-              <article className={`${styles.panel} ${styles.submissionAccent}`}>
-                <div className={styles.panelHeader}><h3>{t("programmerPortal.ecu.myProposals")}</h3></div>
-                {myEcus.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.ecu.noProposals")}</div> : (
-                  <div className={styles.submissionTable}>
-                    {myEcus.map((ecu) => (
-                      <div className={styles.submissionTableRow} key={`my-ecu-${ecu.id}`}>
-                        <div><span className={styles.rowType}>ECU</span><strong>{ecu.manufacturer} {ecu.model}</strong><small>{[ecu.hardwareNumber && `HW ${ecu.hardwareNumber}`, ecu.softwareNumber && `SW ${ecu.softwareNumber}`].filter(Boolean).join(" · ") || ecu.createdAt.slice(0, 10)}</small></div>
-                        <span className={statusClass(ecu.approvalStatus)}>{ecuStatusLabel(ecu.approvalStatus, t)}</span>
-                        <div>{ecu.approvalStatus === 2 && ecu.rejectionReason && <><span>{t("programmerPortal.ecu.rejectionReason")}</span><strong>{ecu.rejectionReason}</strong></>}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
-              <article className={`${styles.panel} ${styles.submissionAccent}`}>
+            <article className={`${styles.panel} ${styles.submissionAccent}`}>
                 <div className={styles.panelHeader}><h3>{t("programmerPortal.submissions.title")}</h3></div>
                 {ecuEntries.length === 0 && legacyEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
                   <div className={styles.submissionTable}>
@@ -872,7 +915,6 @@ export const ProgrammerPortal = () => {
                   </div>
                 )}
               </article>
-            </>
           ) : (
             <article className={`${styles.panel} ${styles.reportAccent}`}><div className={styles.panelHeader}><h3>{t("programmerPortal.report.title")}</h3></div><div className={styles.reportVisual}><BarChart3 size={28} /><div><strong>{t("programmerPortal.report.preparing")}</strong><span>{t("programmerPortal.report.comingSoon")}</span></div></div></article>
           )}

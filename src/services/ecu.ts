@@ -47,6 +47,11 @@ export const getVehicleEcuLinks = async (vehicleDefinitionId: number): Promise<V
   return Array.isArray(response.data) ? response.data : [];
 };
 
+export const getMyVehicleEcuLinks = async (): Promise<VehicleEcuDto[]> => {
+  const response = await api.get("/ecu/vehicle-links/mine");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
 export const getAllVehicleEcuLinks = async (): Promise<VehicleEcuDto[]> => {
   const response = await api.get("/ecu/vehicle-links/admin/all");
   return Array.isArray(response.data) ? response.data : [];

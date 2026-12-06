@@ -5781,8 +5781,13 @@
       "statusApproved": "approved",
       "statusRejected": "rejected",
       "statusInactive": "inactive",
+      "workspaceTabs": "Vehicle and ECU workspace sections",
+      "workflowTab": "Add vehicle and ECU",
       "myProposals": "ECUs I submitted",
       "noProposals": "You have not submitted any ECUs yet.",
+      "vehicleLinksTab": "My vehicle–ECU links",
+      "vehicleLinksTitle": "Vehicles and ECUs I submitted",
+      "noVehicleLinks": "You have not submitted any vehicle–ECU links yet.",
       "rejectionReason": "Rejection reason",
       "noApprovedEcus": "No approved and active ECUs are available yet. An Admin must approve an ECU before it can be linked to a vehicle.",
       "pendingEcuCount": "ECUs awaiting approval: {{count}}. They will be selectable after Admin approval."
