@@ -35,6 +35,7 @@ const errorTranslationKey = (code: string | null) => {
     case "OTP_LOCKED": return "OTP.errors.locked";
     case "OTP_RATE_LIMITED": return "OTP.errors.rateLimited";
     case "OTP_NOT_CONFIGURED": return "OTP.errors.notConfigured";
+    case "OTP_EMAIL_FAILED": return "OTP.errors.emailFailed";
     case "PAGE_PERMISSION_REQUIRED": return "OTP.errors.permissionRequired";
     default: return "OTP.errors.generic";
   }
@@ -132,6 +133,8 @@ export const OtpGateProvider = ({ children }: { children: ReactNode }) => {
     try {
       const response = await api.post<PageOtpRequestResponse>(
         `/page-otp/${encodeURIComponent(gate.permissionKey)}/request`,
+        undefined,
+        { timeout: 60_000 },
       );
       const result = response.data;
       setRequested(true);

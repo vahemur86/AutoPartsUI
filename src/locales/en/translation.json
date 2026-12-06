@@ -5053,6 +5053,7 @@
       "locked": "OTP requests are locked for this page. Contact your SuperAdmin.",
       "rateLimited": "Too many OTP requests. Please wait before trying again.",
       "notConfigured": "OTP is not configured for this page.",
+      "emailFailed": "Could not send the OTP email. Please try again or contact your SuperAdmin.",
       "permissionRequired": "You do not have permission to access this page.",
       "generic": "The OTP operation failed. Please try again.",
       "statusUnavailable": "Could not verify page access. Retry before continuing."
