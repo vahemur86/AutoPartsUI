@@ -82,16 +82,6 @@ export const getAllVehicleEcuServices = async (): Promise<VehicleEcuServiceDto[]
   return Array.isArray(response.data) ? response.data : [];
 };
 
-export const approveVehicleEcuService = async (id: number): Promise<VehicleEcuServiceDto> => {
-  const response = await api.post(`/ecu/service-link/${id}/approve`);
-  return response.data;
-};
-
-export const rejectVehicleEcuService = async (id: number, reason: string): Promise<VehicleEcuServiceDto> => {
-  const response = await api.post(`/ecu/service-link/${id}/reject`, { id, reason });
-  return response.data;
-};
-
 export const submitEcuProgrammerPricing = async (payload: {
   vehicleEcuServiceId: number;
   programmerPrice: number;

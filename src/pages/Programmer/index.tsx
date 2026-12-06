@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -9,7 +9,7 @@ import {
   getMyProgrammerReport,
   getMyProgrammingPricing,
   getProgrammingServices,
-  getVehicleDefinitionLookups,
+  getFilteredVehicleDefinitionLookups,
   searchVehicleDefinitions,
   updateMyProgrammingCost,
 } from "@/services/settings/programmingPricing";
@@ -129,6 +129,7 @@ export const ProgrammerPage = () => {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ProgrammerTab>("add");
   const [reportDateTo, setReportDateTo] = useState(() => toDateInputValue(new Date()));
+  const lookupRequestId = useRef(0);
   const [reportDateFrom, setReportDateFrom] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() - 30);
@@ -151,10 +152,11 @@ export const ProgrammerPage = () => {
     [authUser?.username],
   );
 
-  const years = useMemo(() => {
+  const calendarYears = useMemo(() => {
     const currentYear = new Date().getFullYear();
     return Array.from({ length: 40 }, (_, index) => currentYear - index);
   }, []);
+  const years = lookups.years?.length ? lookups.years : calendarYears;
   const currentApiLanguageCode = useMemo(
     () => mapI18nCodeToApiCode(i18n.language),
     [i18n.language],
@@ -184,18 +186,16 @@ export const ProgrammerPage = () => {
     [hasAllVehicleParams, selectedServiceId, serviceCost, sellingPrice],
   );
 
-  const loadPageData = async (langCode: string) => {
+  const loadPageData = async () => {
     setIsBootstrapping(true);
     try {
-      const [lookupData, servicesData, entriesData, ecuData, ecuPricingData] = await Promise.all([
-        getVehicleDefinitionLookups(langCode),
+      const [servicesData, entriesData, ecuData, ecuPricingData] = await Promise.all([
         getProgrammingServices(),
         getMyProgrammingPricing(),
         searchEcus(),
         getMyEcuPricing(),
       ]);
 
-      setLookups(lookupData);
       setEcus(ecuData.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive));
       setEcuEntries(ecuPricingData);
       setServices(
@@ -268,7 +268,7 @@ export const ProgrammerPage = () => {
   }, [dispatch, languagesState.isLoading, languagesState.languages.length]);
 
   useEffect(() => {
-    void loadPageData(currentApiLanguageCode);
+    void loadPageData();
   }, [currentApiLanguageCode]);
 
   useEffect(() => {
@@ -284,7 +284,7 @@ export const ProgrammerPage = () => {
       getVehicleEcuServices(resolvedVehicleId),
     ]).then(([links, mapping]) => {
       setEcuVehicleLinks(links);
-      setEcuVehicleServices(mapping.filter((item) => item.approvalStatus === 1 && item.isActive));
+      setEcuVehicleServices(mapping.filter((item) => item.isActive));
     }).catch(() => {
       setEcuVehicleLinks([]);
       setEcuVehicleServices([]);
@@ -318,42 +318,25 @@ export const ProgrammerPage = () => {
   }, [brandId, modelId, selectedYears, selectedFuelTypeIds, selectedEngineIds, currentApiLanguageCode]);
 
   useEffect(() => {
-    const selectedBrandId = Number(brandId);
-    if (!selectedBrandId) {
-      return;
-    }
-
-    const loadBrandLookups = async () => {
-      try {
-        const lookupData = await getVehicleDefinitionLookups(
-          currentApiLanguageCode,
-          selectedBrandId,
-        );
-        setLookups((previous) => ({
-          brands: lookupData.brands.length > 0 ? lookupData.brands : previous.brands,
-          models: lookupData.models.length > 0 ? lookupData.models : previous.models,
-          trimNames:
-            lookupData.trimNames.length > 0
-              ? lookupData.trimNames
-              : previous.trimNames,
-          fuelTypes:
-            lookupData.fuelTypes.length > 0
-              ? lookupData.fuelTypes
-              : previous.fuelTypes,
-          engines: lookupData.engines.length > 0 ? lookupData.engines : previous.engines,
-          markets: lookupData.markets.length > 0 ? lookupData.markets : previous.markets,
-          driveTypes:
-            lookupData.driveTypes.length > 0
-              ? lookupData.driveTypes
-              : previous.driveTypes,
-        }));
-      } catch {
-        // Keep previous lookups; avoid noisy errors on each brand change.
-      }
+    const requestId = ++lookupRequestId.current;
+    void getFilteredVehicleDefinitionLookups({
+      ...(brandId ? { brandId: Number(brandId) } : {}),
+      ...(modelId ? { modelId: Number(modelId) } : {}),
+      ...(selectedFuelTypeIds.length ? { fuelTypeIds: selectedFuelTypeIds.map(Number) } : {}),
+      ...(selectedEngineIds.length ? { engineIds: selectedEngineIds.map(Number) } : {}),
+      ...(selectedMarketIds.length ? { marketIds: selectedMarketIds.map(Number) } : {}),
+      ...(selectedYears.length ? { years: selectedYears.map(Number) } : {}),
+      lang: currentApiLanguageCode,
+    }).then((data) => {
+      if (requestId === lookupRequestId.current) setLookups(data);
+    }).catch((error: unknown) => {
+      if (requestId === lookupRequestId.current)
+        toast.error(error instanceof Error ? error.message : t("programmerPage.messages.loadDataFailed"));
+    });
+    return () => {
+      lookupRequestId.current += 1;
     };
-
-    void loadBrandLookups();
-  }, [brandId, currentApiLanguageCode]);
+  }, [brandId, modelId, selectedFuelTypeIds, selectedEngineIds, selectedMarketIds, selectedYears, currentApiLanguageCode, t]);
 
   const resetVehicleFilters = () => {
     setBrandId("");
@@ -557,8 +540,8 @@ export const ProgrammerPage = () => {
     setIsSaving(true);
     try {
       await linkVehicleEcuService(vehicleEcu.id, serviceId);
-      toast.success(t("ecuPage.messages.serviceLinkSubmitted"));
-      setEcuVehicleServices(await getVehicleEcuServices(ecuVehicleDefinitionId));
+      toast.success(t("programmerPortal.ecu.serviceLinked"));
+      setEcuVehicleServices((await getVehicleEcuServices(ecuVehicleDefinitionId)).filter((mapping) => mapping.isActive));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("ecuPage.messages.serviceLinkFailed"));
     } finally {

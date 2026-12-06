@@ -69,9 +69,57 @@ export const getVehicleDefinitionLookups = async (
       driveTypes: Array.isArray(response.data?.driveTypes)
         ? response.data.driveTypes
         : [],
+      years: Array.isArray(response.data?.years) ? response.data.years : [],
     };
   } catch (error: unknown) {
     throw new Error(getApiErrorMessage(error, "Failed to load vehicle lookups."));
+  }
+};
+
+export const getFilteredVehicleDefinitionLookups = async (
+  params: VehicleDefinitionSearchParams,
+): Promise<VehicleDefinitionLookups> => {
+  try {
+    const response = await api.get("/lookups/vehicle-definitions/filtered", {
+      params: {
+        brandId: params.brandId,
+        modelId: params.modelId,
+        trimNameId: params.trimNameId,
+        fuelTypeIds: params.fuelTypeIds ?? (params.fuelTypeId ? [params.fuelTypeId] : undefined),
+        engineIds: params.engineIds ?? (params.engineId ? [params.engineId] : undefined),
+        marketIds: params.marketIds ?? (params.marketId ? [params.marketId] : undefined),
+        driveTypeId: params.driveTypeId,
+        years: params.years ?? (params.year ? [params.year] : undefined),
+        hpMin: params.hpMin,
+        hpMax: params.hpMax,
+        lang: toApiLang(params.lang ?? "hy"),
+      },
+      paramsSerializer: {
+        serialize: (queryParams) => {
+          const query = new URLSearchParams();
+          Object.entries(queryParams).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((item) => query.append(key, String(item)));
+            } else if (value !== undefined && value !== null) {
+              query.append(key, String(value));
+            }
+          });
+          return query.toString();
+        },
+      },
+    });
+    return {
+      brands: Array.isArray(response.data?.brands) ? response.data.brands : [],
+      models: Array.isArray(response.data?.models) ? response.data.models : [],
+      trimNames: Array.isArray(response.data?.trimNames) ? response.data.trimNames : [],
+      fuelTypes: Array.isArray(response.data?.fuelTypes) ? response.data.fuelTypes : [],
+      engines: Array.isArray(response.data?.engines) ? response.data.engines : [],
+      markets: Array.isArray(response.data?.markets) ? response.data.markets : [],
+      driveTypes: Array.isArray(response.data?.driveTypes) ? response.data.driveTypes : [],
+      years: Array.isArray(response.data?.years) ? response.data.years : [],
+    };
+  } catch (error: unknown) {
+    throw new Error(getApiErrorMessage(error, "Failed to load matching vehicle filter options."));
   }
 };
 

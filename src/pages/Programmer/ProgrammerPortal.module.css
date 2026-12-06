@@ -86,6 +86,9 @@
 .content { min-width: 0; }
 .sectionHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 4px 12px; }
 .sectionHeading h2 { margin: 2px 0 0; font-size: 24px; color: #e5d29a; }
+.ecuPageHeading { display: flex; align-items: center; gap: 9px; }
+.ecuPageHeading svg { color: var(--portal-primary); filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.35)); }
+.ecuPageDescription { margin: 5px 0 0; color: #b7c0b5; font-size: 12px; line-height: 1.45; }
 .loadingCard, .panel { border: 1px solid var(--portal-border); border-radius: 14px; background: var(--portal-card); box-shadow: 0 10px 28px rgba(41, 57, 48, 0.06); }
 .loadingCard { min-height: 240px; display: grid; place-items: center; overflow: hidden; color: #7b887f; }
 .loadingCard :global([class*="loader"]) { min-height: 220px; width: 100%; }
@@ -145,12 +148,33 @@
 .orderStatusTabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 3px; }
 .orderStatusTabs button { min-height: 36px; flex: 0 0 auto; border: 1px solid var(--portal-border); border-radius: 999px; padding: 0 11px; background: transparent; color: #b7c0b5; cursor: pointer; }
 .orderStatusActive { border-color: rgba(34, 211, 238, 0.48) !important; background: rgba(34, 211, 238, 0.1) !important; color: #a5f3fc !important; }
+.ecuWorkspaceTabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 12px; border-bottom: 1px solid var(--portal-border); }
+.ecuWorkspaceTabs button { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; padding: 0 16px; background: transparent; color: #b7c0b5; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: color 180ms ease, background 180ms ease, transform 180ms ease; }
+.ecuWorkspaceTabs button svg { color: var(--portal-primary); transition: transform 180ms ease, filter 180ms ease; }
+.ecuWorkspaceTabs button:hover { transform: translateY(-1px); color: #e5d29a; background: rgba(196, 169, 106, 0.06); }
+.ecuWorkspaceTabs button:hover svg { transform: scale(1.1); filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.55)); }
+.ecuWorkspaceTabs button:focus-visible { outline: 2px solid var(--portal-primary); outline-offset: -2px; }
+.ecuWorkspaceTabs .ecuWorkspaceTabActive { border-bottom-color: var(--portal-primary); background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.08)); color: #a5f3fc; }
+.ecuWorkspaceTabs .ecuWorkspaceTabActive svg { filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.45)); }
 .orderStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .orderStats div { display: grid; gap: 3px; border: 1px solid var(--portal-border); border-radius: 10px; padding: 10px; background: rgba(27, 35, 29, 0.7); }
 .orderStats span { color: #b7c0b5; font-size: 11px; }
 .orderStats strong { font-size: 19px; }
 
 .ecuWizard { display: grid; gap: 12px; }
+.vehicleLinkList { display: grid; gap: 12px; }
+.vehicleLinkCard { display: grid; gap: 12px; border: 1px solid var(--portal-border); border-left: 3px solid rgba(34, 211, 238, 0.6); border-radius: 10px; padding: 14px; background: rgba(13, 18, 14, 0.46); }
+.vehicleLinkHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vehicleLinkHeader > div { display: grid; gap: 4px; }
+.vehicleLinkHeader > div > strong { color: #f0eadb; }
+.vehicleLinkHeader small { color: #b7c0b5; }
+.vehicleLinkServices { display: grid; gap: 10px; border-top: 1px solid var(--portal-border); padding-top: 12px; }
+.vehicleLinkServices h4 { margin: 0; color: #e5d29a; font-size: 14px; }
+.vehicleLinkService { display: grid; gap: 10px; border: 1px solid rgba(196, 169, 106, 0.16); padding: 12px; background: rgba(27, 35, 29, 0.56); }
+.vehicleLinkServiceHeader { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vehicleLinkPriceForm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
+.vehicleLinkAddService { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.vehicleLinkNotice { color: #c6c1b2; font-size: 12px; line-height: 1.5; }
 
 .agentsAccent,
 .orderAccent,
@@ -247,6 +271,17 @@
 .ecuModeCard span { color: #b7c0b5; font-size: 11px; }
 .ecuModeActive { border-color: rgba(34, 211, 238, 0.58); background: rgba(34, 211, 238, 0.11); box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.1); }
 .ecuStepForm { border-top: 1px solid var(--portal-border); padding-top: 12px; }
+.ecuProposalField { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.ecuFieldLabelRow { min-height: 20px; display: flex; align-items: center; gap: 7px; }
+.ecuFieldLabel { color: #d7ddcf; font-size: 12px; font-weight: 750; line-height: 1.3; }
+.ecuProposalField :global(input) { min-height: 42px; transition: border-color 160ms ease, box-shadow 160ms ease; }
+.ecuProposalField :global(input:focus-visible) { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12); }
+.ecuFieldInfo { position: relative; display: inline-flex; flex: 0 0 auto; }
+.ecuFieldInfo summary { width: 22px; height: 22px; display: grid; place-items: center; border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 50%; background: rgba(34, 211, 238, 0.08); color: #a5f3fc; cursor: pointer; list-style: none; transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease; }
+.ecuFieldInfo summary::-webkit-details-marker { display: none; }
+.ecuFieldInfo summary:hover, .ecuFieldInfo[open] summary { transform: scale(1.06); background: rgba(34, 211, 238, 0.16); box-shadow: 0 0 12px rgba(34, 211, 238, 0.18); }
+.ecuFieldInfo summary:focus-visible { outline: 2px solid var(--portal-primary); outline-offset: 2px; }
+.ecuFieldInfoText { position: absolute; z-index: 15; top: 28px; left: 0; width: min(270px, 72vw); border: 1px solid rgba(34, 211, 238, 0.25); border-radius: 9px; padding: 9px 11px; background: #17211b; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); color: #e3e9e1; font-size: 11px; font-weight: 500; line-height: 1.5; animation: ecuInfoReveal 160ms ease-out both; }
 .serviceCardActive { border-color: rgba(34, 211, 238, 0.58); background: rgba(34, 211, 238, 0.11); }
 
 .formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -293,11 +328,15 @@
   .submissionTableRow small { color: #b7c0b5; }
 .submissionTableRow > div > span:not(.rowType) { color: #b7c0b5; font-size: 11px; }
 .rowType { width: fit-content; border-radius: 999px; padding: 3px 7px; background: #edf4ef; color: #47715d; font-size: 9px; font-weight: 800; }
-.statusPending, .statusApproved, .statusRejected, .statusInactive { width: fit-content; border-radius: 999px; padding: 5px 8px; font-size: 11px; font-weight: 800; }
-.statusPending { background: #fff4d6; color: #94691a; }
-.statusApproved { background: #e5f3eb; color: #25704f; }
-.statusRejected { background: #fbeaea; color: #9a4747; }
-.statusInactive { background: #edf0ed; color: #778178; }
+.statusPending, .statusApproved, .statusRejected, .statusInactive { width: fit-content; min-height: 26px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; animation: ecuStatusReveal 260ms ease-out both; transition: transform 160ms ease, box-shadow 160ms ease; }
+.statusPending:hover, .statusApproved:hover, .statusRejected:hover, .statusInactive:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30, 45, 35, 0.12); }
+.statusPending svg, .statusApproved svg, .statusRejected svg, .statusInactive svg { flex: 0 0 auto; animation: ecuStatusIconReveal 360ms ease-out both; }
+.statusPending { border-color: rgba(148, 105, 26, 0.2); background: #fff4d6; color: #94691a; }
+.statusPending svg { animation: ecuPendingStatusPulse 1.8s ease-in-out infinite; }
+.statusApproved { border-color: rgba(37, 112, 79, 0.18); background: #e5f3eb; color: #25704f; }
+.statusRejected { border-color: rgba(154, 71, 71, 0.18); background: #fbeaea; color: #9a4747; }
+.statusInactive { border-color: rgba(119, 129, 120, 0.18); background: #edf0ed; color: #778178; }
+.vehicleLinkPriceStatus { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #c6c1b2; font-size: 12px; }
 
 .mobileNavigation { display: none; }
 
@@ -345,6 +384,11 @@
   .layout, .layoutCollapsed { display: block; min-height: auto; }
   .sidebar { display: none; }
   .sectionHeading h2 { color: #24352c; }
+  .ecuPageDescription { color: #6d7971; }
+  .ecuFieldLabel { color: #35463c; }
+  .ecuFieldInfo summary { border-color: rgba(31, 114, 87, 0.24); background: #edf6f1; color: #1f7257; }
+  .ecuFieldInfoText { border-color: #dce8df; background: #ffffff; color: #35463c; box-shadow: 0 8px 20px rgba(32, 41, 56, 0.12); }
+  .vehicleLinkPriceStatus { color: #6d7971; }
   .panel { background: #ffffff; color: #24352c; }
   .panelHeader h3 { color: #24352c; }
   .kpiCard, .actionCard, .selectionSummary, .submissionTableRow, .serviceCard { background: #ffffff; color: #24352c; }
@@ -379,6 +423,14 @@
   .submissionRow > strong { grid-column: 1 / -1; }
   .submissionTableRow { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
   .submissionTableRow > div:nth-child(2), .submissionTableRow > div:nth-child(3) { display: none; }
+  .ecuWorkspaceTabs button { min-height: 42px; padding: 0 12px; font-size: 12px; }
+  .vehicleLinkPriceForm, .vehicleLinkAddService { grid-template-columns: 1fr; }
+  .vehicleLinkCard, .vehicleLinkService { border-color: #e5e9e3; background: #ffffff; color: #24352c; }
+  .vehicleLinkHeader > div > strong { color: #24352c; }
+  .vehicleLinkHeader small, .vehicleLinkNotice { color: #6d7971; }
+  .vehicleLinkServices { border-color: #e5e9e3; }
+  .vehicleLinkServices h4 { color: #1f7257; }
+  .vehicleLinkPriceForm button, .vehicleLinkAddService button { min-height: 44px; }
   .mobileNavigation { position: fixed; z-index: 40; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 8px; height: 62px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #e5e9e3; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 8px 26px rgba(32, 41, 56, 0.12); backdrop-filter: blur(12px); }
   .mobileNavigation button { display: grid; place-items: center; align-content: center; gap: 3px; border: 0; background: transparent; color: #7a867f; font-size: 9px; cursor: pointer; }
   .mobileNavigation button.mobileNavActive { color: var(--portal-primary); }
@@ -487,6 +539,26 @@
   100% { transform: translateX(36%); }
 }
 
+@keyframes ecuInfoReveal {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ecuStatusReveal {
+  from { opacity: 0; transform: translateY(3px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ecuStatusIconReveal {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ecuPendingStatusPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .brandMarkCar,
   .brandMarkPulse,
@@ -509,7 +581,18 @@
   .actionCard,
   .kpiCard,
   .ecuStep,
-  .wizardStep {
+  .wizardStep,
+  .ecuWorkspaceTabs button,
+  .ecuFieldInfo summary,
+  .ecuFieldInfoText,
+  .statusPending,
+  .statusApproved,
+  .statusRejected,
+  .statusInactive,
+  .statusPending svg,
+  .statusApproved svg,
+  .statusRejected svg,
+  .statusInactive svg {
     animation: none;
     transition: none;
   }

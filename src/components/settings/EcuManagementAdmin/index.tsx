@@ -6,13 +6,11 @@ import {
   approveEcu,
   approveEcuProgrammerPricing,
   approveVehicleEcuLink,
-  approveVehicleEcuService,
   getAllEcuPricing,
   getAllVehicleEcuLinks,
   getAllVehicleEcuServices,
   rejectEcu,
   rejectVehicleEcuLink,
-  rejectVehicleEcuService,
   rejectEcuProgrammerPricing,
   searchEcus,
 } from "@/services/ecu";
@@ -154,28 +152,6 @@ export const EcuManagementAdmin = () => {
     }
   };
 
-  const handleApproveServiceLink = async (id: number) => {
-    setIsLoading(true);
-    try {
-      await approveVehicleEcuService(id);
-      await load();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleRejectServiceLink = async (id: number) => {
-    const reason = window.prompt(t("ecuPage.messages.rejectReasonRequired"));
-    if (!reason?.trim()) return;
-    setIsLoading(true);
-    try {
-      await rejectVehicleEcuService(id, reason);
-      await load();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const ecuStatus = (status: number) => ["Pending", "Approved", "Rejected", "Inactive"][status] ?? "-";
   const pricingStatus = (status: number) => ["Submitted", "Approved", "Rejected", "Inactive"][status] ?? "-";
 
@@ -274,7 +250,6 @@ export const EcuManagementAdmin = () => {
                   <TableCell asHeader>{t("ecuPage.table.ecu")}</TableCell>
                   <TableCell asHeader>{t("ecuPage.table.service")}</TableCell>
                   <TableCell asHeader>{t("ecuPage.table.status")}</TableCell>
-                  <TableCell asHeader>{t("common.actions")}</TableCell>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -283,15 +258,7 @@ export const EcuManagementAdmin = () => {
                     <TableCell>{link.vehicleName || `Vehicle #${link.vehicleDefinitionId}`}</TableCell>
                     <TableCell>{link.ecuManufacturer} {link.ecuModel}</TableCell>
                     <TableCell>{link.serviceName}</TableCell>
-                    <TableCell>{ecuStatus(link.approvalStatus)}</TableCell>
-                    <TableCell>
-                      {link.approvalStatus === 0 && (
-                        <>
-                          <Button size="small" variant="primary" onClick={() => void handleApproveServiceLink(link.id)}>{t("common.approve")}</Button>
-                          <Button size="small" variant="secondary" onClick={() => void handleRejectServiceLink(link.id)}>{t("common.reject")}</Button>
-                        </>
-                      )}
-                    </TableCell>
+                    <TableCell>{link.isActive ? t("common.active") : ecuStatus(link.approvalStatus)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

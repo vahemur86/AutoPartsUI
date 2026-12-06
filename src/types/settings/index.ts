@@ -578,6 +578,7 @@ export interface VehicleDefinitionLookups {
   engines: VehicleLookupItem[];
   markets: VehicleLookupItem[];
   driveTypes: VehicleLookupItem[];
+  years?: number[];
 }
 
 export interface VehicleDefinitionSearchItem {
@@ -598,9 +599,11 @@ export interface VehicleDefinitionSearchParams {
   modelId?: number;
   trimNameId?: number;
   fuelTypeId?: number;
+  fuelTypeIds?: number[];
   engineId?: number;
   engineIds?: number[];
   marketId?: number;
+  marketIds?: number[];
   driveTypeId?: number;
   hpMin?: number;
   hpMax?: number;
