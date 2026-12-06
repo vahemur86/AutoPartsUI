@@ -573,6 +573,7 @@ export interface VehicleLookupModelItem extends VehicleLookupItem {
 export interface VehicleDefinitionLookups {
   brands: VehicleLookupItem[];
   models: VehicleLookupModelItem[];
+  trimNames: VehicleLookupItem[];
   fuelTypes: VehicleLookupItem[];
   engines: VehicleLookupItem[];
   markets: VehicleLookupItem[];
@@ -583,6 +584,7 @@ export interface VehicleDefinitionSearchItem {
   id: number;
   brand: VehicleLookupItem;
   model: VehicleLookupItem;
+  trimName?: VehicleLookupItem | null;
   fuelType: VehicleLookupItem;
   engine: VehicleLookupItem;
   market: VehicleLookupItem;
@@ -594,9 +596,17 @@ export interface VehicleDefinitionSearchItem {
 export interface VehicleDefinitionSearchParams {
   brandId?: number;
   modelId?: number;
+  trimNameId?: number;
   fuelTypeId?: number;
   engineId?: number;
+  engineIds?: number[];
+  marketId?: number;
+  driveTypeId?: number;
+  hpMin?: number;
+  hpMax?: number;
   year?: number;
+  years?: number[];
+  search?: string;
   page?: number;
   pageSize?: number;
   lang?: string;

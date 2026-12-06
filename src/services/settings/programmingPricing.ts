@@ -58,6 +58,9 @@ export const getVehicleDefinitionLookups = async (
     return {
       brands: Array.isArray(response.data?.brands) ? response.data.brands : [],
       models: Array.isArray(response.data?.models) ? response.data.models : [],
+      trimNames: Array.isArray(response.data?.trimNames)
+        ? response.data.trimNames
+        : [],
       fuelTypes: Array.isArray(response.data?.fuelTypes)
         ? response.data.fuelTypes
         : [],
@@ -76,12 +79,25 @@ export const searchVehicleDefinitions = async (
   params: VehicleDefinitionSearchParams,
 ): Promise<VehicleDefinitionSearchResponse> => {
   try {
-    const response = await api.get("/vehicle-definitions/search", {
+    const response = await api.get("/vehicle-definitions", {
       params: {
         ...params,
         lang: toApiLang(params.lang ?? "hy"),
         page: params.page ?? 1,
         pageSize: params.pageSize ?? 20,
+      },
+      paramsSerializer: {
+        serialize: (queryParams) => {
+          const query = new URLSearchParams();
+          Object.entries(queryParams).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((item) => query.append(key, String(item)));
+            } else if (value !== undefined && value !== null) {
+              query.append(key, String(value));
+            }
+          });
+          return query.toString();
+        },
       },
     });
 

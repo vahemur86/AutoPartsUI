@@ -10,6 +10,7 @@ import {
   getMyProgrammingPricing,
   getProgrammingServices,
   getVehicleDefinitionLookups,
+  searchVehicleDefinitions,
   updateMyProgrammingCost,
 } from "@/services/settings/programmingPricing";
 import {
@@ -38,12 +39,29 @@ import { mapApiCodeToI18nCode, mapI18nCodeToApiCode } from "@/utils/languageMapp
 
 import styles from "./Programmer.module.css";
 import { normalizeProgrammerReport } from "./reportUtils";
+import {
+  createEcu,
+  getMyEcuPricing,
+  getVehicleEcuLinks,
+  getVehicleEcuServices,
+  linkVehicleEcu,
+  linkVehicleEcuService,
+  searchEcus,
+  submitEcuProgrammerPricing,
+} from "@/services/ecu";
+import type {
+  EcuDto,
+  EcuProgrammerPricingDto,
+  VehicleEcuDto,
+  VehicleEcuServiceDto,
+} from "@/types/ecu";
 
-type ProgrammerTab = "add" | "entries" | "report";
+type ProgrammerTab = "add" | "ecu" | "entries" | "report";
 
 const defaultLookups: VehicleDefinitionLookups = {
   brands: [],
   models: [],
+  trimNames: [],
   fuelTypes: [],
   engines: [],
   markets: [],
@@ -74,6 +92,22 @@ export const ProgrammerPage = () => {
   const [myEntries, setMyEntries] = useState<ProgrammingPricingEntry[]>([]);
   const [report, setReport] = useState<ProgrammerReportResponse | null>(null);
   const [isLoadingReport, setIsLoadingReport] = useState(false);
+
+  const [ecus, setEcus] = useState<EcuDto[]>([]);
+  const [ecuEntries, setEcuEntries] = useState<EcuProgrammerPricingDto[]>([]);
+  const [ecuVehicleLinks, setEcuVehicleLinks] = useState<VehicleEcuDto[]>([]);
+  const [ecuVehicleServices, setEcuVehicleServices] = useState<VehicleEcuServiceDto[]>([]);
+  const [ecuVehicleDefinitionId, setEcuVehicleDefinitionId] = useState(0);
+  const [ecuManufacturer, setEcuManufacturer] = useState("");
+  const [ecuModel, setEcuModel] = useState("");
+  const [ecuHardwareNumber, setEcuHardwareNumber] = useState("");
+  const [ecuSoftwareNumber, setEcuSoftwareNumber] = useState("");
+  const [ecuDescription, setEcuDescription] = useState("");
+  const [selectedEcuId, setSelectedEcuId] = useState("");
+  const [selectedVehicleEcuServiceId, setSelectedVehicleEcuServiceId] = useState("");
+  const [ecuProgrammerPrice, setEcuProgrammerPrice] = useState("");
+  const [ecuSellingPrice, setEcuSellingPrice] = useState("");
+  const [ecuNotes, setEcuNotes] = useState("");
 
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -153,13 +187,17 @@ export const ProgrammerPage = () => {
   const loadPageData = async (langCode: string) => {
     setIsBootstrapping(true);
     try {
-      const [lookupData, servicesData, entriesData] = await Promise.all([
+      const [lookupData, servicesData, entriesData, ecuData, ecuPricingData] = await Promise.all([
         getVehicleDefinitionLookups(langCode),
         getProgrammingServices(),
         getMyProgrammingPricing(),
+        searchEcus(),
+        getMyEcuPricing(),
       ]);
 
       setLookups(lookupData);
+      setEcus(ecuData.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive));
+      setEcuEntries(ecuPricingData);
       setServices(
         servicesData.filter(
           (service) =>
@@ -234,6 +272,52 @@ export const ProgrammerPage = () => {
   }, [currentApiLanguageCode]);
 
   useEffect(() => {
+    const resolvedVehicleId = ecuVehicleDefinitionId;
+    if (!resolvedVehicleId) {
+      setEcuVehicleLinks([]);
+      setEcuVehicleServices([]);
+      return;
+    }
+
+    void Promise.all([
+      getVehicleEcuLinks(resolvedVehicleId),
+      getVehicleEcuServices(resolvedVehicleId),
+    ]).then(([links, mapping]) => {
+      setEcuVehicleLinks(links);
+      setEcuVehicleServices(mapping.filter((item) => item.approvalStatus === 1 && item.isActive));
+    }).catch(() => {
+      setEcuVehicleLinks([]);
+      setEcuVehicleServices([]);
+    });
+  }, [ecuVehicleDefinitionId]);
+
+  useEffect(() => {
+    const selectedBrandId = Number(brandId);
+    const selectedModelId = Number(modelId);
+    const selectedYear = selectedYears.length > 0 ? Number(selectedYears[0]) : 0;
+    const selectedFuelId = selectedFuelTypeIds.length > 0 ? Number(selectedFuelTypeIds[0]) : 0;
+    const selectedEngineId = selectedEngineIds.length > 0 ? Number(selectedEngineIds[0]) : 0;
+
+    if (!selectedBrandId || !selectedModelId || !selectedYear || !selectedFuelId || !selectedEngineId) {
+      setEcuVehicleDefinitionId(0);
+      return;
+    }
+
+    void searchVehicleDefinitions({
+      brandId: selectedBrandId,
+      modelId: selectedModelId,
+      fuelTypeId: selectedFuelId,
+      engineId: selectedEngineId,
+      year: selectedYear,
+      page: 1,
+      pageSize: 20,
+      lang: currentApiLanguageCode,
+    }).then((response) => {
+      setEcuVehicleDefinitionId(response.results[0]?.id ?? 0);
+    }).catch(() => setEcuVehicleDefinitionId(0));
+  }, [brandId, modelId, selectedYears, selectedFuelTypeIds, selectedEngineIds, currentApiLanguageCode]);
+
+  useEffect(() => {
     const selectedBrandId = Number(brandId);
     if (!selectedBrandId) {
       return;
@@ -248,6 +332,10 @@ export const ProgrammerPage = () => {
         setLookups((previous) => ({
           brands: lookupData.brands.length > 0 ? lookupData.brands : previous.brands,
           models: lookupData.models.length > 0 ? lookupData.models : previous.models,
+          trimNames:
+            lookupData.trimNames.length > 0
+              ? lookupData.trimNames
+              : previous.trimNames,
           fuelTypes:
             lookupData.fuelTypes.length > 0
               ? lookupData.fuelTypes
@@ -363,6 +451,116 @@ export const ProgrammerPage = () => {
           ? error.message
           : t("programmerPage.messages.createFailed"),
       );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSubmitEcuProposal = async () => {
+    if (!ecuManufacturer.trim() || !ecuModel.trim()) {
+      toast.error(t("ecuPage.messages.requiredManufacturerModel"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const ecu = await createEcu({
+        manufacturer: ecuManufacturer,
+        model: ecuModel,
+        hardwareNumber: ecuHardwareNumber.trim() || undefined,
+        softwareNumber: ecuSoftwareNumber.trim() || undefined,
+        description: ecuDescription.trim() || undefined,
+      });
+      toast.success(t("ecuPage.messages.ecuSubmitted"));
+      setEcuManufacturer("");
+      setEcuModel("");
+      setEcuHardwareNumber("");
+      setEcuSoftwareNumber("");
+      setEcuDescription("");
+      setEcus((previous) =>
+        ecu.approvalStatus === 1 && ecu.isActive
+          ? [...previous, ecu]
+          : previous,
+      );
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("ecuPage.messages.ecuSubmitFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSubmitEcuPricing = async () => {
+    const ecuId = Number(selectedEcuId);
+    const mappingId = Number(selectedVehicleEcuServiceId);
+    const programmerPrice = Number(ecuProgrammerPrice);
+    const sellingPrice = Number(ecuSellingPrice);
+
+    if (
+      !ecuVehicleDefinitionId ||
+      !ecuId ||
+      !mappingId ||
+      !Number.isFinite(programmerPrice) ||
+      !Number.isFinite(sellingPrice) ||
+      programmerPrice < 0 ||
+      sellingPrice < 0
+    ) {
+      toast.error(t("ecuPage.messages.invalidEcuPricing"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await submitEcuProgrammerPricing({
+        vehicleEcuServiceId: mappingId,
+        programmerPrice,
+        sellingPrice,
+        notes: ecuNotes.trim() || undefined,
+      });
+      toast.success(t("ecuPage.messages.pricingSubmitted"));
+      setEcuProgrammerPrice("");
+      setEcuSellingPrice("");
+      setEcuNotes("");
+      setEcuEntries(await getMyEcuPricing());
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("ecuPage.messages.pricingSubmitFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleLinkExistingEcu = async () => {
+    const ecuId = Number(selectedEcuId);
+    if (!ecuVehicleDefinitionId || !ecuId) {
+      toast.error(t("ecuPage.messages.selectVehicleAndEcu"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await linkVehicleEcu(ecuVehicleDefinitionId, ecuId);
+      toast.success(t("ecuPage.messages.vehicleLinkSubmitted"));
+      setEcuVehicleLinks(await getVehicleEcuLinks(ecuVehicleDefinitionId));
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("ecuPage.messages.vehicleLinkFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleLinkEcuService = async (serviceId: number) => {
+    const vehicleEcu = ecuVehicleLinks.find((link) => link.ecuId === Number(selectedEcuId));
+    if (!vehicleEcu) {
+      toast.error(t("ecuPage.messages.linkVehicleFirst"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await linkVehicleEcuService(vehicleEcu.id, serviceId);
+      toast.success(t("ecuPage.messages.serviceLinkSubmitted"));
+      setEcuVehicleServices(await getVehicleEcuServices(ecuVehicleDefinitionId));
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("ecuPage.messages.serviceLinkFailed"));
     } finally {
       setIsSaving(false);
     }
@@ -490,6 +688,14 @@ export const ProgrammerPage = () => {
           icon={<Plus size={16} color="#d7c38b" />}
           className={styles.pageTab}
           onClick={() => setActiveTab("add")}
+        />
+        <Tab
+          variant="underline"
+          active={activeTab === "ecu"}
+          text={t("ecuPage.tabs.ecu")}
+          icon={<Cpu size={16} color="#d7c38b" />}
+          className={styles.pageTab}
+          onClick={() => setActiveTab("ecu")}
         />
         <Tab
           variant="underline"
@@ -695,6 +901,160 @@ export const ProgrammerPage = () => {
           </div>
         </article>
       </section>
+      )}
+
+      {activeTab === "ecu" && (
+        <section className={styles.gridSection}>
+          <article className={styles.card}>
+            <h2 className={styles.cardTitle}>{t("ecuPage.sections.proposeEcu")}</h2>
+            <div className={styles.formGrid}>
+              <TextField
+                label={t("ecuPage.fields.manufacturer")}
+                value={ecuManufacturer}
+                onChange={(event) => setEcuManufacturer(event.target.value)}
+                placeholder="Bosch"
+              />
+              <TextField
+                label={t("ecuPage.fields.model")}
+                value={ecuModel}
+                onChange={(event) => setEcuModel(event.target.value)}
+                placeholder="EDC17C50"
+              />
+              <TextField
+                label={t("ecuPage.fields.hardwareNumber")}
+                value={ecuHardwareNumber}
+                onChange={(event) => setEcuHardwareNumber(event.target.value)}
+              />
+              <TextField
+                label={t("ecuPage.fields.softwareNumber")}
+                value={ecuSoftwareNumber}
+                onChange={(event) => setEcuSoftwareNumber(event.target.value)}
+              />
+              <TextField
+                label={t("ecuPage.fields.description")}
+                value={ecuDescription}
+                onChange={(event) => setEcuDescription(event.target.value)}
+              />
+            </div>
+            <div className={styles.actionsRow}>
+              <Button variant="primary" onClick={() => void handleSubmitEcuProposal()} disabled={isSaving}>
+                <Plus size={16} />
+                {t("ecuPage.actions.submitEcu")}
+              </Button>
+            </div>
+          </article>
+
+          <article className={styles.card}>
+            <h2 className={styles.cardTitle}>{t("ecuPage.sections.createPricing")}</h2>
+            <div className={styles.formGrid}>
+              <Select
+                label={t("ecuPage.fields.ecu")}
+                value={selectedEcuId}
+                onChange={(event) => setSelectedEcuId(event.target.value)}
+                placeholder={t("ecuPage.placeholders.selectEcu")}
+                searchable
+              >
+                {ecus.map((ecu) => (
+                  <option key={ecu.id} value={ecu.id}>
+                    {ecu.manufacturer} {ecu.model} {ecu.hardwareNumber ? `HW:${ecu.hardwareNumber}` : ""} {ecu.softwareNumber ? `SW:${ecu.softwareNumber}` : ""}
+                  </option>
+                ))}
+              </Select>
+
+              <Button variant="secondary" onClick={() => void handleLinkExistingEcu()} disabled={isSaving || !ecuVehicleDefinitionId}>
+                {t("ecuPage.actions.linkVehicle")}
+              </Button>
+
+              <Select
+                label={t("ecuPage.fields.service")}
+                value={selectedServiceId}
+                onChange={(event) => setSelectedServiceId(event.target.value)}
+                placeholder={t("ecuPage.placeholders.selectService")}
+                searchable
+              >
+                {services.map((service) => (
+                  <option key={service.id} value={service.id}>{service.name}</option>
+                ))}
+              </Select>
+              <Button
+                variant="secondary"
+                onClick={() => void handleLinkEcuService(Number(selectedServiceId))}
+                disabled={isSaving || !selectedServiceId}
+              >
+                {t("ecuPage.actions.linkService")}
+              </Button>
+
+              <Select
+                label={t("ecuPage.fields.approvedMapping")}
+                value={selectedVehicleEcuServiceId}
+                onChange={(event) => setSelectedVehicleEcuServiceId(event.target.value)}
+                placeholder={t("ecuPage.placeholders.selectMapping")}
+                searchable
+              >
+                {ecuVehicleServices.map((mapping) => (
+                  <option key={mapping.id} value={mapping.id}>
+                    {mapping.ecuManufacturer} {mapping.ecuModel} — {mapping.serviceName}
+                  </option>
+                ))}
+              </Select>
+
+              <TextField
+                label={t("ecuPage.fields.programmerPrice")}
+                type="number"
+                min="0"
+                step="0.01"
+                value={ecuProgrammerPrice}
+                onChange={(event) => setEcuProgrammerPrice(event.target.value)}
+              />
+              <TextField
+                label={t("ecuPage.fields.sellingPrice")}
+                type="number"
+                min="0"
+                step="0.01"
+                value={ecuSellingPrice}
+                onChange={(event) => setEcuSellingPrice(event.target.value)}
+              />
+              <TextField
+                label={t("ecuPage.fields.notes")}
+                value={ecuNotes}
+                onChange={(event) => setEcuNotes(event.target.value)}
+              />
+            </div>
+            <div className={styles.actionsRow}>
+              <Button variant="primary" onClick={() => void handleSubmitEcuPricing()} disabled={isSaving}>
+                <Plus size={16} />
+                {t("ecuPage.actions.submitPricing")}
+              </Button>
+            </div>
+
+            <div className={styles.tableScroll}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableCell asHeader>{t("ecuPage.table.ecu")}</TableCell>
+                    <TableCell asHeader>{t("ecuPage.table.service")}</TableCell>
+                    <TableCell asHeader>{t("ecuPage.table.status")}</TableCell>
+                    <TableCell asHeader>{t("ecuPage.table.programmerPrice")}</TableCell>
+                    <TableCell asHeader>{t("ecuPage.table.sellingPrice")}</TableCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ecuEntries.length === 0 ? (
+                    <TableRow><TableCell colSpan={5} className={styles.emptyTableCell}>{t("ecuPage.states.noEntries")}</TableCell></TableRow>
+                  ) : ecuEntries.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell>{entry.ecuManufacturer} {entry.ecuModel} {entry.hardwareNumber ? `HW:${entry.hardwareNumber}` : ""}</TableCell>
+                      <TableCell>{entry.serviceName}</TableCell>
+                      <TableCell>{["Submitted", "Approved", "Rejected", "Inactive"][entry.status]}</TableCell>
+                      <TableCell>{formatMoney(entry.programmerPrice)}</TableCell>
+                      <TableCell>{formatMoney(entry.sellingPrice)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </article>
+        </section>
       )}
 
       {activeTab === "entries" && (

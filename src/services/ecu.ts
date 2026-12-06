@@ -1,0 +1,113 @@
+import api from ".";
+import type {
+  EcuDto,
+  EcuProgrammerPricingDto,
+  VehicleEcuDto,
+  VehicleEcuServiceDto,
+} from "@/types/ecu";
+
+export const searchEcus = async (query?: string): Promise<EcuDto[]> => {
+  const response = await api.get("/ecu", { params: query ? { query } : undefined });
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const createEcu = async (payload: {
+  manufacturer: string;
+  model: string;
+  hardwareNumber?: string;
+  softwareNumber?: string;
+  description?: string;
+}): Promise<EcuDto> => {
+  const response = await api.post("/ecu", payload);
+  return response.data;
+};
+
+export const approveEcu = async (id: number): Promise<EcuDto> => {
+  const response = await api.post(`/ecu/${id}/approve`);
+  return response.data;
+};
+
+export const rejectEcu = async (id: number, reason: string): Promise<EcuDto> => {
+  const response = await api.post(`/ecu/${id}/reject`, { id, reason });
+  return response.data;
+};
+
+export const linkVehicleEcu = async (vehicleDefinitionId: number, ecuId: number): Promise<VehicleEcuDto> => {
+  const response = await api.post("/ecu/vehicle-link", { vehicleDefinitionId, ecuId });
+  return response.data;
+};
+
+export const getVehicleEcuLinks = async (vehicleDefinitionId: number): Promise<VehicleEcuDto[]> => {
+  const response = await api.get(`/ecu/vehicle/${vehicleDefinitionId}/links`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getAllVehicleEcuLinks = async (): Promise<VehicleEcuDto[]> => {
+  const response = await api.get("/ecu/vehicle-links/admin/all");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const approveVehicleEcuLink = async (id: number): Promise<VehicleEcuDto> => {
+  const response = await api.post(`/ecu/vehicle-link/${id}/approve`);
+  return response.data;
+};
+
+export const rejectVehicleEcuLink = async (id: number, reason: string): Promise<VehicleEcuDto> => {
+  const response = await api.post(`/ecu/vehicle-link/${id}/reject`, { id, reason });
+  return response.data;
+};
+
+export const linkVehicleEcuService = async (vehicleEcuId: number, serviceId: number): Promise<VehicleEcuServiceDto> => {
+  const response = await api.post("/ecu/service-link", { vehicleEcuId, serviceId });
+  return response.data;
+};
+
+export const getVehicleEcuServices = async (vehicleDefinitionId: number): Promise<VehicleEcuServiceDto[]> => {
+  const response = await api.get(`/ecu/vehicle/${vehicleDefinitionId}/services`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getAllVehicleEcuServices = async (): Promise<VehicleEcuServiceDto[]> => {
+  const response = await api.get("/ecu/service-links/admin/all");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const approveVehicleEcuService = async (id: number): Promise<VehicleEcuServiceDto> => {
+  const response = await api.post(`/ecu/service-link/${id}/approve`);
+  return response.data;
+};
+
+export const rejectVehicleEcuService = async (id: number, reason: string): Promise<VehicleEcuServiceDto> => {
+  const response = await api.post(`/ecu/service-link/${id}/reject`, { id, reason });
+  return response.data;
+};
+
+export const submitEcuProgrammerPricing = async (payload: {
+  vehicleEcuServiceId: number;
+  programmerPrice: number;
+  sellingPrice: number;
+  notes?: string;
+}): Promise<EcuProgrammerPricingDto> => {
+  const response = await api.post("/ecu/pricing", payload);
+  return response.data;
+};
+
+export const approveEcuProgrammerPricing = async (id: number): Promise<EcuProgrammerPricingDto> => {
+  const response = await api.post(`/ecu/pricing/${id}/approve`);
+  return response.data;
+};
+
+export const rejectEcuProgrammerPricing = async (id: number, reason: string): Promise<EcuProgrammerPricingDto> => {
+  const response = await api.post(`/ecu/pricing/${id}/reject`, { id, reason });
+  return response.data;
+};
+
+export const getMyEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => {
+  const response = await api.get("/ecu/pricing/mine");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getAllEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => {
+  const response = await api.get("/ecu/pricing/admin/all");
+  return Array.isArray(response.data) ? response.data : [];
+};

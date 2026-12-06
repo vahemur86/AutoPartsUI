@@ -76,6 +76,7 @@ import {
 } from "@/store/slices/vehicleServicePricingSlice";
 import { EmployeeManagement } from "@/components/settings/EmployeeManagement/EmployeeManagement";
 import { ProgrammingPricingAdmin } from "@/components/settings/ProgrammingPricingAdmin";
+import { EcuManagementAdmin } from "@/components/settings/EcuManagementAdmin";
 import { SectionHeader } from "@/components/common";
 import { FormDrawer } from "@/components/common/FormDrawer";
 import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
@@ -2708,7 +2709,10 @@ export const ServiceTemplatePage = () => {
       )}
 
       {activeTab === "programmers" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.programmers) && (
-        <ProgrammingPricingAdmin canUpdate={canUpdateProgrammerPricing} />
+        <>
+          <EcuManagementAdmin />
+          <ProgrammingPricingAdmin canUpdate={canUpdateProgrammerPricing} />
+        </>
       )}
     </div>
   );

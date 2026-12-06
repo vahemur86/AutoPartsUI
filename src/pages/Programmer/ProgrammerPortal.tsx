@@ -1,0 +1,884 @@
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import {
+  BarChart3,
+  BriefcaseBusiness,
+  CarFront,
+  CheckCircle2,
+  Cpu,
+  Globe,
+  Search,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Send,
+  Clock3,
+  XCircle,
+  Users,
+  UserPlus,
+  ShoppingCart,
+  ClipboardList,
+  ChevronDown,
+  SlidersHorizontal,
+} from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
+import { logout } from "@/store/slices/authSlice";
+import { Button, ConfirmationModal, MultiSelect, Select, TextField } from "@/ui-kit";
+import {
+  getMyEcuPricing,
+  getVehicleEcuLinks,
+  getVehicleEcuServices,
+  createEcu,
+  linkVehicleEcu,
+  linkVehicleEcuService,
+  searchEcus,
+  submitEcuProgrammerPricing,
+} from "@/services/ecu";
+import {
+  getMyProgrammingPricing,
+  getProgrammingServices,
+  getVehicleDefinitionLookups,
+  searchVehicleDefinitions,
+} from "@/services/settings/programmingPricing";
+import type { EcuDto, EcuProgrammerPricingDto, VehicleEcuDto, VehicleEcuServiceDto } from "@/types/ecu";
+import type {
+  ProgrammingPricingEntry,
+  ProgrammingServiceItem,
+  VehicleDefinitionLookups,
+  VehicleDefinitionSearchItem,
+} from "@/types/settings";
+import { mapApiCodeToI18nCode, mapI18nCodeToApiCode } from "@/utils/languageMapping";
+import styles from "./ProgrammerPortal.module.css";
+
+type ProgrammerSection = "overview" | "ecu" | "agents" | "agentOrders" | "submissions" | "report";
+type EcuMode = "existing" | "propose";
+
+type ProgrammerEcuAgentDraft = {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string;
+  agentType: string;
+  status: "Active" | "Inactive";
+  notes: string;
+};
+
+const statusLabels: Record<number, string> = {
+  0: "Submitted",
+  1: "Approved",
+  2: "Rejected",
+  3: "Inactive",
+};
+
+const statusClass = (status: number) => {
+  if (status === 1) return styles.statusApproved;
+  if (status === 2) return styles.statusRejected;
+  if (status === 0) return styles.statusPending;
+  return styles.statusInactive;
+};
+
+const formatMoney = (value: number | null | undefined) =>
+  value == null ? "—" : `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AMD`;
+
+export const ProgrammerPortal = () => {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const authUser = useAppSelector((state) => state.auth.user);
+
+  const [activeSection, setActiveSection] = useState<ProgrammerSection>("overview");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingLookups, setIsLoadingLookups] = useState(false);
+  const [isLoadingVehicleLinks, setIsLoadingVehicleLinks] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [lookups, setLookups] = useState<VehicleDefinitionLookups>({ brands: [], models: [], trimNames: [], fuelTypes: [], engines: [], markets: [], driveTypes: [] });
+  const [services, setServices] = useState<ProgrammingServiceItem[]>([]);
+  const [legacyEntries, setLegacyEntries] = useState<ProgrammingPricingEntry[]>([]);
+  const [ecuEntries, setEcuEntries] = useState<EcuProgrammerPricingDto[]>([]);
+  const [ecus, setEcus] = useState<EcuDto[]>([]);
+
+  const [selectedVehicles, setSelectedVehicles] = useState<VehicleDefinitionSearchItem[]>([]);
+  const selectedVehicleIds = selectedVehicles.map((vehicle) => vehicle.id);
+  const [vehicleSearchMessage, setVehicleSearchMessage] = useState("");
+  const [brandId, setBrandId] = useState("");
+  const [modelId, setModelId] = useState("");
+  const [trimNameId, setTrimNameId] = useState("");
+  const [fuelTypeId, setFuelTypeId] = useState("");
+  const [engineIds, setEngineIds] = useState<string[]>([]);
+  const [marketId, setMarketId] = useState("");
+  const [driveTypeId, setDriveTypeId] = useState("");
+  const [hpMin, setHpMin] = useState("");
+  const [hpMax, setHpMax] = useState("");
+  const [selectedYears, setSelectedYears] = useState<string[]>([]);
+  const [areVehicleFiltersOpen, setAreVehicleFiltersOpen] = useState(false);
+  const [vehicleSearchText, setVehicleSearchText] = useState("");
+  const [vehicleResults, setVehicleResults] = useState<VehicleDefinitionSearchItem[]>([]);
+  const [vehicleResultPage, setVehicleResultPage] = useState(0);
+  const [vehicleTotalItems, setVehicleTotalItems] = useState(0);
+  const [isVehicleSearching, setIsVehicleSearching] = useState(false);
+
+  const [ecuMode, setEcuMode] = useState<EcuMode>("existing");
+  const [ecuStep, setEcuStep] = useState<1 | 2 | 3>(1);
+  const [selectedEcuId, setSelectedEcuId] = useState("");
+  const [ecuManufacturer, setEcuManufacturer] = useState("");
+  const [ecuModel, setEcuModel] = useState("");
+  const [hardwareNumber, setHardwareNumber] = useState("");
+  const [softwareNumber, setSoftwareNumber] = useState("");
+  const [ecuDescription, setEcuDescription] = useState("");
+
+  const [vehicleLinks, setVehicleLinks] = useState<VehicleEcuDto[]>([]);
+  const [vehicleServices, setVehicleServices] = useState<VehicleEcuServiceDto[]>([]);
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [programmerPrice, setProgrammerPrice] = useState("");
+  const [sellingPrice, setSellingPrice] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const [ecuAgents, setEcuAgents] = useState<ProgrammerEcuAgentDraft[]>([]);
+  const [ecuAgentSearch, setEcuAgentSearch] = useState("");
+  const [ecuAgentName, setEcuAgentName] = useState("");
+  const [ecuAgentPhone, setEcuAgentPhone] = useState("");
+  const [ecuAgentEmail, setEcuAgentEmail] = useState("");
+  const [ecuAgentType, setEcuAgentType] = useState("");
+  const [ecuAgentNotes, setEcuAgentNotes] = useState("");
+  const [agentOrderStatus, setAgentOrderStatus] = useState<"All" | "New" | "Confirmed" | "InProgress" | "Completed" | "Cancelled">("All");
+
+  const currentApiLanguage = mapI18nCodeToApiCode(i18n.language);
+  const yearOptions = useMemo(() => {
+    const current = new Date().getFullYear();
+    return Array.from({ length: current - 1885 }, (_, index) => String(current - index));
+  }, []);
+
+  const modelOptions = useMemo(() => lookups.models, [lookups.models]);
+  const activeVehicleFilterCount = [
+    brandId,
+    modelId,
+    trimNameId,
+    fuelTypeId,
+    marketId,
+    driveTypeId,
+    hpMin,
+    hpMax,
+  ].filter(Boolean).length + engineIds.length + selectedYears.length;
+
+  const loadPageData = async () => {
+    setIsLoading(true);
+    try {
+      const [lookupData, serviceData, legacyData, ecuData, ecuPricingData] = await Promise.all([
+        getVehicleDefinitionLookups(currentApiLanguage),
+        getProgrammingServices(),
+        getMyProgrammingPricing(),
+        searchEcus(),
+        getMyEcuPricing(),
+      ]);
+      setLookups(lookupData);
+      setServices(serviceData.filter((item) => item.serviceCategoryName?.toLowerCase() === "programming"));
+      setLegacyEntries(legacyData);
+      setEcus(ecuData.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive));
+      setEcuEntries(ecuPricingData);
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPageData();
+  }, [currentApiLanguage]);
+
+  useEffect(() => {
+    setIsLoadingLookups(true);
+    if (!brandId) {
+      setModelId("");
+      void getVehicleDefinitionLookups(currentApiLanguage).then((data) => {
+        setLookups((previous) => ({ ...previous, models: data.models }));
+      }).catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
+      }).finally(() => setIsLoadingLookups(false));
+      return;
+    }
+    void getVehicleDefinitionLookups(currentApiLanguage, Number(brandId)).then((data) => {
+      setLookups((previous) => ({
+        ...previous,
+        models: data.models.length ? data.models : previous.models,
+        fuelTypes: data.fuelTypes.length ? data.fuelTypes : previous.fuelTypes,
+        engines: data.engines.length ? data.engines : previous.engines,
+        markets: data.markets.length ? data.markets : previous.markets,
+        driveTypes: data.driveTypes.length ? data.driveTypes : previous.driveTypes,
+      }));
+    }).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
+    }).finally(() => setIsLoadingLookups(false));
+  }, [brandId, currentApiLanguage, t]);
+
+  const handleSearchVehicles = async (requestedPage = 1) => {
+    setIsVehicleSearching(true);
+    if (requestedPage === 1) {
+      setAreVehicleFiltersOpen(false);
+      setVehicleResults([]);
+      setVehicleResultPage(0);
+      setVehicleTotalItems(0);
+    }
+    try {
+      const normalizedQuery = vehicleSearchText.toLocaleLowerCase().trim();
+      const lookupGroups = [lookups.brands, lookups.models, lookups.trimNames, lookups.fuelTypes, lookups.engines, lookups.markets, lookups.driveTypes];
+      const matchedItems = lookupGroups.flatMap((items) => items.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())));
+      const inferredId = (items: { id: number; name: string }[]) => items.find((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase()))?.id;
+      const inferredEngineIds = lookups.engines.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredYears = [...new Set(normalizedQuery.match(/\b(?:19|20)\d{2}\b/g) ?? [])];
+      let remainingSearch = normalizedQuery;
+      for (const item of [...matchedItems].sort((a, b) => b.name.length - a.name.length)) {
+        remainingSearch = remainingSearch.replace(new RegExp(item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+      }
+      remainingSearch = remainingSearch.replace(/\b(?:19|20)\d{2}\b/g, " ").replace(/\s+/g, " ").trim();
+      const selectedEngineIds = engineIds.length ? engineIds.map(Number) : inferredEngineIds;
+      const selectedYearValues = selectedYears.length ? selectedYears.map(Number) : inferredYears.map(Number);
+      const result = await searchVehicleDefinitions({
+        ...(brandId ? { brandId: Number(brandId) } : inferredId(lookups.brands) ? { brandId: inferredId(lookups.brands) } : {}),
+        ...(modelId ? { modelId: Number(modelId) } : inferredId(lookups.models) ? { modelId: inferredId(lookups.models) } : {}),
+        ...(trimNameId ? { trimNameId: Number(trimNameId) } : inferredId(lookups.trimNames) ? { trimNameId: inferredId(lookups.trimNames) } : {}),
+        ...(fuelTypeId ? { fuelTypeId: Number(fuelTypeId) } : inferredId(lookups.fuelTypes) ? { fuelTypeId: inferredId(lookups.fuelTypes) } : {}),
+        ...(selectedEngineIds.length ? { engineIds: selectedEngineIds } : {}),
+        ...(marketId ? { marketId: Number(marketId) } : inferredId(lookups.markets) ? { marketId: inferredId(lookups.markets) } : {}),
+        ...(driveTypeId ? { driveTypeId: Number(driveTypeId) } : inferredId(lookups.driveTypes) ? { driveTypeId: inferredId(lookups.driveTypes) } : {}),
+        ...(selectedYearValues.length ? { years: selectedYearValues } : {}),
+        ...(remainingSearch ? { search: remainingSearch } : {}),
+        ...(hpMin ? { hpMin: Number(hpMin) } : {}),
+        ...(hpMax ? { hpMax: Number(hpMax) } : {}),
+        page: requestedPage,
+        pageSize: 200,
+        lang: currentApiLanguage,
+      });
+
+      setVehicleResults((previous) => requestedPage === 1 ? result.results : [...previous, ...result.results]);
+      setVehicleResultPage(requestedPage);
+      setVehicleTotalItems(result.totalItems);
+      setVehicleSearchMessage(result.results.length || result.totalItems > requestedPage * 200
+        ? ""
+        : t("programmerPortal.vehicle.noMatch"));
+    } catch {
+      setVehicleResults([]);
+      setVehicleSearchMessage(t("programmerPortal.vehicle.searchFailed"));
+    } finally {
+      setIsVehicleSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedVehicleIds.length === 0) {
+      setVehicleLinks([]);
+      setVehicleServices([]);
+      setIsLoadingVehicleLinks(false);
+      return;
+    }
+    setIsLoadingVehicleLinks(true);
+    void Promise.all(selectedVehicleIds.map(async (id) => {
+      const [links, mappings] = await Promise.all([getVehicleEcuLinks(id), getVehicleEcuServices(id)]);
+      return { links, mappings };
+    }))
+      .then((items) => {
+        setVehicleLinks(items.flatMap((item) => item.links));
+        setVehicleServices(items.flatMap((item) => item.mappings));
+      })
+      .catch((error: unknown) => {
+        setVehicleLinks([]);
+        setVehicleServices([]);
+        toast.error(error instanceof Error ? error.message : t("programmerPortal.ecu.loadVehicleLinksFailed"));
+      }).finally(() => setIsLoadingVehicleLinks(false));
+  }, [selectedVehicleIds.join(",")]);
+
+  const pendingCount = ecuEntries.filter((entry) => entry.status === 0).length;
+  const approvedCount = ecuEntries.filter((entry) => entry.status === 1).length;
+  const rejectedCount = ecuEntries.filter((entry) => entry.status === 2).length;
+  const selectedEcuApprovedLinkCount = selectedVehicleIds.filter((id) => vehicleLinks.some((item) => item.vehicleDefinitionId === id && item.ecuId === Number(selectedEcuId) && item.isActive && item.approvalStatus === 1)).length;
+  const selectedServiceReadyMappings = selectedVehicleIds.map((id) => {
+    const link = vehicleLinks.find((item) => item.vehicleDefinitionId === id && item.ecuId === Number(selectedEcuId) && item.isActive && item.approvalStatus === 1);
+    return vehicleServices.find((mapping) => mapping.vehicleEcuId === link?.id && mapping.serviceId === Number(selectedServiceId) && mapping.isActive && mapping.approvalStatus === 1);
+  }).filter((mapping): mapping is VehicleEcuServiceDto => Boolean(mapping));
+  const isBulkPricingReady = selectedVehicleIds.length > 0 && selectedServiceReadyMappings.length === selectedVehicleIds.length;
+
+  const handleCreateEcu = async () => {
+    if (!ecuManufacturer.trim() || !ecuModel.trim()) {
+      toast.error(t("programmerPortal.ecu.required"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const created = await createEcu({
+        manufacturer: ecuManufacturer,
+        model: ecuModel,
+        hardwareNumber: hardwareNumber.trim() || undefined,
+        softwareNumber: softwareNumber.trim() || undefined,
+        description: ecuDescription.trim() || undefined,
+      });
+      setEcuManufacturer("");
+      setEcuModel("");
+      setHardwareNumber("");
+      setSoftwareNumber("");
+      setEcuDescription("");
+      setEcus((previous) => created.approvalStatus === 1 ? [...previous, created] : previous);
+      toast.success(t("programmerPortal.ecu.submitted"));
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.ecu.failed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleLinkEcu = async () => {
+    const ecuId = Number(selectedEcuId);
+    if (selectedVehicleIds.length === 0 || !ecuId) {
+      toast.error(t("programmerPortal.ecu.selectVehicleAndEcu"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      let linkedCount = 0;
+      let alreadyLinkedCount = 0;
+      const failures: string[] = [];
+      for (const id of selectedVehicleIds) {
+        if (vehicleLinks.some((link) => link.vehicleDefinitionId === id && link.ecuId === ecuId)) {
+          alreadyLinkedCount += 1;
+          continue;
+        }
+        try {
+          await linkVehicleEcu(id, ecuId);
+          linkedCount += 1;
+        } catch (error: unknown) {
+          failures.push(error instanceof Error ? error.message : `Vehicle #${id}`);
+        }
+      }
+      const refreshed = await Promise.all(selectedVehicleIds.map((id) => getVehicleEcuLinks(id)));
+      setVehicleLinks(refreshed.flat());
+      if (failures.length) {
+        toast.error(t("programmerPortal.ecu.bulkLinkPartial", { linked: linkedCount, already: alreadyLinkedCount, failed: failures.length }));
+      } else {
+        toast.success(t("programmerPortal.ecu.bulkLinkSubmitted", { linked: linkedCount, already: alreadyLinkedCount }));
+      }
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.ecu.linkFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSubmitPricing = async () => {
+    const serviceId = Number(selectedServiceId);
+    const programmerPriceValue = Number(programmerPrice);
+    const sellingPriceValue = Number(sellingPrice);
+    const mappings = selectedVehicleIds.map((id) => {
+      const vehicleLink = vehicleLinks.find((link) => link.vehicleDefinitionId === id && link.ecuId === Number(selectedEcuId) && link.isActive && link.approvalStatus === 1);
+      return vehicleServices.find((mapping) => mapping.vehicleEcuId === vehicleLink?.id && mapping.serviceId === serviceId && mapping.isActive && mapping.approvalStatus === 1);
+    }).filter((mapping): mapping is VehicleEcuServiceDto => Boolean(mapping));
+
+    if (!serviceId || mappings.length !== selectedVehicleIds.length || !Number.isFinite(programmerPriceValue) || !Number.isFinite(sellingPriceValue) || programmerPriceValue < 0 || sellingPriceValue < 0) {
+      toast.error(t("programmerPortal.pricing.invalidOrAwaitingApproval"));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const results = await Promise.allSettled(mappings.map((mapping) => submitEcuProgrammerPricing({
+        vehicleEcuServiceId: mapping.id,
+        programmerPrice: programmerPriceValue,
+        sellingPrice: sellingPriceValue,
+        notes: notes.trim() || undefined,
+      })));
+      const succeeded = results.filter((result) => result.status === "fulfilled").length;
+      try {
+        setEcuEntries(await getMyEcuPricing());
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
+      }
+      if (succeeded === mappings.length) {
+        setProgrammerPrice("");
+        setSellingPrice("");
+        setNotes("");
+        setActiveSection("submissions");
+        toast.success(t("programmerPortal.pricing.bulkSubmitted", { count: succeeded }));
+      } else {
+        toast.error(t("programmerPortal.pricing.bulkPartial", { submitted: succeeded, total: mappings.length }));
+      }
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.pricing.failed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCreateEcuAgent = () => {
+    if (!ecuAgentName.trim() || !ecuAgentPhone.trim()) {
+      toast.error(t("programmerPortal.agents.required"));
+      return;
+    }
+
+    setEcuAgents((previous) => [
+      {
+        id: previous.length + 1,
+        fullName: ecuAgentName.trim(),
+        phone: ecuAgentPhone.trim(),
+        email: ecuAgentEmail.trim(),
+        agentType: ecuAgentType || t("programmerPortal.agents.noAgentType"),
+        status: "Active",
+        notes: ecuAgentNotes.trim(),
+      },
+      ...previous,
+    ]);
+    setEcuAgentName("");
+    setEcuAgentPhone("");
+    setEcuAgentEmail("");
+    setEcuAgentType("");
+    setEcuAgentNotes("");
+    toast.success(t("programmerPortal.agents.created"));
+  };
+
+  const handleLogout = async () => {
+    await dispatch(logout());
+    navigate("/login", { replace: true });
+  };
+
+  const handleLanguageChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const selectedApiCode = event.target.value;
+    i18n.changeLanguage(mapApiCodeToI18nCode(selectedApiCode));
+  };
+
+  const navItems: Array<{ id: ProgrammerSection; label: string; icon: typeof LayoutDashboard }> = [
+    { id: "overview", label: t("programmerPortal.nav.overview"), icon: LayoutDashboard },
+    { id: "ecu", label: t("programmerPortal.nav.ecuWorkflow"), icon: Cpu },
+    { id: "agents", label: t("programmerPortal.nav.agents"), icon: Users },
+    { id: "agentOrders", label: t("programmerPortal.nav.agentOrders"), icon: ShoppingCart },
+    { id: "submissions", label: t("programmerPortal.nav.submissions"), icon: BriefcaseBusiness },
+    { id: "report", label: t("programmerPortal.nav.report"), icon: BarChart3 },
+  ];
+
+  const currentTitle = navItems.find((item) => item.id === activeSection)?.label ?? "";
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.brand}>
+          <div className={styles.brandMark} aria-label="ECU and vehicle programming">
+            <span className={styles.brandMarkCar}><CarFront size={17} /></span>
+            <Cpu size={17} />
+            <span className={styles.brandMarkPulse} />
+          </div>
+          <div>
+            <span className={styles.eyebrow}>{t("programmerPortal.eyebrow")}</span>
+            <h1>{t("programmerPortal.title")}</h1>
+            <p>{authUser?.username ? `${t("programmerPortal.loggedAs")}: ${authUser.username}` : ""}</p>
+          </div>
+        </div>
+        <div className={styles.headerActions}>
+          <div className={styles.languageSelect}>
+            <Globe size={15} />
+            <select value={mapI18nCodeToApiCode(i18n.language)} onChange={handleLanguageChange} aria-label={t("header.language")}>
+              <option value="am">Հայերեն</option>
+              <option value="en">English</option>
+              <option value="ru">Русский</option>
+            </select>
+          </div>
+          <button type="button" className={styles.logoutButton} onClick={() => setIsLogoutOpen(true)}>
+            <LogOut size={16} />
+            <span>{t("header.logout")}</span>
+          </button>
+        </div>
+      </header>
+
+      <div className={`${styles.layout} ${isSidebarCollapsed ? styles.layoutCollapsed : ""}`}>
+        <aside className={styles.sidebar}>
+          <div className={styles.sidebarHeader}>
+            {!isSidebarCollapsed && <span>{t("programmerPortal.navigation")}</span>}
+            <button type="button" onClick={() => setIsSidebarCollapsed((value) => !value)}>
+              {isSidebarCollapsed ? "›" : "‹"}
+            </button>
+          </div>
+          <nav>
+            {navItems.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" className={activeSection === id ? styles.navActive : ""} onClick={() => setActiveSection(id)}>
+                <Icon size={18} />
+                {!isSidebarCollapsed && <span>{label}</span>}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        <section className={styles.content}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <span className={styles.eyebrow}>{t("programmerPortal.workspace")}</span>
+              <h2>{currentTitle}</h2>
+            </div>
+            <Button variant="secondary" size="small" onClick={() => void loadPageData()} disabled={isLoading}>
+              <RefreshCw size={15} />
+              {t("common.refresh")}
+            </Button>
+          </div>
+
+          {isLoading ? (
+            <div className={styles.loadingCard}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>
+          ) : activeSection === "overview" ? (
+            <>
+              <div className={styles.kpiGrid}>
+                <article className={styles.kpiCard}><Clock3 size={20} /><div><span>{t("programmerPortal.kpi.pending")}</span><strong>{pendingCount}</strong></div></article>
+                <article className={styles.kpiCard}><CheckCircle2 size={20} /><div><span>{t("programmerPortal.kpi.approved")}</span><strong>{approvedCount}</strong></div></article>
+                <article className={styles.kpiCard}><XCircle size={20} /><div><span>{t("programmerPortal.kpi.rejected")}</span><strong>{rejectedCount}</strong></div></article>
+                <article className={styles.kpiCard}><BriefcaseBusiness size={20} /><div><span>{t("programmerPortal.kpi.entries")}</span><strong>{ecuEntries.length + legacyEntries.length}</strong></div></article>
+              </div>
+
+              <article className={styles.ecuHero}>
+                <div className={styles.ecuHeroVisual} aria-hidden="true">
+                  <span className={styles.ecuHeroCar}><CarFront size={68} /></span>
+                  <span className={styles.ecuHeroCore}><Cpu size={34} /></span>
+                  <span className={`${styles.ecuSignal} ${styles.ecuSignalOne}`} />
+                  <span className={`${styles.ecuSignal} ${styles.ecuSignalTwo}`} />
+                  <span className={`${styles.ecuSignal} ${styles.ecuSignalThree}`} />
+                </div>
+                <div className={styles.ecuHeroCopy}>
+                  <span>{t("programmerPortal.ecu.heroEyebrow")}</span>
+                  <h3>{t("programmerPortal.ecu.heroTitle")}</h3>
+                  <p>{t("programmerPortal.ecu.heroDescription")}</p>
+                </div>
+              </article>
+
+              <div className={styles.actionGrid}>
+                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("ecu")}><Cpu size={22} /><div><strong>{t("programmerPortal.actions.submitEcu")}</strong><span>{t("programmerPortal.actions.submitEcuHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("agents")}><UserPlus size={22} /><div><strong>{t("programmerPortal.actions.manageAgents")}</strong><span>{t("programmerPortal.actions.manageAgentsHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("agentOrders")}><ShoppingCart size={22} /><div><strong>{t("programmerPortal.actions.viewAgentOrders")}</strong><span>{t("programmerPortal.actions.viewAgentOrdersHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("submissions")}><BriefcaseBusiness size={22} /><div><strong>{t("programmerPortal.actions.viewSubmissions")}</strong><span>{t("programmerPortal.actions.viewSubmissionsHint")}</span></div></button>
+              </div>
+
+              <article className={styles.panel}>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.recent")}</h3><button type="button" onClick={() => setActiveSection("submissions")}>{t("common.showAll")}</button></div>
+                {ecuEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
+                  <div className={styles.submissionList}>{ecuEntries.slice(0, 5).map((entry) => (
+                    <div className={styles.submissionRow} key={entry.id}>
+                      <div><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><span>{entry.serviceName}</span></div>
+                      <span className={statusClass(entry.status)}>{statusLabels[entry.status]}</span>
+                      <strong>{formatMoney(entry.sellingPrice)}</strong>
+                    </div>
+                  ))}</div>
+                )}
+              </article>
+            </>
+          ) : activeSection === "ecu" ? (
+            <div className={styles.ecuWizard}>
+              <div className={styles.wizardProgress}>
+                {[1, 2, 3].map((step) => (
+                  <button key={step} type="button" className={`${styles.wizardStep} ${ecuStep === step ? styles.wizardStepActive : ""} ${ecuStep > step ? styles.wizardStepComplete : ""}`} onClick={() => setEcuStep(step as 1 | 2 | 3)}>
+                    <span>{ecuStep > step ? "✓" : step}</span>
+                    <strong>{step === 1 ? t("programmerPortal.vehicle.title") : step === 2 ? t("programmerPortal.ecu.chooseEcu") : t("programmerPortal.ecu.serviceAndPrice")}</strong>
+                  </button>
+                ))}
+              </div>
+
+              {ecuStep === 1 && (
+              <article className={`${styles.panel} ${styles.ecuStep}`}>
+                <div className={styles.ecuStepHeader}><span>1</span><div><h3>{t("programmerPortal.vehicle.title")}</h3><p>{t("programmerPortal.vehicle.wizardHint")}</p></div></div>
+                <div className={styles.vehicleGeneralSearch}>
+                  <TextField label={t("programmerPortal.vehicle.generalSearch")} value={vehicleSearchText} onChange={(event) => setVehicleSearchText(event.target.value)} placeholder={t("programmerPortal.vehicle.generalSearchPlaceholder")} />
+                </div>
+                <button
+                  type="button"
+                  className={styles.filterToggle}
+                  aria-expanded={areVehicleFiltersOpen}
+                  onClick={() => setAreVehicleFiltersOpen((isOpen) => !isOpen)}
+                >
+                  <span className={styles.filterToggleLabel}><SlidersHorizontal size={17} />{t("programmerPortal.vehicle.filters", "Filters")}</span>
+                  <span className={styles.filterToggleMeta}>
+                    {activeVehicleFilterCount > 0 && <span className={styles.filterCount}>{activeVehicleFilterCount}</span>}
+                    <ChevronDown className={areVehicleFiltersOpen ? styles.filterToggleIconOpen : ""} size={17} />
+                  </span>
+                </button>
+                {areVehicleFiltersOpen && <>
+                  {isLoadingLookups && <div className={styles.lookupLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>}
+                  <div className={styles.formGrid}>
+                    <Select label={t("programmerPortal.fields.brand")} value={brandId} onChange={(event) => { setBrandId(event.target.value); setModelId(""); }} searchable>
+                      <option value="">{t("common.select")}</option>
+                    {lookups.brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <Select label={t("programmerPortal.fields.model")} value={modelId} onChange={(event) => setModelId(event.target.value)} disabled={!brandId} searchable>
+                    <option value="">{t("common.select")}</option>
+                    {modelOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <MultiSelect
+                    label={t("programmerPortal.fields.year")}
+                    value={selectedYears}
+                    onChange={setSelectedYears}
+                    options={yearOptions.map((item) => ({ value: item, label: item }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                  />
+                  <Select label={t("programmerPortal.fields.trimName")} value={trimNameId} onChange={(event) => setTrimNameId(event.target.value)} searchable>
+                    <option value="">{t("common.select")}</option>
+                    {lookups.trimNames.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <Select label={t("programmerPortal.fields.fuelType")} value={fuelTypeId} onChange={(event) => setFuelTypeId(event.target.value)} searchable>
+                    <option value="">{t("common.select")}</option>
+                    {lookups.fuelTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <MultiSelect
+                    label={t("programmerPortal.fields.engine")}
+                    value={engineIds}
+                    onChange={setEngineIds}
+                    options={lookups.engines.map((item) => ({ value: String(item.id), label: item.name }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                  />
+                  <Select label={t("programmerPortal.fields.market")} value={marketId} onChange={(event) => setMarketId(event.target.value)} searchable>
+                    <option value="">{t("common.select")}</option>
+                    {lookups.markets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <Select label={t("programmerPortal.fields.driveType")} value={driveTypeId} onChange={(event) => setDriveTypeId(event.target.value)} searchable>
+                    <option value="">{t("common.select")}</option>
+                    {lookups.driveTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </Select>
+                  <TextField label={t("programmerPortal.fields.hpMin")} type="number" value={hpMin} onChange={(event) => setHpMin(event.target.value)} />
+                  <TextField label={t("programmerPortal.fields.hpMax")} type="number" value={hpMax} onChange={(event) => setHpMax(event.target.value)} />
+                  </div>
+                </>}
+                <div className={styles.vehicleSearchActions}>
+                  <Button variant="secondary" onClick={() => { setVehicleSearchText(""); setBrandId(""); setModelId(""); setTrimNameId(""); setFuelTypeId(""); setEngineIds([]); setMarketId(""); setDriveTypeId(""); setHpMin(""); setHpMax(""); setSelectedYears([]); setVehicleResults([]); setVehicleResultPage(0); setVehicleTotalItems(0); setSelectedVehicles([]); setVehicleSearchMessage(""); }}>{t("common.clear")}</Button>
+                  <Button variant="primary" onClick={() => void handleSearchVehicles()} disabled={isVehicleSearching}><Search size={16} />{isVehicleSearching ? t("common.loading") : t("common.search")}</Button>
+                </div>
+                {isVehicleSearching && <div className={styles.vehicleSearchLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>}
+                {vehicleResults.length > 0 && (
+                  <div className={styles.vehicleResults}>
+                    {vehicleResults.map((vehicle) => {
+                      const label = `${vehicle.brand?.name ?? ""} ${vehicle.model?.name ?? ""}${vehicle.trimName?.name ? ` ${vehicle.trimName.name}` : ""}${vehicle.year ? ` ${vehicle.year}` : ""}`.trim();
+                      return (
+                        <button
+                          type="button"
+                          key={vehicle.id}
+                          className={`${styles.vehicleResultCard} ${selectedVehicleIds.includes(vehicle.id) ? styles.vehicleResultCardActive : ""}`}
+                          onClick={() => { setSelectedVehicles((previous) => previous.some((item) => item.id === vehicle.id) ? previous.filter((item) => item.id !== vehicle.id) : [...previous, vehicle]); setVehicleSearchMessage(""); }}
+                          aria-pressed={selectedVehicleIds.includes(vehicle.id)}
+                        >
+                          <span className={styles.vehicleResultCheck} aria-hidden="true">{selectedVehicleIds.includes(vehicle.id) ? "✓" : ""}</span>
+                          <div><strong>{label}</strong><span>{[vehicle.engine?.name, vehicle.fuelType?.name, vehicle.horsePower ? `${vehicle.horsePower} HP` : "", vehicle.driveType?.name].filter(Boolean).join(" · ")}</span></div>
+                          {selectedVehicleIds.includes(vehicle.id) && <CheckCircle2 size={18} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {vehicleResultPage * 200 < vehicleTotalItems && <div className={styles.loadMoreVehicles}><Button variant="secondary" onClick={() => void handleSearchVehicles(vehicleResultPage + 1)} disabled={isVehicleSearching}>{isVehicleSearching ? t("common.loading") : t("programmerPortal.vehicle.loadMore", { shown: vehicleResults.length, total: vehicleTotalItems })}</Button></div>}
+                <div className={styles.selectionSummary}><CarFront size={18} /><div><span>{t("programmerPortal.vehicle.selected")}</span><strong>{t("programmerPortal.vehicle.selectedCount", { count: selectedVehicles.length })}</strong></div></div>
+                {selectedVehicles.length > 0 && <div className={styles.selectedVehicleList}>{selectedVehicles.map((vehicle) => (
+                  <button type="button" key={vehicle.id} onClick={() => setSelectedVehicles((previous) => previous.filter((item) => item.id !== vehicle.id))}>
+                    <span>{`${vehicle.brand?.name ?? ""} ${vehicle.model?.name ?? ""}${vehicle.trimName?.name ? ` ${vehicle.trimName.name}` : ""} ${vehicle.year ?? ""}`.trim()}<small>{[vehicle.engine?.name, vehicle.fuelType?.name].filter(Boolean).join(" · ")}</small></span><XCircle size={16} />
+                  </button>
+                ))}</div>}
+                {vehicleSearchMessage && <div className={styles.vehicleLookupNotice}>{vehicleSearchMessage}</div>}
+                <div className={styles.wizardActions}><Button variant="primary" onClick={() => setEcuStep(2)} disabled={selectedVehicleIds.length === 0}>{t("common.next")}</Button></div>
+              </article>
+              )}
+
+              {ecuStep === 2 && (
+              <article className={`${styles.panel} ${styles.ecuStep}`}>
+                <div className={styles.ecuStepHeader}><span>2</span><div><h3>{t("programmerPortal.ecu.chooseEcu")}</h3><p>{t("programmerPortal.ecu.chooseEcuHint")}</p></div></div>
+                {isLoadingVehicleLinks && <div className={styles.lookupLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>}
+                <div className={styles.ecuModeGrid}>
+                  <button type="button" className={`${styles.ecuModeCard} ${ecuMode === "existing" ? styles.ecuModeActive : ""}`} onClick={() => setEcuMode("existing")}> 
+                    <Cpu size={20} /><div><strong>{t("programmerPortal.ecu.useExisting")}</strong><span>{t("programmerPortal.ecu.useExistingHint")}</span></div>
+                  </button>
+                  <button type="button" className={`${styles.ecuModeCard} ${ecuMode === "propose" ? styles.ecuModeActive : ""}`} onClick={() => setEcuMode("propose")}> 
+                    <Plus size={20} /><div><strong>{t("programmerPortal.ecu.proposeNew")}</strong><span>{t("programmerPortal.ecu.proposeNewHint")}</span></div>
+                  </button>
+                </div>
+
+                {ecuMode === "existing" ? (
+                  <div className={styles.ecuStepForm}>
+                    <Select label={t("programmerPortal.ecu.existing")} value={selectedEcuId} onChange={(event) => setSelectedEcuId(event.target.value)} searchable>
+                      <option value="">{t("common.select")}</option>
+                      {ecus.map((ecu) => <option key={ecu.id} value={ecu.id}>{ecu.manufacturer} {ecu.model} {ecu.hardwareNumber ? `HW:${ecu.hardwareNumber}` : ""} {ecu.softwareNumber ? `SW:${ecu.softwareNumber}` : ""}</option>)}
+                    </Select>
+                    <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.selectedVehicleCount", { count: selectedVehicleIds.length })}</div>
+                    <div className={styles.actions}><Button variant="secondary" onClick={() => void handleLinkEcu()} disabled={isSaving || selectedVehicleIds.length === 0 || !selectedEcuId}>{t("programmerPortal.ecu.linkEcuToSelected")}</Button></div>
+                    {selectedEcuId && <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.ecuApprovalProgress", { approved: selectedEcuApprovedLinkCount, total: selectedVehicleIds.length })}</div>}
+                  </div>
+                ) : (
+                  <div className={styles.ecuStepForm}>
+                    <div className={styles.formGrid}>
+                      <TextField label={t("programmerPortal.ecu.manufacturer")} value={ecuManufacturer} onChange={(event) => setEcuManufacturer(event.target.value)} placeholder="Bosch" />
+                      <TextField label={t("programmerPortal.ecu.model")} value={ecuModel} onChange={(event) => setEcuModel(event.target.value)} placeholder="EDC17C50" />
+                      <TextField label={t("programmerPortal.ecu.hardware")} value={hardwareNumber} onChange={(event) => setHardwareNumber(event.target.value)} />
+                      <TextField label={t("programmerPortal.ecu.software")} value={softwareNumber} onChange={(event) => setSoftwareNumber(event.target.value)} />
+                      <TextField label={t("programmerPortal.ecu.description")} value={ecuDescription} onChange={(event) => setEcuDescription(event.target.value)} />
+                    </div>
+                    <div className={styles.actions}><Button variant="primary" onClick={() => void handleCreateEcu()} disabled={isSaving}><Plus size={16} />{t("programmerPortal.ecu.submit")}</Button></div>
+                  </div>
+                )}
+                <div className={styles.wizardActions}><Button variant="secondary" onClick={() => setEcuStep(1)}>{t("common.previous")}</Button><Button variant="primary" onClick={() => setEcuStep(3)} disabled={ecuMode === "existing" ? !selectedEcuId && vehicleLinks.length === 0 : !ecuManufacturer.trim() || !ecuModel.trim()}>{t("common.next")}</Button></div>
+              </article>
+              )}
+
+              {ecuStep === 3 && (
+              <article className={`${styles.panel} ${styles.ecuStep}`}>
+                <div className={styles.ecuStepHeader}><span>3</span><div><h3>{t("programmerPortal.ecu.serviceAndPrice")}</h3><p>{t("programmerPortal.ecu.serviceAndPriceHint")}</p></div></div>
+
+                {isLoadingVehicleLinks ? <div className={styles.lookupLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div> : services.length > 0 && vehicleLinks.length > 0 ? (
+                  <>
+                    <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.serviceTargets", { count: selectedVehicleIds.length, ecu: `${ecus.find((ecu) => ecu.id === Number(selectedEcuId))?.manufacturer ?? ""} ${ecus.find((ecu) => ecu.id === Number(selectedEcuId))?.model ?? ""}`.trim() })}</div>
+                    {selectedEcuApprovedLinkCount < selectedVehicleIds.length && <div className={styles.vehicleLookupNotice}>{t("programmerPortal.ecu.awaitingEcuApprovals", { approved: selectedEcuApprovedLinkCount, total: selectedVehicleIds.length })}</div>}
+                    <div className={styles.serviceGrid}>{services.map((service) => (
+                      <button key={service.id} type="button" className={`${styles.serviceCard} ${selectedServiceId === String(service.id) ? styles.serviceCardActive : ""}`} onClick={() => void handleLinkServiceWithId(service.id)} disabled={isSaving || selectedEcuApprovedLinkCount < selectedVehicleIds.length}>
+                        <Cpu size={18} /><div><strong>{service.name}</strong><span>{t("programmerPortal.ecu.applyServiceToSelected")}</span></div>
+                      </button>
+                    ))}</div>
+
+                    {selectedServiceId && (
+                      <div className={styles.ecuStepForm}>
+                        <div className={styles.formGrid}>
+                          <TextField label={t("programmerPortal.pricing.programmerPrice")} type="number" min="0" step="0.01" value={programmerPrice} onChange={(event) => setProgrammerPrice(event.target.value)} />
+                          <TextField label={t("programmerPortal.pricing.sellingPrice")} type="number" min="0" step="0.01" value={sellingPrice} onChange={(event) => setSellingPrice(event.target.value)} />
+                          <TextField label={t("programmerPortal.pricing.notes")} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                        </div>
+                        <div className={styles.bulkSelectionHint}>{isBulkPricingReady ? t("programmerPortal.pricing.readyForCount", { count: selectedServiceReadyMappings.length }) : t("programmerPortal.pricing.awaitingApprovedMappings", { ready: selectedServiceReadyMappings.length, total: selectedVehicleIds.length })}</div>
+                        <div className={styles.actions}><Button variant="primary" onClick={() => void handleSubmitPricing()} disabled={isSaving || !isBulkPricingReady}><Send size={16} />{t("programmerPortal.pricing.submitForAll")}</Button></div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className={styles.emptyState}>{t("programmerPortal.ecu.completeStepsFirst")}</div>
+                )}
+                  <div className={styles.wizardActions}><Button variant="secondary" onClick={() => setEcuStep(2)}>{t("common.previous")}</Button></div>
+                </article>
+                )}
+                {isSaving && <div className={styles.operationLoader}><PrpServiceLoader ariaLabel={t("common.saving")} /></div>}
+              </div>
+          ) : activeSection === "agents" ? (
+            <div className={`${styles.agentsWorkspace} ${styles.agentsAccent}`}>
+              <article className={styles.panel}>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.agents.create")}</h3></div>
+                <div className={styles.formGrid}>
+                  <TextField label={t("programmerPortal.agents.fullName")} value={ecuAgentName} onChange={(event) => setEcuAgentName(event.target.value)} placeholder={t("programmerPortal.agents.fullNamePlaceholder")} />
+                  <TextField label={t("programmerPortal.agents.phone")} value={ecuAgentPhone} onChange={(event) => setEcuAgentPhone(event.target.value)} placeholder="+374" />
+                  <TextField label={t("programmerPortal.agents.email")} value={ecuAgentEmail} onChange={(event) => setEcuAgentEmail(event.target.value)} placeholder="agent@example.com" />
+                  <Select label={t("programmerPortal.agents.agentType")} value={ecuAgentType} onChange={(event) => setEcuAgentType(event.target.value)}>
+                    <option value="">{t("common.select")}</option>
+                    <option value="Standard">Standard</option>
+                    <option value="VIP">VIP</option>
+                    <option value="Partner">Partner</option>
+                  </Select>
+                  <TextField label={t("programmerPortal.agents.notes")} value={ecuAgentNotes} onChange={(event) => setEcuAgentNotes(event.target.value)} />
+                </div>
+                <div className={styles.actions}><Button variant="primary" onClick={handleCreateEcuAgent} disabled={!ecuAgentName.trim() || !ecuAgentPhone.trim()}><UserPlus size={16} />{t("programmerPortal.agents.createButton")}</Button></div>
+              </article>
+
+              <article className={styles.panel}>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.agents.list")}</h3><TextField value={ecuAgentSearch} onChange={(event) => setEcuAgentSearch(event.target.value)} placeholder={t("programmerPortal.agents.search")} /></div>
+                {ecuAgents.filter((agent) => !ecuAgentSearch.trim() || agent.fullName.toLowerCase().includes(ecuAgentSearch.toLowerCase()) || agent.phone.includes(ecuAgentSearch)).length === 0 ? (
+                  <div className={styles.emptyState}>{t("programmerPortal.agents.noAgents")}</div>
+                ) : (
+                  <div className={styles.agentGrid}>{ecuAgents.filter((agent) => !ecuAgentSearch.trim() || agent.fullName.toLowerCase().includes(ecuAgentSearch.toLowerCase()) || agent.phone.includes(ecuAgentSearch)).map((agent) => (
+                    <article className={styles.agentCard} key={agent.id}>
+                      <div className={styles.agentCardHeader}><div className={styles.agentAvatar}>{agent.fullName.slice(0, 2).toUpperCase()}</div><div><strong>{agent.fullName}</strong><span>{agent.phone}</span></div><span className={styles.statusApproved}>{agent.status}</span></div>
+                      <div className={styles.agentCardMeta}><span>{t("programmerPortal.agents.agentType")}</span><strong>{agent.agentType}</strong></div>
+                      {agent.email && <div className={styles.agentCardMeta}><span>Email</span><strong>{agent.email}</strong></div>}
+                      {agent.notes && <p className={styles.agentNotes}>{agent.notes}</p>}
+                      <div className={styles.agentCardActions}><Button size="small" variant="secondary"><ClipboardList size={14} />{t("programmerPortal.agents.viewOrders")}</Button><Button size="small" variant="secondary"><ShoppingCart size={14} />{t("programmerPortal.agents.createOrder")}</Button></div>
+                    </article>
+                  ))}</div>
+                )}
+              </article>
+            </div>
+          ) : activeSection === "agentOrders" ? (
+            <article className={`${styles.panel} ${styles.orderAccent}`}>
+              <div className={styles.panelHeader}><h3>{t("programmerPortal.agentOrders.title")}</h3></div>
+              <div className={styles.orderStatusTabs}>{(["All", "New", "Confirmed", "InProgress", "Completed", "Cancelled"] as const).map((status) => (
+                <button key={status} type="button" className={agentOrderStatus === status ? styles.orderStatusActive : ""} onClick={() => setAgentOrderStatus(status)}>{t(`programmerPortal.agentOrders.statuses.${status}`)}</button>
+              ))}</div>
+              <div className={styles.orderStats}>
+                <div><span>{t("programmerPortal.agentOrders.newOrders")}</span><strong>0</strong></div>
+                <div><span>{t("programmerPortal.agentOrders.confirmed")}</span><strong>0</strong></div>
+                <div><span>{t("programmerPortal.agentOrders.inProgress")}</span><strong>0</strong></div>
+                <div><span>{t("programmerPortal.agentOrders.completed")}</span><strong>0</strong></div>
+              </div>
+              <div className={styles.emptyState}><ShoppingCart size={22} /><span>{t("programmerPortal.agentOrders.noOrders")}</span></div>
+            </article>
+          ) : activeSection === "submissions" ? (
+            <article className={`${styles.panel} ${styles.submissionAccent}`}>
+              <div className={styles.panelHeader}><h3>{t("programmerPortal.submissions.title")}</h3></div>
+              {ecuEntries.length === 0 && legacyEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
+                <div className={styles.submissionTable}>
+                  {ecuEntries.map((entry) => (
+                    <div className={styles.submissionTableRow} key={`ecu-${entry.id}`}>
+                      <div><span className={styles.rowType}>ECU</span><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><small>{entry.serviceName}{entry.hardwareNumber ? ` · HW ${entry.hardwareNumber}` : ""}</small></div>
+                      <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.programmerPrice)}</strong></div>
+                      <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
+                      <span className={statusClass(entry.status)}>{statusLabels[entry.status]}</span>
+                    </div>
+                  ))}
+                  {legacyEntries.map((entry) => (
+                    <div className={styles.submissionTableRow} key={`legacy-${entry.id}`}>
+                      <div><span className={styles.rowType}>{t("programmerPortal.submissions.legacy")}</span><strong>{entry.vehicleName}</strong><small>{entry.serviceName}</small></div>
+                      <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.serviceCost)}</strong></div>
+                      <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
+                      <span className={styles.statusPending}>{entry.isActive ? t("common.active") : t("common.inactive")}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </article>
+          ) : (
+            <article className={`${styles.panel} ${styles.reportAccent}`}><div className={styles.panelHeader}><h3>{t("programmerPortal.report.title")}</h3></div><div className={styles.reportVisual}><BarChart3 size={28} /><div><strong>{t("programmerPortal.report.preparing")}</strong><span>{t("programmerPortal.report.comingSoon")}</span></div></div></article>
+          )}
+        </section>
+      </div>
+
+      <nav className={styles.mobileNavigation} aria-label={t("programmerPortal.navigation")}>
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" className={activeSection === id ? styles.mobileNavActive : ""} onClick={() => setActiveSection(id)}>
+            <Icon size={19} /><span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <ConfirmationModal open={isLogoutOpen} onOpenChange={setIsLogoutOpen} title={t("header.logout")} description={t("programmerPortal.confirmLogout")} confirmText={t("header.logout")} cancelText={t("common.cancel")} onConfirm={() => void handleLogout()} />
+    </main>
+  );
+
+  async function handleLinkServiceWithId(serviceId: number) {
+    const ecuId = Number(selectedEcuId);
+    const links = selectedVehicleIds.map((id) => vehicleLinks.find((item) => item.vehicleDefinitionId === id && item.ecuId === ecuId && item.isActive && item.approvalStatus === 1)).filter((link): link is VehicleEcuDto => Boolean(link));
+    if (links.length === 0) {
+      toast.error(t("programmerPortal.ecu.linkVehicleFirst"));
+      return;
+    }
+    setIsSaving(true);
+    try {
+      let proposedCount = 0;
+      for (const link of links) {
+        const existing = vehicleServices.find((mapping) => mapping.vehicleEcuId === link.id && mapping.serviceId === serviceId);
+        if (existing) continue;
+        await linkVehicleEcuService(link.id, serviceId);
+        proposedCount += 1;
+      }
+      const refreshed = await Promise.all(selectedVehicleIds.map((id) => getVehicleEcuServices(id)));
+      const mappings = refreshed.flat();
+      setVehicleServices(mappings);
+      setSelectedServiceId(String(serviceId));
+      const approvedCount = links.filter((link) => mappings.some((mapping) => mapping.vehicleEcuId === link.id && mapping.serviceId === serviceId && mapping.isActive && mapping.approvalStatus === 1)).length;
+      if (approvedCount === selectedVehicleIds.length) {
+        toast.success(t("programmerPortal.ecu.serviceReadyForAll"));
+      } else {
+        toast.info(t("programmerPortal.ecu.serviceApprovalPending", { proposed: proposedCount, ready: approvedCount, total: selectedVehicleIds.length }));
+      }
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("programmerPortal.ecu.serviceLinkFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+};

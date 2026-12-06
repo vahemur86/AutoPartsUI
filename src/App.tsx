@@ -35,7 +35,7 @@ import { AdminPermissions } from "@/pages/AdminPermissions";
 import { Customers } from "@/pages/Customers";
 import { OperatorPage } from "@/pages/Operator";
 import { ShopOperatorPage } from "@/pages/ShopOperator";
-import { ProgrammerPage } from "@/pages/Programmer";
+import { ProgrammerPortal } from "@/pages/Programmer/ProgrammerPortal";
 import { Reports, ReportsHome } from "@/pages/Reports";
 import { FinanceReports, FinanceReportsHome } from "@/pages/FinanceReports";
 import { Products } from "@/pages/Products";
@@ -327,7 +327,7 @@ export const App = () => {
               >
                 <Route index element={<CashierAgentOrderRequests />} />
               </Route>
-              <Route path="/programmer" element={<ProgrammerPage />} />
+              <Route path="/programmer" element={<ProgrammerPortal />} />
             </Route>
 
             {/* ADMIN & SUPERADMIN SPECIFIC ROUTES */}
