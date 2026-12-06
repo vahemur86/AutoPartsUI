@@ -47,6 +47,7 @@ import {
   getMyProgrammingPricing,
   getProgrammingServices,
   getFilteredVehicleDefinitionLookups,
+  getVehicleDefinitionLookups,
   searchVehicleDefinitions,
 } from "@/services/settings/programmingPricing";
 import type { EcuDto, EcuProgrammerPricingDto, VehicleEcuDto, VehicleEcuServiceDto } from "@/types/ecu";
@@ -256,19 +257,26 @@ export const ProgrammerPortal = () => {
     }
 
     const requestId = ++lookupRequestId.current;
-    void getFilteredVehicleDefinitionLookups({
-      ...(brandId ? { brandId: Number(brandId) } : {}),
-      ...(modelId ? { modelId: Number(modelId) } : {}),
-      ...(trimNameId ? { trimNameId: Number(trimNameId) } : {}),
-      ...(fuelTypeId ? { fuelTypeId: Number(fuelTypeId) } : {}),
-      ...(engineIds.length ? { engineIds: engineIds.map(Number) } : {}),
-      ...(marketId ? { marketId: Number(marketId) } : {}),
-      ...(driveTypeId ? { driveTypeId: Number(driveTypeId) } : {}),
-      ...(selectedYears.length ? { years: selectedYears.map(Number) } : {}),
-      ...(hpMin ? { hpMin: Number(hpMin) } : {}),
-      ...(hpMax ? { hpMax: Number(hpMax) } : {}),
-      lang: currentApiLanguage,
-    }).then((data) => {
+    const hasVehicleFilters = Boolean(
+      brandId || modelId || trimNameId || fuelTypeId || engineIds.length || marketId ||
+      driveTypeId || selectedYears.length || hpMin || hpMax,
+    );
+    const lookupRequest = hasVehicleFilters
+      ? getFilteredVehicleDefinitionLookups({
+          ...(brandId ? { brandId: Number(brandId) } : {}),
+          ...(modelId ? { modelId: Number(modelId) } : {}),
+          ...(trimNameId ? { trimNameId: Number(trimNameId) } : {}),
+          ...(fuelTypeId ? { fuelTypeId: Number(fuelTypeId) } : {}),
+          ...(engineIds.length ? { engineIds: engineIds.map(Number) } : {}),
+          ...(marketId ? { marketId: Number(marketId) } : {}),
+          ...(driveTypeId ? { driveTypeId: Number(driveTypeId) } : {}),
+          ...(selectedYears.length ? { years: selectedYears.map(Number) } : {}),
+          ...(hpMin ? { hpMin: Number(hpMin) } : {}),
+          ...(hpMax ? { hpMax: Number(hpMax) } : {}),
+          lang: currentApiLanguage,
+        })
+      : getVehicleDefinitionLookups(currentApiLanguage);
+    void lookupRequest.then((data) => {
       if (requestId === lookupRequestId.current) setLookups(data);
     }).catch((error: unknown) => {
       if (requestId === lookupRequestId.current)
