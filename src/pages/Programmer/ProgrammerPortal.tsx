@@ -250,6 +250,11 @@ export const ProgrammerPortal = () => {
   }, [currentApiLanguage]);
 
   useEffect(() => {
+    if (activeSection !== "ecu" || ecuWorkspaceTab !== "workflow") {
+      lookupRequestId.current += 1;
+      return;
+    }
+
     const requestId = ++lookupRequestId.current;
     void getFilteredVehicleDefinitionLookups({
       ...(brandId ? { brandId: Number(brandId) } : {}),
@@ -272,7 +277,7 @@ export const ProgrammerPortal = () => {
     return () => {
       lookupRequestId.current += 1;
     };
-  }, [brandId, modelId, trimNameId, fuelTypeId, engineIds, marketId, driveTypeId, selectedYears, hpMin, hpMax, currentApiLanguage, t]);
+  }, [activeSection, ecuWorkspaceTab, brandId, modelId, trimNameId, fuelTypeId, engineIds, marketId, driveTypeId, selectedYears, hpMin, hpMax, currentApiLanguage, t]);
 
   const handleSearchVehicles = async (requestedPage = 1) => {
     setIsVehicleSearching(true);
