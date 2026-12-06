@@ -30,6 +30,7 @@ import { logout } from "@/store/slices/authSlice";
 import { Button, ConfirmationModal, MultiSelect, Select, TextField } from "@/ui-kit";
 import {
   getMyEcuPricing,
+  getMyEcus,
   getVehicleEcuLinks,
   getVehicleEcuServices,
   createEcu,
@@ -81,6 +82,13 @@ const statusClass = (status: number) => {
   return styles.statusInactive;
 };
 
+const ecuStatusLabel = (status: number, t: (key: string) => string) => {
+  if (status === 0) return t("programmerPortal.ecu.statusPending");
+  if (status === 1) return t("programmerPortal.ecu.statusApproved");
+  if (status === 2) return t("programmerPortal.ecu.statusRejected");
+  return t("programmerPortal.ecu.statusInactive");
+};
+
 const formatMoney = (value: number | null | undefined) =>
   value == null ? "—" : `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AMD`;
 
@@ -102,6 +110,7 @@ export const ProgrammerPortal = () => {
   const [services, setServices] = useState<ProgrammingServiceItem[]>([]);
   const [legacyEntries, setLegacyEntries] = useState<ProgrammingPricingEntry[]>([]);
   const [ecuEntries, setEcuEntries] = useState<EcuProgrammerPricingDto[]>([]);
+  const [myEcus, setMyEcus] = useState<EcuDto[]>([]);
   const [ecus, setEcus] = useState<EcuDto[]>([]);
 
   const [selectedVehicles, setSelectedVehicles] = useState<VehicleDefinitionSearchItem[]>([]);
@@ -156,6 +165,8 @@ export const ProgrammerPortal = () => {
   }, []);
 
   const modelOptions = useMemo(() => lookups.models, [lookups.models]);
+  const selectableEcuCount = ecus.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive).length;
+  const pendingEcuCount = ecus.filter((ecu) => ecu.approvalStatus === 0).length;
   const activeVehicleFilterCount = [
     brandId,
     modelId,
@@ -170,18 +181,20 @@ export const ProgrammerPortal = () => {
   const loadPageData = async () => {
     setIsLoading(true);
     try {
-      const [lookupData, serviceData, legacyData, ecuData, ecuPricingData] = await Promise.all([
+      const [lookupData, serviceData, legacyData, ecuData, ecuPricingData, myEcuData] = await Promise.all([
         getVehicleDefinitionLookups(currentApiLanguage),
         getProgrammingServices(),
         getMyProgrammingPricing(),
         searchEcus(),
         getMyEcuPricing(),
+        getMyEcus(),
       ]);
       setLookups(lookupData);
       setServices(serviceData.filter((item) => item.serviceCategoryName?.toLowerCase() === "programming"));
       setLegacyEntries(legacyData);
-      setEcus(ecuData.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive));
+      setEcus(ecuData);
       setEcuEntries(ecuPricingData);
+      setMyEcus(myEcuData);
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
     } finally {
@@ -194,16 +207,12 @@ export const ProgrammerPortal = () => {
   }, [currentApiLanguage]);
 
   useEffect(() => {
-    setIsLoadingLookups(true);
     if (!brandId) {
       setModelId("");
-      void getVehicleDefinitionLookups(currentApiLanguage).then((data) => {
-        setLookups((previous) => ({ ...previous, models: data.models }));
-      }).catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
-      }).finally(() => setIsLoadingLookups(false));
       return;
     }
+
+    setIsLoadingLookups(true);
     void getVehicleDefinitionLookups(currentApiLanguage, Number(brandId)).then((data) => {
       setLookups((previous) => ({
         ...previous,
@@ -324,7 +333,8 @@ export const ProgrammerPortal = () => {
       setHardwareNumber("");
       setSoftwareNumber("");
       setEcuDescription("");
-      setEcus((previous) => created.approvalStatus === 1 ? [...previous, created] : previous);
+      setEcus((previous) => previous.some((ecu) => ecu.id === created.id) ? previous : [...previous, created]);
+      setMyEcus((previous) => previous.some((ecu) => ecu.id === created.id) ? previous : [created, ...previous]);
       toast.success(t("programmerPortal.ecu.submitted"));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("programmerPortal.ecu.failed"));
@@ -701,8 +711,24 @@ export const ProgrammerPortal = () => {
                   <div className={styles.ecuStepForm}>
                     <Select label={t("programmerPortal.ecu.existing")} value={selectedEcuId} onChange={(event) => setSelectedEcuId(event.target.value)} searchable>
                       <option value="">{t("common.select")}</option>
-                      {ecus.map((ecu) => <option key={ecu.id} value={ecu.id}>{ecu.manufacturer} {ecu.model} {ecu.hardwareNumber ? `HW:${ecu.hardwareNumber}` : ""} {ecu.softwareNumber ? `SW:${ecu.softwareNumber}` : ""}</option>)}
+                      {ecus.map((ecu) => {
+                        const isSelectable = ecu.approvalStatus === 1 && ecu.isActive;
+                        const statusLabel = ecu.approvalStatus === 0
+                          ? t("programmerPortal.ecu.statusPending")
+                          : ecu.approvalStatus === 2
+                            ? t("programmerPortal.ecu.statusRejected")
+                            : !ecu.isActive
+                              ? t("programmerPortal.ecu.statusInactive")
+                              : "";
+                        return (
+                          <option key={ecu.id} value={ecu.id} disabled={!isSelectable}>
+                            {ecu.manufacturer} {ecu.model} {ecu.hardwareNumber ? `HW:${ecu.hardwareNumber}` : ""} {ecu.softwareNumber ? `SW:${ecu.softwareNumber}` : ""}{statusLabel ? ` (${statusLabel})` : ""}
+                          </option>
+                        );
+                      })}
                     </Select>
+                    {selectableEcuCount === 0 && <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.noApprovedEcus")}</div>}
+                    {pendingEcuCount > 0 && <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.pendingEcuCount", { count: pendingEcuCount })}</div>}
                     <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.selectedVehicleCount", { count: selectedVehicleIds.length })}</div>
                     <div className={styles.actions}><Button variant="secondary" onClick={() => void handleLinkEcu()} disabled={isSaving || selectedVehicleIds.length === 0 || !selectedEcuId}>{t("programmerPortal.ecu.linkEcuToSelected")}</Button></div>
                     {selectedEcuId && <div className={styles.bulkSelectionHint}>{t("programmerPortal.ecu.ecuApprovalProgress", { approved: selectedEcuApprovedLinkCount, total: selectedVehicleIds.length })}</div>}
@@ -808,29 +834,45 @@ export const ProgrammerPortal = () => {
               <div className={styles.emptyState}><ShoppingCart size={22} /><span>{t("programmerPortal.agentOrders.noOrders")}</span></div>
             </article>
           ) : activeSection === "submissions" ? (
-            <article className={`${styles.panel} ${styles.submissionAccent}`}>
-              <div className={styles.panelHeader}><h3>{t("programmerPortal.submissions.title")}</h3></div>
-              {ecuEntries.length === 0 && legacyEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
-                <div className={styles.submissionTable}>
-                  {ecuEntries.map((entry) => (
-                    <div className={styles.submissionTableRow} key={`ecu-${entry.id}`}>
-                      <div><span className={styles.rowType}>ECU</span><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><small>{entry.serviceName}{entry.hardwareNumber ? ` · HW ${entry.hardwareNumber}` : ""}</small></div>
-                      <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.programmerPrice)}</strong></div>
-                      <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
-                      <span className={statusClass(entry.status)}>{statusLabels[entry.status]}</span>
-                    </div>
-                  ))}
-                  {legacyEntries.map((entry) => (
-                    <div className={styles.submissionTableRow} key={`legacy-${entry.id}`}>
-                      <div><span className={styles.rowType}>{t("programmerPortal.submissions.legacy")}</span><strong>{entry.vehicleName}</strong><small>{entry.serviceName}</small></div>
-                      <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.serviceCost)}</strong></div>
-                      <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
-                      <span className={styles.statusPending}>{entry.isActive ? t("common.active") : t("common.inactive")}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
+            <>
+              <article className={`${styles.panel} ${styles.submissionAccent}`}>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.ecu.myProposals")}</h3></div>
+                {myEcus.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.ecu.noProposals")}</div> : (
+                  <div className={styles.submissionTable}>
+                    {myEcus.map((ecu) => (
+                      <div className={styles.submissionTableRow} key={`my-ecu-${ecu.id}`}>
+                        <div><span className={styles.rowType}>ECU</span><strong>{ecu.manufacturer} {ecu.model}</strong><small>{[ecu.hardwareNumber && `HW ${ecu.hardwareNumber}`, ecu.softwareNumber && `SW ${ecu.softwareNumber}`].filter(Boolean).join(" · ") || ecu.createdAt.slice(0, 10)}</small></div>
+                        <span className={statusClass(ecu.approvalStatus)}>{ecuStatusLabel(ecu.approvalStatus, t)}</span>
+                        <div>{ecu.approvalStatus === 2 && ecu.rejectionReason && <><span>{t("programmerPortal.ecu.rejectionReason")}</span><strong>{ecu.rejectionReason}</strong></>}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+              <article className={`${styles.panel} ${styles.submissionAccent}`}>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.submissions.title")}</h3></div>
+                {ecuEntries.length === 0 && legacyEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
+                  <div className={styles.submissionTable}>
+                    {ecuEntries.map((entry) => (
+                      <div className={styles.submissionTableRow} key={`ecu-${entry.id}`}>
+                        <div><span className={styles.rowType}>ECU</span><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><small>{entry.serviceName}{entry.hardwareNumber ? ` · HW ${entry.hardwareNumber}` : ""}</small></div>
+                        <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.programmerPrice)}</strong></div>
+                        <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
+                        <span className={statusClass(entry.status)}>{statusLabels[entry.status]}</span>
+                      </div>
+                    ))}
+                    {legacyEntries.map((entry) => (
+                      <div className={styles.submissionTableRow} key={`legacy-${entry.id}`}>
+                        <div><span className={styles.rowType}>{t("programmerPortal.submissions.legacy")}</span><strong>{entry.vehicleName}</strong><small>{entry.serviceName}</small></div>
+                        <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.serviceCost)}</strong></div>
+                        <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
+                        <span className={styles.statusPending}>{entry.isActive ? t("common.active") : t("common.inactive")}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            </>
           ) : (
             <article className={`${styles.panel} ${styles.reportAccent}`}><div className={styles.panelHeader}><h3>{t("programmerPortal.report.title")}</h3></div><div className={styles.reportVisual}><BarChart3 size={28} /><div><strong>{t("programmerPortal.report.preparing")}</strong><span>{t("programmerPortal.report.comingSoon")}</span></div></div></article>
           )}

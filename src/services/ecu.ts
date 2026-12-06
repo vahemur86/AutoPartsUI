@@ -11,6 +11,11 @@ export const searchEcus = async (query?: string): Promise<EcuDto[]> => {
   return Array.isArray(response.data) ? response.data : [];
 };
 
+export const getMyEcus = async (): Promise<EcuDto[]> => {
+  const response = await api.get("/ecu/mine");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
 export const createEcu = async (payload: {
   manufacturer: string;
   model: string;

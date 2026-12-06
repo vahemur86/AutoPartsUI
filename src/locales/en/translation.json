@@ -5775,6 +5775,19 @@
       }
     }
   },
+  "programmerPortal": {
+    "ecu": {
+      "statusPending": "pending Admin approval",
+      "statusApproved": "approved",
+      "statusRejected": "rejected",
+      "statusInactive": "inactive",
+      "myProposals": "ECUs I submitted",
+      "noProposals": "You have not submitted any ECUs yet.",
+      "rejectionReason": "Rejection reason",
+      "noApprovedEcus": "No approved and active ECUs are available yet. An Admin must approve an ECU before it can be linked to a vehicle.",
+      "pendingEcuCount": "ECUs awaiting approval: {{count}}. They will be selectable after Admin approval."
+    }
+  },
   "programmerPage": {
     "badge": "Programming Category",
     "title": "Programmer Pricing Control Center",
