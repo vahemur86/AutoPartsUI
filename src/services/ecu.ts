@@ -111,3 +111,14 @@ export const getAllEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => 
   const response = await api.get("/ecu/pricing/admin/all");
   return Array.isArray(response.data) ? response.data : [];
 };
+
+export const updateEcuPricingSellingPrice = async (
+  id: number,
+  sellingPrice: number,
+): Promise<EcuProgrammerPricingDto> => {
+  const response = await api.put("/ecu/pricing/admin/selling-price", {
+    id,
+    sellingPrice,
+  });
+  return response.data;
+};

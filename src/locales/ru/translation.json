@@ -5825,6 +5825,41 @@
       "pendingEcuCount": "ЭБУ ожидают подтверждения: {{count}}. После подтверждения их можно будет выбрать."
     }
   },
+  "ecuPage": {
+    "statusSubmitted": "Отправлена",
+    "fields": { "manufacturer": "Производитель ECU", "model": "Модель ECU" },
+    "actions": { "editSellingPrice": "Изменить цену продажи" },
+    "table": {
+      "vehicle": "Автомобиль",
+      "ecu": "ЭБУ",
+      "service": "Услуга",
+      "programmer": "Программист",
+      "programmerPrice": "Цена программиста",
+      "sellingPrice": "Цена продажи",
+      "profit": "Прибыль",
+      "status": "Статус"
+    },
+    "messages": {
+      "loadFailed": "Не удалось загрузить данные ECU.",
+      "approveFailed": "Не удалось подтвердить запись.",
+      "rejectFailed": "Не удалось отклонить запись.",
+      "rejectReasonRequired": "Укажите причину отклонения.",
+      "invalidSellingPrice": "Введите корректную цену продажи не меньше нуля.",
+      "sellingPriceUpdated": "Цена продажи обновлена, прибыль пересчитана.",
+      "sellingPriceUpdateFailed": "Не удалось обновить цену продажи."
+    },
+    "admin": {
+      "badge": "Управление ECU",
+      "title": "ECU и цены программистов",
+      "subtitle": "Просматривайте связи автомобиль–ECU–услуга, цены и заявки на подтверждение в одном разделе.",
+      "search": "Поиск автомобиля, ECU, услуги или программиста",
+      "searchPlaceholder": "Например: BMW, Bosch, Stage 1",
+      "ecuCatalog": "Список ECU",
+      "vehicleLinks": "Связи автомобиль–ECU",
+      "serviceLinks": "Связи автомобиль–ECU–услуга",
+      "pricingSubmissions": "Цены и заявки на подтверждение"
+    }
+  },
   "programmerPage": {
     "badge": "Категория программирования",
     "title": "Панель управления ценами программиста",

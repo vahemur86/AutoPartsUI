@@ -2710,7 +2710,7 @@ export const ServiceTemplatePage = () => {
 
       {activeTab === "programmers" && canAccessWorkshopPermission(WORKSHOP_TAB_PERMISSION_KEYS.programmers) && (
         <>
-          <EcuManagementAdmin />
+          <EcuManagementAdmin canUpdate={canUpdateProgrammerPricing} />
           <ProgrammingPricingAdmin canUpdate={canUpdateProgrammerPricing} />
         </>
       )}

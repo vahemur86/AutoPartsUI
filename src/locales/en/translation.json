@@ -5819,6 +5819,41 @@
       "pendingEcuCount": "ECUs awaiting approval: {{count}}. They will be selectable after Admin approval."
     }
   },
+  "ecuPage": {
+    "statusSubmitted": "Submitted",
+    "fields": { "manufacturer": "ECU manufacturer", "model": "ECU model" },
+    "actions": { "editSellingPrice": "Edit selling price" },
+    "table": {
+      "vehicle": "Vehicle",
+      "ecu": "ECU",
+      "service": "Service",
+      "programmer": "Programmer",
+      "programmerPrice": "Programmer price",
+      "sellingPrice": "Selling price",
+      "profit": "Profit",
+      "status": "Status"
+    },
+    "messages": {
+      "loadFailed": "Could not load ECU data.",
+      "approveFailed": "Could not approve this entry.",
+      "rejectFailed": "Could not reject this entry.",
+      "rejectReasonRequired": "A rejection reason is required.",
+      "invalidSellingPrice": "Enter a valid selling price of zero or more.",
+      "sellingPriceUpdated": "Selling price updated and profit recalculated.",
+      "sellingPriceUpdateFailed": "Could not update the selling price."
+    },
+    "admin": {
+      "badge": "ECU administration",
+      "title": "ECUs and programmer pricing",
+      "subtitle": "Review vehicle–ECU–service links, prices, and submitted entries in one workspace.",
+      "search": "Search vehicle, ECU, service, or programmer",
+      "searchPlaceholder": "e.g. BMW, Bosch, Stage 1",
+      "ecuCatalog": "ECU catalog",
+      "vehicleLinks": "Vehicle–ECU links",
+      "serviceLinks": "Vehicle–ECU–service links",
+      "pricingSubmissions": "Prices and approval submissions"
+    }
+  },
   "programmerPage": {
     "badge": "Programming Category",
     "title": "Programmer Pricing Control Center",

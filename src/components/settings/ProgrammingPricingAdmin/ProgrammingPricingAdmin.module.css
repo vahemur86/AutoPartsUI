@@ -192,6 +192,18 @@
   font-weight: 700;
 }
 
+.priceDisplay,
+.priceEditControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.priceEditControls > * {
+  flex: 0 0 auto;
+}
+
 .wrapper :global([class*="tableWrapper"]) {
   overflow: auto;
   border: 1px solid rgba(196, 169, 106, 0.14);

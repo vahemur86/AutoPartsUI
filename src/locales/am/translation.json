@@ -6247,6 +6247,7 @@
     }
   },
   "ecuPage": {
+    "statusSubmitted": "Ներկայացված է",
     "tabs": { "ecu": "ECU" },
     "sections": {
       "proposeEcu": "Ավելացնել ECU",
@@ -6274,7 +6275,8 @@
       "submitEcu": "Ներկայացնել ECU",
       "submitPricing": "Ներկայացնել գինը",
       "linkVehicle": "Կցել մեքենային",
-      "linkService": "Կցել ծառայությունը"
+      "linkService": "Կցել ծառայությունը",
+      "editSellingPrice": "Փոխել վաճառքի գինը"
     },
     "table": {
       "ecu": "ECU",
@@ -6283,6 +6285,7 @@
       "status": "Կարգավիճակ",
       "programmerPrice": "Ծրագրավորողի գին",
       "sellingPrice": "Վաճառքի գին",
+      "profit": "Շահույթ",
       "programmer": "Ծրագրավորող"
     },
     "states": { "noEntries": "ECU գնային գրառումներ չկան։" },
@@ -6301,16 +6304,21 @@
       "loadFailed": "Չհաջողվեց բեռնել ECU տվյալները։",
       "approveFailed": "Չհաջողվեց հաստատել։",
       "rejectFailed": "Չհաջողվեց մերժել։",
-      "rejectReasonRequired": "Մերժման պատճառը պարտադիր է։"
+      "rejectReasonRequired": "Մերժման պատճառը պարտադիր է։",
+      "invalidSellingPrice": "Վաճառքի գինը պետք է լինի զրոյից ոչ պակաս ճիշտ թիվ։",
+      "sellingPriceUpdated": "Վաճառքի գինը թարմացվեց, շահույթը վերահաշվարկվեց։",
+      "sellingPriceUpdateFailed": "Չհաջողվեց թարմացնել վաճառքի գինը։"
     },
     "admin": {
       "badge": "ECU կառավարում",
       "title": "ECU և գնային ներկայացումներ",
-      "subtitle": "Հաստատեք ECU-ն և ծրագրավորողի ECU գնի ներկայացումները։",
-      "ecuCatalog": "ECU catalog",
-      "vehicleLinks": "Vehicle-ECU կապեր",
-      "serviceLinks": "Vehicle-ECU-Service կապեր",
-      "pricingSubmissions": "ECU գների ներկայացումներ"
+      "subtitle": "Մեկտեղ դիտեք մեքենա–ECU–ծառայություն կապերը, գները և հաստատման սպասող ներկայացումները։",
+      "search": "Որոնել մեքենա, ECU, ծառայություն կամ ծրագրավորող",
+      "searchPlaceholder": "Օր.` BMW, Bosch, Stage 1",
+      "ecuCatalog": "ECU-ների ցանկ",
+      "vehicleLinks": "Մեքենա–ECU կապեր",
+      "serviceLinks": "Մեքենա–ECU–ծառայություն կապեր",
+      "pricingSubmissions": "Գներ և հաստատման ներկայացումներ"
     }
   },
   "agentWorkspace": {
