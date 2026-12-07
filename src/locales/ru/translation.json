@@ -5858,7 +5858,10 @@
       "vehicleLinks": "Связи автомобиль–ECU",
       "serviceLinks": "Связи автомобиль–ECU–услуга",
       "pricingSubmissions": "Подтверждение цен ECU",
-      "programmerPricing": "Управление ценами программистов"
+      "programmerPricing": "Управление ценами программистов",
+      "programmerFilter": "Программист",
+      "allProgrammers": "Все программисты",
+      "noPricingMatches": "Нет цен, соответствующих выбранному программисту или поиску."
     }
   },
   "programmerPage": {

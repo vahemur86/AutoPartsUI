@@ -5852,7 +5852,10 @@
       "vehicleLinks": "Vehicle–ECU links",
       "serviceLinks": "Vehicle–ECU–service links",
       "pricingSubmissions": "ECU price approvals",
-      "programmerPricing": "Programmer price control"
+      "programmerPricing": "Programmer price control",
+      "programmerFilter": "Programmer",
+      "allProgrammers": "All programmers",
+      "noPricingMatches": "No prices match this programmer or search."
     }
   },
   "programmerPage": {

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { CarFront, Cpu, Link2, CircleDollarSign, Wrench } from "lucide-react";
+import { CarFront, Cpu, Link2, CircleDollarSign } from "lucide-react";
 import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
-import { ProgrammingPricingAdmin } from "@/components/settings/ProgrammingPricingAdmin";
 import {
   approveEcu,
   approveEcuProgrammerPricing,
@@ -31,6 +30,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
+  Select,
   Tab,
   TabGroup,
 } from "@/ui-kit";
@@ -41,7 +41,7 @@ type EcuManagementAdminProps = {
   canUpdate: boolean;
 };
 
-type ProgrammerAdminSection = "ecus" | "vehicleLinks" | "serviceLinks" | "ecuPricing" | "programmerPricing";
+type ProgrammerAdminSection = "ecus" | "vehicleLinks" | "serviceLinks" | "ecuPricing";
 
 export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
   const { t } = useTranslation();
@@ -56,6 +56,7 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
   const [pricingRejectId, setPricingRejectId] = useState<number | null>(null);
   const [pricingRejectReason, setPricingRejectReason] = useState("");
   const [searchText, setSearchText] = useState("");
+  const [selectedProgrammerId, setSelectedProgrammerId] = useState("");
   const [editingPricingId, setEditingPricingId] = useState<number | null>(null);
   const [editingSellingPrice, setEditingSellingPrice] = useState("");
   const [savingPricingId, setSavingPricingId] = useState<number | null>(null);
@@ -175,7 +176,17 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
   const filteredEcus = ecus.filter((ecu) => matchesQuery(ecu.manufacturer, ecu.model, ecu.hardwareNumber, ecu.softwareNumber));
   const filteredVehicleLinks = vehicleLinks.filter((link) => matchesQuery(link.vehicleName, link.ecuManufacturer, link.ecuModel, link.hardwareNumber, link.softwareNumber));
   const filteredServiceLinks = serviceLinks.filter((link) => matchesQuery(link.vehicleName, link.ecuManufacturer, link.ecuModel, link.serviceName, link.hardwareNumber, link.softwareNumber));
+  const programmerOptions = Array.from(
+    new Map(pricing.map((entry) => [entry.programmerUserId, {
+      id: entry.programmerUserId,
+      username: entry.programmerUsername,
+    }])).values(),
+  ).sort((left, right) => left.username.localeCompare(right.username));
   const filteredPricing = pricing.filter((entry) => {
+    if (selectedProgrammerId && entry.programmerUserId !== Number(selectedProgrammerId)) {
+      return false;
+    }
+
     const serviceLink = serviceLinkById.get(entry.vehicleEcuServiceId);
     return matchesQuery(
       serviceLink?.vehicleName ?? `Vehicle #${entry.vehicleDefinitionId}`,
@@ -247,23 +258,36 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
           <Tab variant="segmented" active={activeSection === "ecus"} text={t("ecuPage.admin.ecuCatalog")} icon={<Cpu size={16} />} onClick={() => setActiveSection("ecus")} />
           <Tab variant="segmented" active={activeSection === "vehicleLinks"} text={t("ecuPage.admin.vehicleLinks")} icon={<CarFront size={16} />} onClick={() => setActiveSection("vehicleLinks")} />
           <Tab variant="segmented" active={activeSection === "serviceLinks"} text={t("ecuPage.admin.serviceLinks")} icon={<Link2 size={16} />} onClick={() => setActiveSection("serviceLinks")} />
-          <Tab variant="segmented" active={activeSection === "ecuPricing"} text={t("ecuPage.admin.pricingSubmissions")} icon={<CircleDollarSign size={16} />} onClick={() => setActiveSection("ecuPricing")} />
-          <Tab variant="segmented" active={activeSection === "programmerPricing"} text={t("ecuPage.admin.programmerPricing")} icon={<Wrench size={16} />} onClick={() => setActiveSection("programmerPricing")} />
+          <Tab variant="segmented" active={activeSection === "ecuPricing"} text={t("ecuPage.admin.programmerPricing")} icon={<CircleDollarSign size={16} />} onClick={() => setActiveSection("ecuPricing")} />
         </TabGroup>
       </div>
 
-      {activeSection !== "programmerPricing" && <div className={styles.filtersCard}>
-        <TextField
-          label={t("ecuPage.admin.search")}
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          placeholder={t("ecuPage.admin.searchPlaceholder")}
-        />
-      </div>}
+      <div className={styles.filtersCard}>
+        <div className={activeSection === "ecuPricing" ? styles.adminSearchFilters : undefined}>
+          <TextField
+            label={t("ecuPage.admin.search")}
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder={t("ecuPage.admin.searchPlaceholder")}
+          />
+          {activeSection === "ecuPricing" && (
+            <Select
+              label={t("ecuPage.admin.programmerFilter")}
+              value={selectedProgrammerId}
+              onChange={(event) => setSelectedProgrammerId(event.target.value)}
+            >
+              <option value="">{t("ecuPage.admin.allProgrammers")}</option>
+              {programmerOptions.map((programmer) => (
+                <option key={programmer.id} value={programmer.id}>
+                  {programmer.username}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+      </div>
 
-      {activeSection === "programmerPricing" ? (
-        <ProgrammingPricingAdmin canUpdate={canUpdate} />
-      ) : isLoading ? <PrpServiceLoader /> : (
+      {isLoading ? <PrpServiceLoader /> : (
         <>
           {activeSection === "ecus" && <div className={styles.tablePanel}>
             <h3>{t("ecuPage.admin.ecuCatalog")}</h3>
@@ -364,7 +388,7 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
           </div>}
 
           {activeSection === "ecuPricing" && <div className={styles.tablePanel}>
-            <h3>{t("ecuPage.admin.pricingSubmissions")}</h3>
+            <h3>{t("ecuPage.admin.programmerPricing")}</h3>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -380,7 +404,13 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPricing.map((entry) => {
+                {filteredPricing.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className={styles.emptyCell}>
+                      {t("ecuPage.admin.noPricingMatches")}
+                    </TableCell>
+                  </TableRow>
+                ) : filteredPricing.map((entry) => {
                   const serviceLink = serviceLinkById.get(entry.vehicleEcuServiceId);
                   const isEditing = editingPricingId === entry.id;
 

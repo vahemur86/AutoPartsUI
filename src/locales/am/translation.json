@@ -6319,7 +6319,10 @@
       "vehicleLinks": "Մեքենա–ECU կապեր",
       "serviceLinks": "Մեքենա–ECU–ծառայություն կապեր",
       "pricingSubmissions": "ECU գների հաստատում",
-      "programmerPricing": "Ծրագրավորողների գների վերահսկում"
+      "programmerPricing": "Ծրագրավորողների գների վերահսկում",
+      "programmerFilter": "Ծրագրավորող",
+      "allProgrammers": "Բոլոր ծրագրավորողները",
+      "noPricingMatches": "Այս ծրագրավորողի կամ որոնման պայմաններին համապատասխանող գներ չկան։"
     }
   },
   "agentWorkspace": {

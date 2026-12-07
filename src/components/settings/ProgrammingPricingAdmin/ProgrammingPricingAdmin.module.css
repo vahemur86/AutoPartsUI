@@ -54,6 +54,13 @@
   align-items: end;
 }
 
+.adminSearchFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
 .adminTabs :global([class*="segmentedGroup"]) {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -253,7 +260,8 @@
 }
 
 @media (max-width: 1024px) {
-  .filterControls {
+  .filterControls,
+  .adminSearchFilters {
     grid-template-columns: 1fr;
   }
 
