@@ -248,6 +248,7 @@ export const ProgrammerPortal = () => {
   useEffect(() => {
     if (activeSection !== "ecu" || ecuWorkspaceTab !== "workflow") {
       lookupRequestId.current += 1;
+      setIsVehicleLookupLoading(false);
       return;
     }
 
@@ -270,22 +271,29 @@ export const ProgrammerPortal = () => {
           ...(hpMax ? { hpMax: Number(hpMax) } : {}),
           lang: currentApiLanguage,
         })
-      : getVehicleDefinitionLookups(currentApiLanguage);
-    if (!hasVehicleFilters) setIsVehicleLookupLoading(true);
-    else setIsVehicleLookupLoading(false);
-    void lookupRequest.then((data) => {
-      if (requestId === lookupRequestId.current) setLookups(data);
-    }).catch((error: unknown) => {
-      if (requestId === lookupRequestId.current)
-        toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
-    }).finally(() => {
-      if (requestId === lookupRequestId.current && !hasVehicleFilters) {
+         : getVehicleDefinitionLookups(currentApiLanguage);
+      let loadingDelay: ReturnType<typeof setTimeout> | undefined;
+      if (!hasVehicleFilters) {
+        setIsVehicleLookupLoading(true);
+      } else {
         setIsVehicleLookupLoading(false);
+        loadingDelay = setTimeout(() => {
+          if (requestId === lookupRequestId.current) setIsVehicleLookupLoading(true);
+        }, 250);
       }
-    });
-    return () => {
-      lookupRequestId.current += 1;
-    };
+      void lookupRequest.then((data) => {
+        if (requestId === lookupRequestId.current) setLookups(data);
+      }).catch((error: unknown) => {
+        if (requestId === lookupRequestId.current)
+          toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
+      }).finally(() => {
+        if (requestId === lookupRequestId.current) setIsVehicleLookupLoading(false);
+        if (loadingDelay !== undefined) clearTimeout(loadingDelay);
+      });
+      return () => {
+        if (loadingDelay !== undefined) clearTimeout(loadingDelay);
+        lookupRequestId.current += 1;
+      };
   }, [activeSection, ecuWorkspaceTab, brandIds, modelIds, trimNameIds, fuelTypeIds, engineIds, marketIds, driveTypeIds, selectedYears, hpMin, hpMax, currentApiLanguage, t]);
 
   const handleSearchVehicles = async (requestedPage = 1) => {
