@@ -5857,7 +5857,8 @@
       "ecuCatalog": "Список ECU",
       "vehicleLinks": "Связи автомобиль–ECU",
       "serviceLinks": "Связи автомобиль–ECU–услуга",
-      "pricingSubmissions": "Цены и заявки на подтверждение"
+      "pricingSubmissions": "Подтверждение цен ECU",
+      "programmerPricing": "Управление ценами программистов"
     }
   },
   "programmerPage": {

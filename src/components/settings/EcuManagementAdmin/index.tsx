@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { CarFront, Cpu, Link2, CircleDollarSign, Wrench } from "lucide-react";
 import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
+import { ProgrammingPricingAdmin } from "@/components/settings/ProgrammingPricingAdmin";
 import {
   approveEcu,
   approveEcuProgrammerPricing,
@@ -29,6 +31,8 @@ import {
   TableHeader,
   TableRow,
   TextField,
+  Tab,
+  TabGroup,
 } from "@/ui-kit";
 
 import styles from "@/components/settings/ProgrammingPricingAdmin/ProgrammingPricingAdmin.module.css";
@@ -37,12 +41,15 @@ type EcuManagementAdminProps = {
   canUpdate: boolean;
 };
 
+type ProgrammerAdminSection = "ecus" | "vehicleLinks" | "serviceLinks" | "ecuPricing" | "programmerPricing";
+
 export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
   const { t } = useTranslation();
   const [ecus, setEcus] = useState<EcuDto[]>([]);
   const [pricing, setPricing] = useState<EcuProgrammerPricingDto[]>([]);
   const [vehicleLinks, setVehicleLinks] = useState<VehicleEcuDto[]>([]);
   const [serviceLinks, setServiceLinks] = useState<VehicleEcuServiceDto[]>([]);
+  const [activeSection, setActiveSection] = useState<ProgrammerAdminSection>("ecus");
   const [isLoading, setIsLoading] = useState(false);
   const [ecuRejectId, setEcuRejectId] = useState<number | null>(null);
   const [ecuRejectReason, setEcuRejectReason] = useState("");
@@ -235,18 +242,30 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
         </div>
       </div>
 
-      <div className={styles.filtersCard}>
+      <div className={styles.adminTabs}>
+        <TabGroup>
+          <Tab variant="segmented" active={activeSection === "ecus"} text={t("ecuPage.admin.ecuCatalog")} icon={<Cpu size={16} />} onClick={() => setActiveSection("ecus")} />
+          <Tab variant="segmented" active={activeSection === "vehicleLinks"} text={t("ecuPage.admin.vehicleLinks")} icon={<CarFront size={16} />} onClick={() => setActiveSection("vehicleLinks")} />
+          <Tab variant="segmented" active={activeSection === "serviceLinks"} text={t("ecuPage.admin.serviceLinks")} icon={<Link2 size={16} />} onClick={() => setActiveSection("serviceLinks")} />
+          <Tab variant="segmented" active={activeSection === "ecuPricing"} text={t("ecuPage.admin.pricingSubmissions")} icon={<CircleDollarSign size={16} />} onClick={() => setActiveSection("ecuPricing")} />
+          <Tab variant="segmented" active={activeSection === "programmerPricing"} text={t("ecuPage.admin.programmerPricing")} icon={<Wrench size={16} />} onClick={() => setActiveSection("programmerPricing")} />
+        </TabGroup>
+      </div>
+
+      {activeSection !== "programmerPricing" && <div className={styles.filtersCard}>
         <TextField
           label={t("ecuPage.admin.search")}
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
           placeholder={t("ecuPage.admin.searchPlaceholder")}
         />
-      </div>
+      </div>}
 
-      {isLoading ? <PrpServiceLoader /> : (
+      {activeSection === "programmerPricing" ? (
+        <ProgrammingPricingAdmin canUpdate={canUpdate} />
+      ) : isLoading ? <PrpServiceLoader /> : (
         <>
-          <div className={styles.tablePanel}>
+          {activeSection === "ecus" && <div className={styles.tablePanel}>
             <h3>{t("ecuPage.admin.ecuCatalog")}</h3>
             <Table>
               <TableHeader>
@@ -287,9 +306,9 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </div>}
 
-          <div className={styles.tablePanel}>
+          {activeSection === "vehicleLinks" && <div className={styles.tablePanel}>
             <h3>{t("ecuPage.admin.vehicleLinks")}</h3>
             <Table>
               <TableHeader>
@@ -318,9 +337,9 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </div>}
 
-          <div className={styles.tablePanel}>
+          {activeSection === "serviceLinks" && <div className={styles.tablePanel}>
             <h3>{t("ecuPage.admin.serviceLinks")}</h3>
             <Table>
               <TableHeader>
@@ -342,9 +361,9 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </div>}
 
-          <div className={styles.tablePanel}>
+          {activeSection === "ecuPricing" && <div className={styles.tablePanel}>
             <h3>{t("ecuPage.admin.pricingSubmissions")}</h3>
             <Table>
               <TableHeader>
@@ -428,7 +447,7 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                 })}
               </TableBody>
             </Table>
-          </div>
+          </div>}
         </>
       )}
     </section>

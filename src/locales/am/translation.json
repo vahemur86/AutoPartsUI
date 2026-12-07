@@ -6318,7 +6318,8 @@
       "ecuCatalog": "ECU-ների ցանկ",
       "vehicleLinks": "Մեքենա–ECU կապեր",
       "serviceLinks": "Մեքենա–ECU–ծառայություն կապեր",
-      "pricingSubmissions": "Գներ և հաստատման ներկայացումներ"
+      "pricingSubmissions": "ECU գների հաստատում",
+      "programmerPricing": "Ծրագրավորողների գների վերահսկում"
     }
   },
   "agentWorkspace": {

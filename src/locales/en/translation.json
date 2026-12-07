@@ -5851,7 +5851,8 @@
       "ecuCatalog": "ECU catalog",
       "vehicleLinks": "Vehicle–ECU links",
       "serviceLinks": "Vehicle–ECU–service links",
-      "pricingSubmissions": "Prices and approval submissions"
+      "pricingSubmissions": "ECU price approvals",
+      "programmerPricing": "Programmer price control"
     }
   },
   "programmerPage": {
