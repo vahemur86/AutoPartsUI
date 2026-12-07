@@ -193,6 +193,30 @@
   color: var(--color-primary-500);
 }
 
+.loadingOptions {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+}
+
+.loadingSpinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(196, 169, 106, 0.22);
+  border-top-color: #d2bf8a;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .noResults {
   padding: 24px 16px;
   text-align: center;

@@ -158,13 +158,13 @@ export const ProgrammerPortal = () => {
   const [selectedVehicles, setSelectedVehicles] = useState<VehicleDefinitionSearchItem[]>([]);
   const selectedVehicleIds = selectedVehicles.map((vehicle) => vehicle.id);
   const [vehicleSearchMessage, setVehicleSearchMessage] = useState("");
-  const [brandId, setBrandId] = useState("");
-  const [modelId, setModelId] = useState("");
-  const [trimNameId, setTrimNameId] = useState("");
-  const [fuelTypeId, setFuelTypeId] = useState("");
+  const [brandIds, setBrandIds] = useState<string[]>([]);
+  const [modelIds, setModelIds] = useState<string[]>([]);
+  const [trimNameIds, setTrimNameIds] = useState<string[]>([]);
+  const [fuelTypeIds, setFuelTypeIds] = useState<string[]>([]);
   const [engineIds, setEngineIds] = useState<string[]>([]);
-  const [marketId, setMarketId] = useState("");
-  const [driveTypeId, setDriveTypeId] = useState("");
+  const [marketIds, setMarketIds] = useState<string[]>([]);
+  const [driveTypeIds, setDriveTypeIds] = useState<string[]>([]);
   const [hpMin, setHpMin] = useState("");
   const [hpMax, setHpMax] = useState("");
   const [selectedYears, setSelectedYears] = useState<string[]>([]);
@@ -174,6 +174,7 @@ export const ProgrammerPortal = () => {
   const [vehicleResultPage, setVehicleResultPage] = useState(0);
   const [vehicleTotalItems, setVehicleTotalItems] = useState(0);
   const [isVehicleSearching, setIsVehicleSearching] = useState(false);
+  const [isVehicleLookupLoading, setIsVehicleLookupLoading] = useState(false);
   const lookupRequestId = useRef(0);
 
   const [ecuMode, setEcuMode] = useState<EcuMode>("existing");
@@ -211,16 +212,10 @@ export const ProgrammerPortal = () => {
   const modelOptions = useMemo(() => lookups.models, [lookups.models]);
   const selectableEcuCount = ecus.filter((ecu) => ecu.approvalStatus === 1 && ecu.isActive).length;
   const pendingEcuCount = ecus.filter((ecu) => ecu.approvalStatus === 0).length;
-  const activeVehicleFilterCount = [
-    brandId,
-    modelId,
-    trimNameId,
-    fuelTypeId,
-    marketId,
-    driveTypeId,
-    hpMin,
-    hpMax,
-  ].filter(Boolean).length + engineIds.length + selectedYears.length;
+  const activeVehicleFilterCount =
+    brandIds.length + modelIds.length + trimNameIds.length + fuelTypeIds.length +
+    engineIds.length + marketIds.length + driveTypeIds.length + selectedYears.length +
+    [hpMin, hpMax].filter(Boolean).length;
 
   const loadPageData = async () => {
     setIsLoading(true);
@@ -257,19 +252,20 @@ export const ProgrammerPortal = () => {
     }
 
     const requestId = ++lookupRequestId.current;
+    setIsVehicleLookupLoading(true);
     const hasVehicleFilters = Boolean(
-      brandId || modelId || trimNameId || fuelTypeId || engineIds.length || marketId ||
-      driveTypeId || selectedYears.length || hpMin || hpMax,
+      brandIds.length || modelIds.length || trimNameIds.length || fuelTypeIds.length || engineIds.length || marketIds.length ||
+      driveTypeIds.length || selectedYears.length || hpMin || hpMax,
     );
     const lookupRequest = hasVehicleFilters
       ? getFilteredVehicleDefinitionLookups({
-          ...(brandId ? { brandId: Number(brandId) } : {}),
-          ...(modelId ? { modelId: Number(modelId) } : {}),
-          ...(trimNameId ? { trimNameId: Number(trimNameId) } : {}),
-          ...(fuelTypeId ? { fuelTypeId: Number(fuelTypeId) } : {}),
+          ...(brandIds.length ? { brandIds: brandIds.map(Number) } : {}),
+          ...(modelIds.length ? { modelIds: modelIds.map(Number) } : {}),
+          ...(trimNameIds.length ? { trimNameIds: trimNameIds.map(Number) } : {}),
+          ...(fuelTypeIds.length ? { fuelTypeIds: fuelTypeIds.map(Number) } : {}),
           ...(engineIds.length ? { engineIds: engineIds.map(Number) } : {}),
-          ...(marketId ? { marketId: Number(marketId) } : {}),
-          ...(driveTypeId ? { driveTypeId: Number(driveTypeId) } : {}),
+          ...(marketIds.length ? { marketIds: marketIds.map(Number) } : {}),
+          ...(driveTypeIds.length ? { driveTypeIds: driveTypeIds.map(Number) } : {}),
           ...(selectedYears.length ? { years: selectedYears.map(Number) } : {}),
           ...(hpMin ? { hpMin: Number(hpMin) } : {}),
           ...(hpMax ? { hpMax: Number(hpMax) } : {}),
@@ -281,11 +277,13 @@ export const ProgrammerPortal = () => {
     }).catch((error: unknown) => {
       if (requestId === lookupRequestId.current)
         toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
+    }).finally(() => {
+      if (requestId === lookupRequestId.current) setIsVehicleLookupLoading(false);
     });
     return () => {
       lookupRequestId.current += 1;
     };
-  }, [activeSection, ecuWorkspaceTab, brandId, modelId, trimNameId, fuelTypeId, engineIds, marketId, driveTypeId, selectedYears, hpMin, hpMax, currentApiLanguage, t]);
+  }, [activeSection, ecuWorkspaceTab, brandIds, modelIds, trimNameIds, fuelTypeIds, engineIds, marketIds, driveTypeIds, selectedYears, hpMin, hpMax, currentApiLanguage, t]);
 
   const handleSearchVehicles = async (requestedPage = 1) => {
     setIsVehicleSearching(true);
@@ -299,7 +297,6 @@ export const ProgrammerPortal = () => {
       const normalizedQuery = vehicleSearchText.toLocaleLowerCase().trim();
       const lookupGroups = [lookups.brands, lookups.models, lookups.trimNames, lookups.fuelTypes, lookups.engines, lookups.markets, lookups.driveTypes];
       const matchedItems = lookupGroups.flatMap((items) => items.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())));
-      const inferredId = (items: { id: number; name: string }[]) => items.find((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase()))?.id;
       const inferredEngineIds = lookups.engines.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
       const inferredYears = [...new Set(normalizedQuery.match(/\b(?:19|20)\d{2}\b/g) ?? [])];
       let remainingSearch = normalizedQuery;
@@ -309,14 +306,20 @@ export const ProgrammerPortal = () => {
       remainingSearch = remainingSearch.replace(/\b(?:19|20)\d{2}\b/g, " ").replace(/\s+/g, " ").trim();
       const selectedEngineIds = engineIds.length ? engineIds.map(Number) : inferredEngineIds;
       const selectedYearValues = selectedYears.length ? selectedYears.map(Number) : inferredYears.map(Number);
+      const inferredBrandIds = lookups.brands.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredModelIds = lookups.models.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredTrimNameIds = lookups.trimNames.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredFuelTypeIds = lookups.fuelTypes.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredMarketIds = lookups.markets.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
+      const inferredDriveTypeIds = lookups.driveTypes.filter((item) => item.name && normalizedQuery.includes(item.name.toLocaleLowerCase())).map((item) => item.id);
       const result = await searchVehicleDefinitions({
-        ...(brandId ? { brandId: Number(brandId) } : inferredId(lookups.brands) ? { brandId: inferredId(lookups.brands) } : {}),
-        ...(modelId ? { modelId: Number(modelId) } : inferredId(lookups.models) ? { modelId: inferredId(lookups.models) } : {}),
-        ...(trimNameId ? { trimNameId: Number(trimNameId) } : inferredId(lookups.trimNames) ? { trimNameId: inferredId(lookups.trimNames) } : {}),
-        ...(fuelTypeId ? { fuelTypeId: Number(fuelTypeId) } : inferredId(lookups.fuelTypes) ? { fuelTypeId: inferredId(lookups.fuelTypes) } : {}),
+        ...(brandIds.length ? { brandIds: brandIds.map(Number) } : inferredBrandIds.length ? { brandIds: inferredBrandIds } : {}),
+        ...(modelIds.length ? { modelIds: modelIds.map(Number) } : inferredModelIds.length ? { modelIds: inferredModelIds } : {}),
+        ...(trimNameIds.length ? { trimNameIds: trimNameIds.map(Number) } : inferredTrimNameIds.length ? { trimNameIds: inferredTrimNameIds } : {}),
+        ...(fuelTypeIds.length ? { fuelTypeIds: fuelTypeIds.map(Number) } : inferredFuelTypeIds.length ? { fuelTypeIds: inferredFuelTypeIds } : {}),
         ...(selectedEngineIds.length ? { engineIds: selectedEngineIds } : {}),
-        ...(marketId ? { marketId: Number(marketId) } : inferredId(lookups.markets) ? { marketId: inferredId(lookups.markets) } : {}),
-        ...(driveTypeId ? { driveTypeId: Number(driveTypeId) } : inferredId(lookups.driveTypes) ? { driveTypeId: inferredId(lookups.driveTypes) } : {}),
+        ...(marketIds.length ? { marketIds: marketIds.map(Number) } : inferredMarketIds.length ? { marketIds: inferredMarketIds } : {}),
+        ...(driveTypeIds.length ? { driveTypeIds: driveTypeIds.map(Number) } : inferredDriveTypeIds.length ? { driveTypeIds: inferredDriveTypeIds } : {}),
         ...(selectedYearValues.length ? { years: selectedYearValues } : {}),
         ...(remainingSearch ? { search: remainingSearch } : {}),
         ...(hpMin ? { hpMin: Number(hpMin) } : {}),
@@ -607,7 +610,9 @@ export const ProgrammerPortal = () => {
     { id: "report", label: t("programmerPortal.nav.report"), icon: BarChart3 },
   ];
 
-  const currentTitle = navItems.find((item) => item.id === activeSection)?.label ?? "";
+  const currentNavItem = navItems.find((item) => item.id === activeSection);
+  const currentTitle = currentNavItem?.label ?? "";
+  const CurrentSectionIcon = currentNavItem?.icon;
 
   return (
     <main className={styles.page}>
@@ -662,8 +667,8 @@ export const ProgrammerPortal = () => {
           <div className={styles.sectionHeading}>
             <div>
               <span className={styles.eyebrow}>{activeSection === "ecu" ? t("programmerPortal.ecu.pageEyebrow") : t("programmerPortal.workspace")}</span>
-              <h2 className={activeSection === "ecu" ? styles.ecuPageHeading : undefined}>
-                {activeSection === "ecu" && <Cpu size={21} aria-hidden="true" />}
+              <h2 className={styles.sectionPageHeading}>
+                {CurrentSectionIcon && <CurrentSectionIcon size={21} aria-hidden="true" />}
                 {activeSection === "ecu" ? t("programmerPortal.ecu.pageTitle") : currentTitle}
               </h2>
               {activeSection === "ecu" && <p className={styles.ecuPageDescription}>{t("programmerPortal.ecu.pageDescription")}</p>}
@@ -758,31 +763,57 @@ export const ProgrammerPortal = () => {
                 </button>
                 {areVehicleFiltersOpen && <>
                   <div className={styles.formGrid}>
-                    <Select label={t("programmerPortal.fields.brand")} value={brandId} onChange={(event) => { setBrandId(event.target.value); setModelId(""); setTrimNameId(""); setFuelTypeId(""); setEngineIds([]); setMarketId(""); setDriveTypeId(""); setSelectedYears([]); setHpMin(""); setHpMax(""); }} searchable>
-                      <option value="">{t("common.select")}</option>
-                    {lookups.brands.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
-                  <Select label={t("programmerPortal.fields.model")} value={modelId} onChange={(event) => { setModelId(event.target.value); setTrimNameId(""); setFuelTypeId(""); setEngineIds([]); setMarketId(""); setDriveTypeId(""); setSelectedYears([]); setHpMin(""); setHpMax(""); }} disabled={!brandId} searchable>
-                    <option value="">{t("common.select")}</option>
-                    {modelOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
-                  <MultiSelect
-                    label={t("programmerPortal.fields.year")}
+                    <MultiSelect
+                      label={t("programmerPortal.fields.brand")}
+                      value={brandIds}
+                      onChange={(values) => { setBrandIds(values); setModelIds([]); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); }}
+                      options={lookups.brands.map((item) => ({ value: String(item.id), label: item.name }))}
+                      searchable
+                        searchPlaceholder={t("common.search")}
+                        placeholder={t("common.select")}
+                        loading={isVehicleLookupLoading}
+                      />
+                      <MultiSelect
+                        label={t("programmerPortal.fields.model")}
+                      value={modelIds}
+                      onChange={(values) => { setModelIds(values); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); }}
+                      disabled={brandIds.length === 0}
+                      options={modelOptions.map((item) => ({ value: String(item.id), label: item.name }))}
+                      searchable
+                        searchPlaceholder={t("common.search")}
+                        placeholder={t("common.select")}
+                        loading={isVehicleLookupLoading}
+                      />
+                      <MultiSelect
+                        label={t("programmerPortal.fields.year")}
                     value={selectedYears}
-                    onChange={(values) => { setSelectedYears(values); setTrimNameId(""); setFuelTypeId(""); setEngineIds([]); setMarketId(""); setDriveTypeId(""); setHpMin(""); setHpMax(""); }}
+                    onChange={(values) => { setSelectedYears(values); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setHpMin(""); setHpMax(""); }}
                     options={yearOptions.map((item) => ({ value: item, label: item }))}
                     searchable
                     searchPlaceholder={t("common.search")}
                     placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
                   />
-                  <Select label={t("programmerPortal.fields.trimName")} value={trimNameId} onChange={(event) => setTrimNameId(event.target.value)} searchable>
-                    <option value="">{t("common.select")}</option>
-                    {lookups.trimNames.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
-                  <Select label={t("programmerPortal.fields.fuelType")} value={fuelTypeId} onChange={(event) => setFuelTypeId(event.target.value)} searchable>
-                    <option value="">{t("common.select")}</option>
-                    {lookups.fuelTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
+                  <MultiSelect
+                    label={t("programmerPortal.fields.trimName")}
+                    value={trimNameIds}
+                    onChange={setTrimNameIds}
+                    options={lookups.trimNames.map((item) => ({ value: String(item.id), label: item.name }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
+                  />
+                  <MultiSelect
+                    label={t("programmerPortal.fields.fuelType")}
+                    value={fuelTypeIds}
+                    onChange={setFuelTypeIds}
+                    options={lookups.fuelTypes.map((item) => ({ value: String(item.id), label: item.name }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
+                  />
                   <MultiSelect
                     label={t("programmerPortal.fields.engine")}
                     value={engineIds}
@@ -791,21 +822,34 @@ export const ProgrammerPortal = () => {
                     searchable
                     searchPlaceholder={t("common.search")}
                     placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
                   />
-                  <Select label={t("programmerPortal.fields.market")} value={marketId} onChange={(event) => setMarketId(event.target.value)} searchable>
-                    <option value="">{t("common.select")}</option>
-                    {lookups.markets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
-                  <Select label={t("programmerPortal.fields.driveType")} value={driveTypeId} onChange={(event) => setDriveTypeId(event.target.value)} searchable>
-                    <option value="">{t("common.select")}</option>
-                    {lookups.driveTypes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </Select>
+                  <MultiSelect
+                    label={t("programmerPortal.fields.market")}
+                    value={marketIds}
+                    onChange={setMarketIds}
+                    options={lookups.markets.map((item) => ({ value: String(item.id), label: item.name }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
+                  />
+                  <MultiSelect
+                    label={t("programmerPortal.fields.driveType")}
+                    value={driveTypeIds}
+                    onChange={setDriveTypeIds}
+                    options={lookups.driveTypes.map((item) => ({ value: String(item.id), label: item.name }))}
+                    searchable
+                    searchPlaceholder={t("common.search")}
+                    placeholder={t("common.select")}
+                    loading={isVehicleLookupLoading}
+                    />
                   <TextField label={t("programmerPortal.fields.hpMin")} type="number" value={hpMin} onChange={(event) => setHpMin(event.target.value)} />
                   <TextField label={t("programmerPortal.fields.hpMax")} type="number" value={hpMax} onChange={(event) => setHpMax(event.target.value)} />
                   </div>
                 </>}
                 <div className={styles.vehicleSearchActions}>
-                  <Button variant="secondary" onClick={() => { setVehicleSearchText(""); setBrandId(""); setModelId(""); setTrimNameId(""); setFuelTypeId(""); setEngineIds([]); setMarketId(""); setDriveTypeId(""); setHpMin(""); setHpMax(""); setSelectedYears([]); setVehicleResults([]); setVehicleResultPage(0); setVehicleTotalItems(0); setSelectedVehicles([]); setVehicleSearchMessage(""); }}>{t("common.clear")}</Button>
+                  <Button variant="secondary" onClick={() => { setVehicleSearchText(""); setBrandIds([]); setModelIds([]); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setHpMin(""); setHpMax(""); setSelectedYears([]); setVehicleResults([]); setVehicleResultPage(0); setVehicleTotalItems(0); setSelectedVehicles([]); setVehicleSearchMessage(""); }}>{t("common.clear")}</Button>
                   <Button variant="primary" onClick={() => void handleSearchVehicles()} disabled={isVehicleSearching}><Search size={16} />{isVehicleSearching ? t("common.loading") : t("common.search")}</Button>
                 </div>
                 {isVehicleSearching && <div className={styles.vehicleSearchLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>}

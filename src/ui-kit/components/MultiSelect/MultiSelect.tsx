@@ -36,6 +36,7 @@ export interface MultiSelectProps extends Omit<
   renderValue?: (selected: MultiSelectOption[]) => string;
   searchable?: boolean;
   searchPlaceholder?: string;
+  loading?: boolean;
 }
 
 export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
@@ -54,6 +55,7 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
       renderValue,
       searchable = false,
       searchPlaceholder = "Search...",
+      loading = false,
       id,
       ...props
     },
@@ -208,7 +210,12 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
               )}
 
               <div className={styles.optionsList}>
-                {filteredOptions.length > 0 ? (
+                {loading ? (
+                  <div className={styles.loadingOptions} role="status" aria-label="Loading options">
+                    <span className={styles.loadingSpinner} aria-hidden="true" />
+                    <span>Loading...</span>
+                  </div>
+                ) : filteredOptions.length > 0 ? (
                   filteredOptions.map((opt) => {
                     const checked = selectedValues.includes(opt.value);
                     const isOptDisabled = !!opt.disabled;

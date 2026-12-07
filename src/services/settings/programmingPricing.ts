@@ -49,6 +49,7 @@ export const getVehicleDefinitionLookups = async (
 ): Promise<VehicleDefinitionLookups> => {
   try {
     const response = await api.get("/lookups/vehicle-definitions", {
+      timeout: 30_000,
       params: {
         lang: toApiLang(lang),
         ...(brandId ? { brandId } : {}),
@@ -81,14 +82,15 @@ export const getFilteredVehicleDefinitionLookups = async (
 ): Promise<VehicleDefinitionLookups> => {
   try {
     const response = await api.get("/lookups/vehicle-definitions/filtered", {
+      timeout: 30_000,
       params: {
-        brandId: params.brandId,
-        modelId: params.modelId,
-        trimNameId: params.trimNameId,
+        brandIds: params.brandIds ?? (params.brandId ? [params.brandId] : undefined),
+        modelIds: params.modelIds ?? (params.modelId ? [params.modelId] : undefined),
+        trimNameIds: params.trimNameIds ?? (params.trimNameId ? [params.trimNameId] : undefined),
         fuelTypeIds: params.fuelTypeIds ?? (params.fuelTypeId ? [params.fuelTypeId] : undefined),
         engineIds: params.engineIds ?? (params.engineId ? [params.engineId] : undefined),
         marketIds: params.marketIds ?? (params.marketId ? [params.marketId] : undefined),
-        driveTypeId: params.driveTypeId,
+        driveTypeIds: params.driveTypeIds ?? (params.driveTypeId ? [params.driveTypeId] : undefined),
         years: params.years ?? (params.year ? [params.year] : undefined),
         hpMin: params.hpMin,
         hpMax: params.hpMax,
@@ -128,6 +130,7 @@ export const searchVehicleDefinitions = async (
 ): Promise<VehicleDefinitionSearchResponse> => {
   try {
     const response = await api.get("/vehicle-definitions", {
+      timeout: 30_000,
       params: {
         ...params,
         lang: toApiLang(params.lang ?? "hy"),
