@@ -204,7 +204,7 @@ export const ProgrammerPortal = () => {
 
   const currentApiLanguage = mapI18nCodeToApiCode(i18n.language);
   const yearOptions = useMemo(() => {
-    if (lookups.years?.length) return lookups.years.map(String);
+    if (lookups.years !== undefined) return lookups.years.map(String);
     const current = new Date().getFullYear();
     return Array.from({ length: current - 1885 }, (_, index) => String(current - index));
   }, [lookups.years]);
@@ -252,7 +252,6 @@ export const ProgrammerPortal = () => {
     }
 
     const requestId = ++lookupRequestId.current;
-    setIsVehicleLookupLoading(true);
     const hasVehicleFilters = Boolean(
       brandIds.length || modelIds.length || trimNameIds.length || fuelTypeIds.length || engineIds.length || marketIds.length ||
       driveTypeIds.length || selectedYears.length || hpMin || hpMax,
@@ -272,13 +271,17 @@ export const ProgrammerPortal = () => {
           lang: currentApiLanguage,
         })
       : getVehicleDefinitionLookups(currentApiLanguage);
+    if (!hasVehicleFilters) setIsVehicleLookupLoading(true);
+    else setIsVehicleLookupLoading(false);
     void lookupRequest.then((data) => {
       if (requestId === lookupRequestId.current) setLookups(data);
     }).catch((error: unknown) => {
       if (requestId === lookupRequestId.current)
         toast.error(error instanceof Error ? error.message : t("programmerPortal.vehicle.searchFailed"));
     }).finally(() => {
-      if (requestId === lookupRequestId.current) setIsVehicleLookupLoading(false);
+      if (requestId === lookupRequestId.current && !hasVehicleFilters) {
+        setIsVehicleLookupLoading(false);
+      }
     });
     return () => {
       lookupRequestId.current += 1;
