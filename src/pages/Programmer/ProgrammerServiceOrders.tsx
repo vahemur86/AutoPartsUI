@@ -51,7 +51,6 @@ export const ProgrammerServiceOrders = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paymentTab, setPaymentTab] = useState<'pending' | 'confirmed' | 'rejected'>('pending');
 
   // Payment form state (agent mode only)
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -374,143 +373,123 @@ export const ProgrammerServiceOrders = ({
             </button>
           </div>
 
-          <div className={styles.paymentTabs}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={paymentTab === 'pending'}
-              className={paymentTab === 'pending' ? styles.tabActive : ''}
-              onClick={() => setPaymentTab('pending')}
-            >
-              {t('programmerServiceOrders.pending', { defaultValue: 'Pending' })} ({pendingPayments.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={paymentTab === 'confirmed'}
-              className={paymentTab === 'confirmed' ? styles.tabActive : ''}
-              onClick={() => setPaymentTab('confirmed')}
-            >
-              {t('programmerServiceOrders.confirmed', { defaultValue: 'Confirmed' })} ({confirmedPayments.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={paymentTab === 'rejected'}
-              className={paymentTab === 'rejected' ? styles.tabActive : ''}
-              onClick={() => setPaymentTab('rejected')}
-            >
-              {t('programmerServiceOrders.rejected', { defaultValue: 'Rejected' })} ({rejectedPayments.length})
-            </button>
+          <div className={styles.panelContent}>
+            {/* PENDING PAYMENTS */}
+            {pendingPayments.length > 0 && (
+              <div className={styles.paymentGroup}>
+                <h4 className={styles.paymentGroupTitle}>
+                  ⏳ {t('programmerServiceOrders.pending', { defaultValue: 'Pending' })} ({pendingPayments.length})
+                </h4>
+                <div className={styles.orderList}>
+                  {pendingPayments.map((payment) => (
+                    <article className={styles.orderCard} key={payment.id}>
+                      <div className={styles.paymentCardHeader}>
+                        <div>
+                          <strong>{money(payment.amountAmd)}</strong>
+                          <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
+                        </div>
+                        <span className={styles.status} data-payment-status={payment.status}>
+                          {getPaymentStatusLabel(payment.status)}
+                        </span>
+                      </div>
+                      <div className={styles.paymentCardDetails}>
+                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
+                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
+                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                      </div>
+                      <div className={styles.paymentCardActions}>
+                        <button
+                          type="button"
+                          onClick={() => void handleConfirmPayment(payment.id)}
+                          disabled={isSubmitting}
+                          className={styles.buttonPrimary}
+                        >
+                          <Check size={16} />
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRejectPayment(payment.id)}
+                          disabled={isSubmitting}
+                          className={styles.rejectButton}
+                        >
+                          <X size={16} />
+                          Reject
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CONFIRMED PAYMENTS */}
+            {confirmedPayments.length > 0 && (
+              <div className={styles.paymentGroup}>
+                <h4 className={styles.paymentGroupTitle}>
+                  ✅ {t('programmerServiceOrders.confirmed', { defaultValue: 'Confirmed' })} ({confirmedPayments.length})
+                </h4>
+                <div className={styles.orderList}>
+                  {confirmedPayments.map((payment) => (
+                    <article className={styles.orderCard} key={payment.id}>
+                      <div className={styles.paymentCardHeader}>
+                        <div>
+                          <strong>{money(payment.amountAmd)}</strong>
+                          <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
+                        </div>
+                        <span className={styles.status} data-payment-status={payment.status}>
+                          {getPaymentStatusLabel(payment.status)}
+                        </span>
+                      </div>
+                      <div className={styles.paymentCardDetails}>
+                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
+                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
+                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                        {payment.allocatedAmountAmd > 0 && (
+                          <div><strong>Allocated:</strong> {money(payment.allocatedAmountAmd)}</div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* REJECTED PAYMENTS */}
+            {rejectedPayments.length > 0 && (
+              <div className={styles.paymentGroup}>
+                <h4 className={styles.paymentGroupTitle}>
+                  ❌ {t('programmerServiceOrders.rejected', { defaultValue: 'Rejected' })} ({rejectedPayments.length})
+                </h4>
+                <div className={styles.orderList}>
+                  {rejectedPayments.map((payment) => (
+                    <article className={styles.orderCard} key={payment.id}>
+                      <div className={styles.paymentCardHeader}>
+                        <div>
+                          <strong>{money(payment.amountAmd)}</strong>
+                          <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
+                        </div>
+                        <span className={styles.status} data-payment-status={payment.status}>
+                          {getPaymentStatusLabel(payment.status)}
+                        </span>
+                      </div>
+                      <div className={styles.paymentCardDetails}>
+                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
+                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
+                        {payment.decisionReason && <div><strong>Reason:</strong> {payment.decisionReason}</div>}
+                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* NO PAYMENTS */}
+            {payments.length === 0 && (
+              <p className={styles.emptyState}>{t('programmerServiceOrders.noPayments', { defaultValue: 'No payments yet.' })}</p>
+            )}
           </div>
-
-          {paymentTab === 'pending' && (
-            <div className={styles.panelContent}>
-              <div className={styles.orderList}>
-                {pendingPayments.map((payment) => (
-                  <article className={styles.orderCard} key={payment.id}>
-                    <div className={styles.paymentCardHeader}>
-                      <div>
-                        <strong>{money(payment.amountAmd)}</strong>
-                        <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                      </div>
-                      <span className={styles.status} data-payment-status={payment.status}>
-                        {getPaymentStatusLabel(payment.status)}
-                      </span>
-                    </div>
-                    <div className={styles.paymentCardDetails}>
-                      <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                      {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                      {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
-                    </div>
-                    <div className={styles.paymentCardActions}>
-                      <button
-                        type="button"
-                        onClick={() => void handleConfirmPayment(payment.id)}
-                        disabled={isSubmitting}
-                        className={styles.buttonPrimary}
-                      >
-                        <Check size={16} />
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleRejectPayment(payment.id)}
-                        disabled={isSubmitting}
-                        className={styles.rejectButton}
-                      >
-                        <X size={16} />
-                        Reject
-                      </button>
-                    </div>
-                  </article>
-                ))}
-                {pendingPayments.length === 0 && (
-                  <p>{t('programmerServiceOrders.noPayments', { defaultValue: 'No pending payments.' })}</p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {paymentTab === 'confirmed' && (
-            <div className={styles.panelContent}>
-              <div className={styles.orderList}>
-                {confirmedPayments.map((payment) => (
-                  <article className={styles.orderCard} key={payment.id}>
-                    <div className={styles.paymentCardHeader}>
-                      <div>
-                        <strong>{money(payment.amountAmd)}</strong>
-                        <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                      </div>
-                      <span className={styles.status} data-payment-status={payment.status}>
-                        {getPaymentStatusLabel(payment.status)}
-                      </span>
-                    </div>
-                    <div className={styles.paymentCardDetails}>
-                      <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                      {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                      {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
-                      {payment.allocatedAmountAmd > 0 && (
-                        <div><strong>Allocated:</strong> {money(payment.allocatedAmountAmd)}</div>
-                      )}
-                    </div>
-                  </article>
-                ))}
-                {confirmedPayments.length === 0 && (
-                  <p>{t('programmerServiceOrders.noPayments', { defaultValue: 'No confirmed payments.' })}</p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {paymentTab === 'rejected' && (
-            <div className={styles.panelContent}>
-              <div className={styles.orderList}>
-                {rejectedPayments.map((payment) => (
-                  <article className={styles.orderCard} key={payment.id}>
-                    <div className={styles.paymentCardHeader}>
-                      <div>
-                        <strong>{money(payment.amountAmd)}</strong>
-                        <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                      </div>
-                      <span className={styles.status} data-payment-status={payment.status}>
-                        {getPaymentStatusLabel(payment.status)}
-                      </span>
-                    </div>
-                    <div className={styles.paymentCardDetails}>
-                      <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                      {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                      {payment.decisionReason && <div><strong>Reason:</strong> {payment.decisionReason}</div>}
-                      {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
-                    </div>
-                  </article>
-                ))}
-                {rejectedPayments.length === 0 && (
-                  <p>{t('programmerServiceOrders.noPayments', { defaultValue: 'No rejected payments.' })}</p>
-                )}
-              </div>
-            </div>
-          )}
         </section>
       ) : (
         <section className={styles.panel}>
