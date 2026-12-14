@@ -3,6 +3,7 @@ import {
   BookOpenCheck,
   FileSignature,
   Layers,
+  Link2,
   PackageOpen,
   RotateCcw,
   ShoppingBag,
@@ -46,6 +47,7 @@ const sections = [
 
 const generalTabs = [
   { to: "/agents", label: "agents.list", icon: Users, end: true },
+  { to: "/agents/programmer-agents", label: "agentWorkspace.programmerAgents", icon: Link2 },
   { to: "/agents/types", label: "agentTypes.title", icon: Tag },
   {
     to: "/agents/classification-rules",
@@ -173,7 +175,7 @@ export const AgentWorkspace = () => {
 };
 
 const getActiveSection = (pathname: string) =>
-  pathname === "/agents" || pathname.startsWith("/agents/types") || pathname.startsWith("/agents/classification-rules")
+  pathname === "/agents" || pathname.startsWith("/agents/programmer-agents") || pathname.startsWith("/agents/types") || pathname.startsWith("/agents/classification-rules")
     ? "general"
     : pathname.startsWith("/agents/profitability")
       ? "profitability"

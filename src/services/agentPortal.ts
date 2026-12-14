@@ -53,6 +53,18 @@ const getCashierRequestConfig = () => ({
 });
 
 export const agentPortalService = {
+  getPortalAccess: () =>
+    request<{ hasStandardPortalAccess: boolean }>(
+      () => api.get("/agent-portal/access"),
+      "Failed to load portal access.",
+    ),
+
+  getProgrammerLinks: () =>
+    request<Array<{ id: string; programmerUserId: number; programmerUsername: string; createdAt: string }>>(
+      () => api.get("/agent-portal/programmer-links"),
+      "Failed to load programmer links.",
+    ),
+
   getProfile: () =>
     request<AgentDto>(() => api.get("/agent-portal/profile"), "Failed to load agent profile."),
 

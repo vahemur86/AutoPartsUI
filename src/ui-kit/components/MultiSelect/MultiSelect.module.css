@@ -107,6 +107,11 @@
   overflow: hidden;
 }
 
+.dropdownTop {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 .searchContainer {
   display: flex;
   align-items: center;

@@ -10,3 +10,4 @@ export { default as AgentTypes } from "./AgentTypes";
 export { default as CreateEditAgentType } from "./CreateEditAgentType";
 export { default as ClassificationRules } from "./ClassificationRules";
 export { default as CreateEditClassificationRule } from "./CreateEditClassificationRule";
+export { default as ProgrammerAgentAssignments } from "./ProgrammerAgentAssignments";

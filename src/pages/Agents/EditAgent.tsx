@@ -24,7 +24,7 @@ export const EditAgent = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const [agent, setAgent] = useState<AgentDto | null>(null);
-  const [form, setForm] = useState({ address: "", registrationDate: "", notes: "" });
+  const [form, setForm] = useState({ address: "", registrationDate: "", notes: "", hasStandardPortalAccess: true });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,6 +39,7 @@ export const EditAgent = () => {
           address: data.address || "",
           registrationDate: data.registrationDate.slice(0, 10),
           notes: data.notes || "",
+          hasStandardPortalAccess: data.hasStandardPortalAccess,
         });
       } catch (error) {
         toast.error(getApiErrorMessage(error, t("agents.errors.loadFailed")));
@@ -61,9 +62,14 @@ export const EditAgent = () => {
     setIsSubmitting(true);
     try {
       const payload: UpdateAgentRequest = {
+        firstName: agent.firstName ?? "",
+        lastName: agent.lastName ?? "",
+        phone: agent.phone ?? agent.customer?.phone ?? "",
+        email: agent.email ?? agent.customer?.email ?? null,
         address: form.address.trim() || null,
         registrationDate: new Date(`${form.registrationDate}T00:00:00`).toISOString(),
         notes: form.notes.trim() || null,
+        hasStandardPortalAccess: form.hasStandardPortalAccess,
       };
       await agentsService.updateAgent(agent.id, payload);
       toast.success(t("agents.messages.updated", { defaultValue: "Agent updated" }));
@@ -99,6 +105,19 @@ export const EditAgent = () => {
             <TextField label={t("agents.fields.address")} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} error={!!errors.address} helperText={errors.address} maxLength={500} />
           </div>
           <Textarea label={t("agents.fields.notes")} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} error={!!errors.notes} helperText={errors.notes} maxLength={1000} rows={4} />
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={form.hasStandardPortalAccess}
+              onChange={(event) => setForm({ ...form, hasStandardPortalAccess: event.target.checked })}
+            />
+            <span>
+              <strong>{t("agents.portalAccess.enabled")}</strong>
+              <small style={{ display: "block", marginTop: 4, opacity: 0.75 }}>
+                {t("agents.portalAccess.description")}
+              </small>
+            </span>
+          </label>
         </div>
         <div className={styles.formActions}>
           <AgentActionButton tone="secondary" icon={<X size={16} />} onClick={() => navigate(`/agents/${agent.id}`)}>

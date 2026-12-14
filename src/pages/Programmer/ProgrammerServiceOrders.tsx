@@ -77,8 +77,13 @@ export const ProgrammerServiceOrders = ({
       setOrders(data.results);
 
       if (view === 'payments') {
-        const paymentsData = await programmerServiceOrdersService.getAgentPayments();
-        setPayments(paymentsData);
+        try {
+          const paymentsData = await programmerServiceOrdersService.getAgentPayments();
+          setPayments(paymentsData);
+        } catch (paymentsErr) {
+          console.warn('Failed to load payments:', paymentsErr);
+          setPayments([]);
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load orders';
@@ -158,7 +163,7 @@ export const ProgrammerServiceOrders = ({
                 className={paymentTab === 'submit' ? styles.tabActive : ''}
                 onClick={() => setPaymentTab('submit')}
               >
-                Submit Payment
+                {t('programmerServiceOrders.paymentSubmission', { defaultValue: 'Submit Payment' })}
               </button>
               <button
                 type="button"
@@ -167,7 +172,7 @@ export const ProgrammerServiceOrders = ({
                 className={paymentTab === 'history' ? styles.tabActive : ''}
                 onClick={() => setPaymentTab('history')}
               >
-                Payment History
+                {t('repayments.paymentHistory', { defaultValue: 'Payment History' })}
               </button>
               <button
                 type="button"
@@ -176,7 +181,7 @@ export const ProgrammerServiceOrders = ({
                 className={paymentTab === 'paidOrders' ? styles.tabActive : ''}
                 onClick={() => setPaymentTab('paidOrders')}
               >
-                Paid Orders
+                {t('programmerServiceOrders.menu.payments', { defaultValue: 'Paid Orders' })}
               </button>
             </div>
 
@@ -184,7 +189,7 @@ export const ProgrammerServiceOrders = ({
               <div className={styles.panelContent}>
                 <div className={styles.paymentForm}>
                   <div className={styles.formGroup}>
-                    <label htmlFor="order-select">Select Order to Pay</label>
+                    <label htmlFor="order-select">{t('programmerServiceOrders.selectOrder')}</label>
                     <select
                       id="order-select"
                       value={selectedOrderId || ''}
@@ -194,7 +199,7 @@ export const ProgrammerServiceOrders = ({
                       }}
                       className={styles.formInput}
                     >
-                      <option value="">-- Select an order --</option>
+                      <option value="">{t('programmerServiceOrders.selectAnOrder')}</option>
                       {unpaidOrders.map((order) => (
                         <option key={order.id} value={order.id}>
                           {order.serviceName} ({order.vehicleName}) - {money(order.balanceAmd)} due
@@ -206,16 +211,16 @@ export const ProgrammerServiceOrders = ({
                   {selectedOrderId && (
                     <>
                       <div className={styles.formGroup}>
-                        <label>Order Details</label>
+                        <label>{t('programmerServiceOrders.orderDetails')}</label>
                         <div className={styles.orderDetails}>
                           {(() => {
                             const order = unpaidOrders.find(o => o.id === selectedOrderId);
                             return order ? (
                               <>
-                                <div><strong>Service:</strong> {order.serviceName}</div>
-                                <div><strong>Vehicle:</strong> {order.vehicleName}</div>
-                                <div><strong>ECU:</strong> {order.ecuName}</div>
-                                <div><strong>Balance Due:</strong> {money(order.balanceAmd)}</div>
+                                <div><strong>{t('programmerServiceOrders.service')}:</strong> {order.serviceName}</div>
+                                <div><strong>{t('programmerServiceOrders.vehicle')}:</strong> {order.vehicleName}</div>
+                                <div><strong>{t('programmerServiceOrders.ecu')}:</strong> {order.ecuName}</div>
+                                <div><strong>{t('programmerServiceOrders.balanceDue')}:</strong> {money(order.balanceAmd)}</div>
                               </>
                             ) : null;
                           })()}
@@ -224,7 +229,7 @@ export const ProgrammerServiceOrders = ({
 
                       <div className={styles.formRow}>
                         <div className={styles.formGroup}>
-                          <label htmlFor="payment-amount">Payment Amount (AMD)</label>
+                          <label htmlFor="payment-amount">{t('programmerServiceOrders.paymentAmount')}</label>
                           <input
                             id="payment-amount"
                             type="number"
@@ -241,20 +246,20 @@ export const ProgrammerServiceOrders = ({
 
                       <div className={styles.formRow}>
                         <div className={styles.formGroup}>
-                          <label htmlFor="payment-method">Payment Method</label>
+                          <label htmlFor="payment-method">{t('programmerServiceOrders.paymentMethod')}</label>
                           <select
                             id="payment-method"
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(Number(e.target.value) as ProgrammerServicePaymentMethod)}
                             className={styles.formInput}
                           >
-                            <option value={PaymentMethod.BankTransfer}>Bank Transfer</option>
-                            <option value={PaymentMethod.Cash}>Cash</option>
+                            <option value={PaymentMethod.BankTransfer}>{t('programmerServiceOrders.bankTransfer')}</option>
+                            <option value={PaymentMethod.Cash}>{t('programmerServiceOrders.cash')}</option>
                           </select>
                         </div>
 
                         <div className={styles.formGroup}>
-                          <label htmlFor="payment-date">Payment Date</label>
+                          <label htmlFor="payment-date">{t('programmerServiceOrders.paymentDate')}</label>
                           <input
                             id="payment-date"
                             type="date"
@@ -267,25 +272,25 @@ export const ProgrammerServiceOrders = ({
 
                       <div className={styles.formRow}>
                         <div className={styles.formGroup}>
-                          <label htmlFor="receipt-reference">Receipt Reference (Optional)</label>
+                          <label htmlFor="receipt-reference">{t('programmerServiceOrders.receiptReference')}</label>
                           <input
                             id="receipt-reference"
                             type="text"
                             value={receiptReference}
                             onChange={(e) => setReceiptReference(e.target.value)}
-                            placeholder="e.g., Check #123, Wire #ABC123"
+                            placeholder={t('programmerServiceOrders.receiptPlaceholder')}
                             className={styles.formInput}
                           />
                         </div>
                       </div>
 
                       <div className={styles.formGroup}>
-                        <label htmlFor="comment">Comment (Optional)</label>
+                        <label htmlFor="comment">{t('programmerServiceOrders.comment')}</label>
                         <textarea
                           id="comment"
                           value={comment}
                           onChange={(e) => setComment(e.target.value)}
-                          placeholder="Add any notes..."
+                          placeholder={t('programmerServiceOrders.commentPlaceholder')}
                           className={styles.formInput}
                           rows={3}
                         />
@@ -302,7 +307,7 @@ export const ProgrammerServiceOrders = ({
                           }}
                           className={styles.buttonSecondary}
                         >
-                          Cancel
+                          {t('programmerServiceOrders.cancel')}
                         </button>
                         <button
                           type="button"
@@ -311,7 +316,7 @@ export const ProgrammerServiceOrders = ({
                           className={styles.buttonPrimary}
                         >
                           <Send size={16} />
-                          {isSubmitting ? 'Submitting...' : 'Submit Payment'}
+                          {isSubmitting ? t('programmerServiceOrders.submitting') : t('programmerServiceOrders.submit')}
                         </button>
                       </div>
                     </>

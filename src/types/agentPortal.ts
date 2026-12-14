@@ -92,14 +92,18 @@ export type AgentNotificationType =
   | "ContractActivated"
   | "ContractUpdated"
   | "OrderApproved"
-  | "OrderRejected";
+  | "OrderRejected"
+  | "EcuServiceOrderCreated"
+  | "EcuServiceOrderStatusChanged"
+  | "EcuServicePaymentConfirmed"
+  | "EcuServicePaymentRejected";
 
 export interface AgentNotification {
   id: string;
   type: AgentNotificationType;
   title: string;
   message: string;
-  relatedEntityType: "AgentContract" | "AgentOrderRequest" | "AgentAdvance" | null;
+  relatedEntityType: "AgentContract" | "AgentOrderRequest" | "AgentAdvance" | "ProgrammerServiceOrder" | "ProgrammerServicePayment" | null;
   relatedEntityId: string | null;
   createdAt: string;
   readAt: string | null;

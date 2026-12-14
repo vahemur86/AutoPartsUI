@@ -1,0 +1,261 @@
+.root {
+  position: relative;
+  z-index: 40;
+}
+
+.bellButton {
+  position: relative;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(196, 169, 106, 0.28);
+  border-radius: 10px;
+  background: rgba(196, 169, 106, 0.07);
+  color: #e5d29a;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.bellButton > svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  justify-self: center;
+  align-self: center;
+}
+
+.bellButton:hover,
+.bellButtonOpen {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.12);
+  color: #a5f3fc;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid #131914;
+  border-radius: 999px;
+  padding: 0 4px;
+  background: #e45b54;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(600px, calc(100vh - 100px));
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid rgba(196, 169, 106, 0.28);
+  border-radius: 14px;
+  background: linear-gradient(155deg, #1d261f, #111612 75%);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+  color: #eee9db;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid rgba(196, 169, 106, 0.16);
+}
+
+.popoverHeader h2 {
+  margin: 0;
+  color: #f0eadb;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.popoverHeader p {
+  margin: 4px 0 0;
+  color: #b7c0b5;
+  font-size: 12px;
+}
+
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: #b7c0b5;
+  font-size: 10px;
+}
+
+.connection > span,
+.unreadDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.connection_connected { color: #71ce99; }
+.connection_connecting,
+.connection_reconnecting { color: #e9bd62; }
+.connection_disconnected { color: #ed827a; }
+
+.list {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  overflow-y: auto;
+  padding: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 169, 106, 0.4) transparent;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(196, 169, 106, 0.13);
+  border-radius: 10px;
+  background: rgba(8, 13, 9, 0.42);
+}
+
+.unread {
+  border-color: rgba(34, 211, 238, 0.32);
+  background: rgba(34, 211, 238, 0.07);
+}
+
+.itemContent {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  border: 0;
+  padding: 11px 8px 11px 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.itemContent:focus-visible,
+.markReadButton:focus-visible,
+.bellButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.itemHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.itemHeading strong {
+  overflow: hidden;
+  color: #f0eadb;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.unreadDot { color: #22d3ee; }
+
+.message {
+  color: #c9d0c8;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.itemContent time {
+  color: #89968b;
+  font-size: 10px;
+}
+
+.markReadButton {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin-right: 7px;
+  border: 1px solid rgba(196, 169, 106, 0.22);
+  border-radius: 8px;
+  background: rgba(196, 169, 106, 0.07);
+  color: #a5f3fc;
+  cursor: pointer;
+}
+
+.markReadButton:disabled { cursor: wait; opacity: .7; }
+
+.loading,
+.empty {
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 18px;
+  color: #b7c0b5;
+  font-size: 13px;
+  text-align: center;
+}
+
+.error {
+  margin: 10px 12px 0;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(127, 29, 29, 0.2);
+  color: #fecaca;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.retryButton {
+  justify-self: start;
+  margin: 0 12px 12px;
+  border: 0;
+  background: transparent;
+  color: #a5f3fc;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.spinner { animation: spin 900ms linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 767px) {
+  .popover {
+    position: fixed;
+    top: 62px;
+    right: 8px;
+    width: min(390px, calc(100vw - 16px));
+    max-height: min(72vh, 620px);
+  }
+
+  .bellButton { width: 40px; height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.5s; }
+  .bellButton { transition: none; }
+}

@@ -23,6 +23,7 @@ import {
   ChevronUp,
   ClipboardList,
   CreditCard,
+  Cpu,
   Eye,
   EyeOff,
   FileText,
@@ -33,6 +34,7 @@ import {
   LogOut,
   ListChecks,
   MoreHorizontal,
+  ArrowLeftRight,
   Minus,
   Package,
   PanelLeftClose,
@@ -42,6 +44,7 @@ import {
   Search,
   SlidersHorizontal,
   ShoppingCart,
+  Tags,
   Send,
   Store,
   UserRound,
@@ -51,6 +54,7 @@ import {
 import { Button, ConfirmationModal, TextField } from "@/ui-kit";
 import { agentPortalService } from "@/services/agentPortal";
 import { AgentNotifications } from "./AgentNotifications";
+import { ProgrammerServiceOrders } from "../Programmer/ProgrammerServiceOrders";
 import { getProducts } from "@/services/products";
 import { getCategoriesTree } from "@/services/settings/productSettings";
 import { ProductImage } from "@/components/products/ProductImage";
@@ -68,9 +72,11 @@ import type { CategoryNode, Shop } from "@/types/settings";
 import type { ShopProductItem } from "@/types/warehouses/warehouseProduct";
 import styles from "./AgentPortal.module.css";
 import { CallingHistory } from "@/components/calling/CallingHistory";
+import { getAgentEcuPricing } from "@/services/ecu";
+import type { EcuProgrammerPricingDto } from "@/types/ecu";
 import { CallingStatusButton } from "@/components/calling/CallingProvider";
 
-type PortalSection = "overview" | "profile" | "contracts" | "advances" | "deliveries" | "debt" | "orders" | "myRequests";
+type PortalSection = "overview" | "profile" | "contracts" | "advances" | "deliveries" | "debt" | "orders" | "myRequests" | "ecu" | "ecuPrices" | "ecuOrders" | "ecuPayments" | "ecuEarnings";
 type PageResult<T> = PagedResult<T>;
 const PORTAL_SECTION_PATHS: Record<PortalSection, string> = {
   overview: "/agent-portal/overview",
@@ -81,16 +87,26 @@ const PORTAL_SECTION_PATHS: Record<PortalSection, string> = {
   debt: "/agent-portal/debt",
   orders: "/agent-portal/orders",
   myRequests: "/agent-portal/my-requests",
+  ecu: "/agent-portal/ecu",
+  ecuPrices: "/agent-portal/ecu/prices",
+  ecuOrders: "/agent-portal/ecu/orders",
+  ecuPayments: "/agent-portal/ecu/payments",
+  ecuEarnings: "/agent-portal/ecu/earnings",
 };
 const PORTAL_SECTION_IDS = Object.keys(PORTAL_SECTION_PATHS) as PortalSection[];
 const PORTAL_MORE_PATH = "/agent-portal/more";
 const isPortalSection = (value: unknown): value is PortalSection =>
   PORTAL_SECTION_IDS.some((section) => section === value);
-const getPortalSectionFromPath = (pathname: string): PortalSection =>
-  PORTAL_SECTION_IDS.find((section) => {
-    const sectionPath = PORTAL_SECTION_PATHS[section];
-    return pathname === sectionPath || pathname.startsWith(`${sectionPath}/`);
-  }) ?? "orders";
+const getPortalSectionFromPath = (
+  pathname: string,
+  sectionPaths: Record<PortalSection, string> = PORTAL_SECTION_PATHS,
+): PortalSection =>
+  [...PORTAL_SECTION_IDS]
+    .sort((left, right) => sectionPaths[right].length - sectionPaths[left].length)
+    .find((section) => {
+      const sectionPath = sectionPaths[section];
+      return pathname === sectionPath || pathname.startsWith(`${sectionPath}/`);
+    }) ?? "orders";
 type ShopCatalogItem = ShopProductItem & {
   product?: NonNullable<ShopProductItem["product"]> & Pick<Product, "name">;
 };
@@ -595,11 +611,22 @@ const AgentPortalDropdown = ({
   );
 };
 
-export const AgentPortal = () => {
+export const AgentPortal = ({
+  isProgrammerAgent = false,
+  hasStandardPortalAccess = false,
+  hasProgrammerAgentAccess = false,
+}: {
+  isProgrammerAgent?: boolean;
+  hasStandardPortalAccess?: boolean;
+  hasProgrammerAgentAccess?: boolean;
+}) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const portalSectionPaths = isProgrammerAgent
+    ? { ...PORTAL_SECTION_PATHS, profile: "/agent-portal/ecu/profile" }
+    : PORTAL_SECTION_PATHS;
   const productDetailRoute = useMatch("/agent-portal/shops/:shopId/products/:productId");
   const detailsShopId = Number(productDetailRoute?.params.shopId);
   const detailsProductId = Number(productDetailRoute?.params.productId);
@@ -615,7 +642,7 @@ export const AgentPortal = () => {
       : "orders"
     : productDetailRoute
       ? "orders"
-      : getPortalSectionFromPath(location.pathname);
+      : getPortalSectionFromPath(location.pathname, portalSectionPaths);
   const authUser = useAppSelector((state) => state.auth.user);
   const accessToken = useAppSelector((state) => state.auth.token);
   const allowedShopIds = useMemo(
@@ -634,6 +661,12 @@ export const AgentPortal = () => {
   const [profileError, setProfileError] = useState("");
   const [summaryError, setSummaryError] = useState("");
   const [profileLoading, setProfileLoading] = useState(true);
+  const [ecuPricing, setEcuPricing] = useState<EcuProgrammerPricingDto[]>([]);
+  const [ecuPricingLoading, setEcuPricingLoading] = useState(false);
+  const [ecuPricingError, setEcuPricingError] = useState("");
+  const [ecuOrderRefreshKey, setEcuOrderRefreshKey] = useState(0);
+  const [ecuNotificationOrderId, setEcuNotificationOrderId] = useState<string | undefined>();
+  const [ecuNotificationPaymentId, setEcuNotificationPaymentId] = useState<string | undefined>();
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryLoadedAt, setSummaryLoadedAt] = useState<Date | null>(null);
   const financialSummaryRequestId = useRef(0);
@@ -725,11 +758,32 @@ export const AgentPortal = () => {
   const [balanceRefreshError, setBalanceRefreshError] = useState("");
   const [catalogError, setCatalogError] = useState("");
   const [orderSuccess, setOrderSuccess] = useState("");
+  useEffect(() => {
+    if (!isProgrammerAgent) return;
+    let cancelled = false;
+    setEcuPricingLoading(true);
+    setEcuPricingError("");
+    void getAgentEcuPricing()
+      .then((items) => { if (!cancelled) setEcuPricing(items); })
+      .catch((error: unknown) => {
+        if (!cancelled) setEcuPricingError(error instanceof Error ? error.message : t("agentPortal.loadError"));
+      })
+      .finally(() => { if (!cancelled) setEcuPricingLoading(false); });
+    return () => { cancelled = true; };
+  }, [isProgrammerAgent, retry, t]);
+
   const selectedShop = shops.find((shop) => shop.id === selectedShopId) ?? null;
+  useEffect(() => {
+    if (!isProgrammerAgent) return;
+    if (!["ecu", "ecuPrices", "ecuOrders", "ecuPayments", "ecuEarnings", "profile"].includes(section)) {
+      navigate("/agent-portal/ecu", { replace: true });
+    }
+  }, [isProgrammerAgent, navigate, section]);
+
   const navigateToSection = useCallback((nextSection: PortalSection) => {
-    const targetPath = PORTAL_SECTION_PATHS[nextSection];
+    const targetPath = portalSectionPaths[nextSection];
     if (location.pathname !== targetPath) navigate(targetPath);
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, portalSectionPaths]);
   const openMoreMenu = useCallback(() => {
     if (isMoreOpen) return;
     navigate(PORTAL_MORE_PATH, {
@@ -812,8 +866,12 @@ export const AgentPortal = () => {
   }, [loadIdentity, retry]);
 
   useEffect(() => {
+    if (isProgrammerAgent) {
+      setSummaryLoading(false);
+      return;
+    }
     void loadFinancialSummary();
-  }, [retry, loadFinancialSummary]);
+  }, [retry, isProgrammerAgent, loadFinancialSummary]);
 
   useEffect(() => {
     if (!isMoreOpen) return;
@@ -1104,7 +1162,7 @@ export const AgentPortal = () => {
     let active = true;
     const loadSection = async () => {
       setSectionError("");
-      if (section === "overview") {
+      if (section === "overview" || section === "ecu") {
         setSectionLoading(false);
         return;
       }
@@ -1687,7 +1745,17 @@ export const AgentPortal = () => {
   };
 
   const handleOpenNotification = useCallback((notification: AgentNotification) => {
-    if (notification.relatedEntityType === "AgentOrderRequest" || notification.type.startsWith("Order")) {
+    if (notification.relatedEntityType === "ProgrammerServiceOrder" || notification.type.startsWith("EcuServiceOrder")) {
+      setEcuNotificationOrderId(notification.relatedEntityId ?? undefined);
+      setEcuNotificationPaymentId(undefined);
+      setEcuOrderRefreshKey((current) => current + 1);
+      navigateToSection("ecuOrders");
+    } else if (notification.relatedEntityType === "ProgrammerServicePayment" || notification.type.startsWith("EcuServicePayment")) {
+      setEcuNotificationOrderId(undefined);
+      setEcuNotificationPaymentId(notification.relatedEntityId ?? undefined);
+      setEcuOrderRefreshKey((current) => current + 1);
+      navigateToSection("ecuPayments");
+    } else if (notification.relatedEntityType === "AgentOrderRequest" || notification.type.startsWith("Order")) {
       setOrdersPage(1);
       navigateToSection("myRequests");
     } else if (notification.relatedEntityType === "AgentAdvance") {
@@ -1776,7 +1844,19 @@ export const AgentPortal = () => {
     if (!deliveryDetails[deliveryId]) await loadDeliveryDetails(deliveryId);
   };
 
-  const sections: Array<{ id: PortalSection; label: string; icon: typeof UserRound }> = [
+  const canSwitchPortal = isProgrammerAgent ? hasStandardPortalAccess : hasProgrammerAgentAccess;
+  const switchPortalLabel = isProgrammerAgent
+    ? t("agentPortal.programmerAgent.switchToStandard")
+    : t("agentPortal.programmerAgent.switchToProgrammer");
+  const switchPortal = () => navigate(isProgrammerAgent ? "/agent-portal" : "/agent-portal/ecu");
+  const sections: Array<{ id: PortalSection; label: string; icon: typeof UserRound }> = isProgrammerAgent ? [
+    { id: "ecu", label: t("programmerServiceOrders.menu.services", { defaultValue: "Available services" }), icon: Cpu },
+    { id: "ecuPrices", label: t("programmerServiceOrders.menu.prices", { defaultValue: "My service prices" }), icon: Tags },
+    { id: "ecuOrders", label: t("programmerServiceOrders.menu.orders", { defaultValue: "My ECU orders" }), icon: ShoppingCart },
+    { id: "ecuPayments", label: t("programmerServiceOrders.menu.payments", { defaultValue: "Payments to Programmer" }), icon: CreditCard },
+    { id: "ecuEarnings", label: t("programmerServiceOrders.menu.earnings", { defaultValue: "My earnings" }), icon: ArrowUpDown },
+    { id: "profile", label: t("agentPortal.profile"), icon: UserRound },
+  ] : [
     { id: "overview", label: t("agentPortal.overview"), icon: ClipboardList },
     { id: "contracts", label: t("agentPortal.contracts"), icon: FileText },
     { id: "advances", label: t("agentPortal.advances"), icon: CreditCard },
@@ -1787,7 +1867,9 @@ export const AgentPortal = () => {
     { id: "profile", label: t("agentPortal.profile"), icon: UserRound },
   ];
   const primaryMobileSections = sections.filter(({ id }) =>
-    ["overview", "orders", "myRequests", "contracts"].includes(id),
+    isProgrammerAgent
+      ? ["ecu", "ecuOrders", "ecuPayments"].includes(id)
+      : ["overview", "orders", "myRequests", "contracts"].includes(id),
   );
   const moreMobileSections = sections.filter(({ id }) =>
     !primaryMobileSections.some((primary) => primary.id === id),
@@ -1801,6 +1883,11 @@ export const AgentPortal = () => {
     deliveries: "#D69A32",
     debt: "#528BC5",
     profile: "#9274BD",
+    ecu: "#269C91",
+    ecuPrices: "#A487D2",
+    ecuOrders: "#DF7950",
+    ecuPayments: "#528BC5",
+    ecuEarnings: "#6D9B68",
   };
   const mobileNavAccentSurface: Record<PortalSection, string> = {
     overview: "#EAF6F4",
@@ -1811,11 +1898,16 @@ export const AgentPortal = () => {
     deliveries: "#FBF0D9",
     debt: "#E5EFFA",
     profile: "#F0E9F8",
+    ecu: "#E1F3EF",
+    ecuPrices: "#F1ECF8",
+    ecuOrders: "#FBEDE7",
+    ecuPayments: "#E5EFFA",
+    ecuEarnings: "#EDF5EA",
   };
   const moreTouchStartY = useRef<number | null>(null);
   const hasBalanceContracts = dustContracts.length > 0 || productCreditFinancialContracts.length > 0;
   const hasBalanceSummary = !summaryLoading && !summaryError && hasBalanceContracts;
-  const showBalanceToggle = summaryLoading || Boolean(summaryError) || hasBalanceContracts;
+  const showBalanceToggle = !isProgrammerAgent && (summaryLoading || Boolean(summaryError) || hasBalanceContracts);
   const headerRefreshButton = (
     <Button
       variant="secondary"
@@ -1861,7 +1953,8 @@ export const AgentPortal = () => {
               accessToken={accessToken}
               onOpenNotification={handleOpenNotification}
               onOrderRequestDecision={(notification) => void handleOrderDecisionNotification(notification)}
-              onRefreshOrderRequests={() => void refreshOrderRequests()}
+              onRefreshOrderRequests={() => { if (!isProgrammerAgent) void refreshOrderRequests(); }}
+              onRefreshEcuOrders={() => { if (isProgrammerAgent) setEcuOrderRefreshKey((current) => current + 1); }}
             />
             <CallingStatusButton />
           </div>
@@ -1909,7 +2002,7 @@ export const AgentPortal = () => {
               </div>
             </div>
           </div>
-          <div className={styles.headerBalanceActions}>
+          {!isProgrammerAgent && <div className={styles.headerBalanceActions}>
             {hasBalanceSummary ? (
               <div className={`${styles.balanceSummary} ${isMobileHeaderExpanded ? "" : styles.mobileHeaderCollapsed}`}>
                 <div className={styles.balanceSummaryHeading}>
@@ -1956,7 +2049,7 @@ export const AgentPortal = () => {
                 {showBalanceToggle && headerBalanceToggleButton}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       </header>
 
@@ -1988,6 +2081,11 @@ export const AgentPortal = () => {
                 <Icon size={17} aria-hidden="true" /><span>{label}</span>
               </button>
             ))}
+            {canSwitchPortal && (
+              <button type="button" onClick={switchPortal} aria-label={switchPortalLabel} title={isSidebarCollapsed ? switchPortalLabel : undefined}>
+                <ArrowLeftRight size={17} aria-hidden="true" /><span>{switchPortalLabel}</span>
+              </button>
+            )}
           </nav>
         </aside>
 
@@ -2069,6 +2167,82 @@ export const AgentPortal = () => {
         </section>
       )}
 
+      {isProgrammerAgent && section === "ecu" && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span>
+              <h2>{t("agentPortal.ecuProgramming")}</h2>
+            </div>
+            <Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)} disabled={ecuPricingLoading}>
+              <RefreshCw size={15} aria-hidden="true" /> {ecuPricingLoading ? t("agentPortal.loading") : t("agentPortal.refresh")}
+            </Button>
+          </div>
+          {ecuPricingError && <div className={styles.error} role="alert">{ecuPricingError}</div>}
+          {ecuPricingLoading ? <div className={styles.loading} role="status">{t("agentPortal.loading")}</div> : ecuPricing.length ? (
+            <div className={styles.cardList}>
+              {ecuPricing.map((item) => {
+                const statusLabel = item.status === 1
+                  ? t("agentPortal.ecuStatusApproved")
+                  : item.status === 2
+                    ? t("agentPortal.ecuStatusRejected")
+                    : item.status === 3
+                      ? t("agentPortal.ecuStatusInactive")
+                      : t("agentPortal.ecuStatusPending");
+                return (
+                  <article className={styles.dataCard} key={item.id}>
+                    <div className={styles.cardTitle}>
+                      <strong>{item.ecuManufacturer} {item.ecuModel}</strong>
+                      <span className={`${styles.statusBadge} ${item.status === 1 ? styles.statusActive : item.status === 2 ? styles.statusInactive : styles.statusPending}`}>{statusLabel}</span>
+                    </div>
+                    <dl className={styles.contractTerms}>
+                      <div><dt>{t("agentPortal.ecuVehicle")}</dt><dd>{item.vehicleName || "—"}</dd></div>
+                      <div><dt>{t("agentPortal.ecuService")}</dt><dd>{item.serviceName}</dd></div>
+                      <div><dt>{t("agentPortal.programmer")}</dt><dd>{item.programmerUsername}</dd></div>
+                      <div><dt>{t("programmerServiceOrders.programmerPrice", { defaultValue: "Programmer price" })}</dt><dd>{formatAmd(item.programmerPrice)}</dd></div>
+                    </dl>
+                    {item.rejectionReason && <p>{item.rejectionReason}</p>}
+                  </article>
+                );
+              })}
+            </div>
+          ) : !ecuPricingError && <EmptyState text={t("agentPortal.noEcuProgrammingRequests")} />}
+          <ProgrammerServiceOrders
+            mode="agent"
+            view="services"
+            notificationRefreshKey={ecuOrderRefreshKey}
+          />
+        </section>
+      )}
+
+      {isProgrammerAgent && section === "ecuPrices" && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span><h2>{t("programmerServiceOrders.menu.prices", { defaultValue: "My service prices" })}</h2></div></div>
+          <ProgrammerServiceOrders mode="agent" view="prices" notificationRefreshKey={ecuOrderRefreshKey} />
+        </section>
+      )}
+
+      {isProgrammerAgent && section === "ecuOrders" && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span><h2>{t("programmerServiceOrders.menu.orders", { defaultValue: "My ECU orders" })}</h2></div></div>
+          <ProgrammerServiceOrders mode="agent" view="orders" initialOrderId={ecuNotificationOrderId} notificationRefreshKey={ecuOrderRefreshKey} />
+        </section>
+      )}
+
+      {isProgrammerAgent && section === "ecuPayments" && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span><h2>{t("programmerServiceOrders.menu.payments", { defaultValue: "Payments to Programmer" })}</h2></div></div>
+          <ProgrammerServiceOrders mode="agent" view="payments" initialPaymentId={ecuNotificationPaymentId} notificationRefreshKey={ecuOrderRefreshKey} />
+        </section>
+      )}
+
+      {isProgrammerAgent && section === "ecuEarnings" && (
+        <section className={styles.section}>
+          <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span><h2>{t("programmerServiceOrders.menu.earnings", { defaultValue: "My earnings" })}</h2></div></div>
+          <ProgrammerServiceOrders mode="agent" view="earnings" notificationRefreshKey={ecuOrderRefreshKey} />
+        </section>
+      )}
+
       {section === "profile" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.agentDetails")}</span><h2>{t("agentPortal.profile")}</h2></div></div>
@@ -2087,7 +2261,7 @@ export const AgentPortal = () => {
                   <div><dt>{t("agentPortal.agentType")}</dt><dd>{profile.agentType?.name || "—"}</dd></div>
                 </dl>
               </div>
-              <CallingHistory />
+              {!isProgrammerAgent && <CallingHistory />}
               <h3 className={styles.subheading}>{t("agentPortal.typeHistory")}</h3>
               {typeHistory.length ? <div className={styles.cardList}>{typeHistory.map((item) => <article className={styles.dataCard} key={item.id}><strong>{item.newType?.name || "—"}</strong><span>{formatDate(item.changedAt)}</span></article>)}</div> : <EmptyState text={t("agentPortal.noHistory")} />}
             </>
@@ -3057,6 +3231,20 @@ export const AgentPortal = () => {
                     <ChevronRight className={styles.moreLinkChevron} size={18} aria-hidden="true" />
                   </button>
                 ))}
+                {canSwitchPortal && (
+                  <button
+                    type="button"
+                    onClick={switchPortal}
+                    style={{
+                      "--nav-accent": isProgrammerAgent ? mobileNavAccent.overview : mobileNavAccent.ecu,
+                      "--nav-accent-surface": isProgrammerAgent ? mobileNavAccentSurface.overview : mobileNavAccentSurface.ecu,
+                    } as CSSProperties}
+                  >
+                    <span className={styles.moreLinkIcon}><ArrowLeftRight size={20} aria-hidden="true" /></span>
+                    <span>{switchPortalLabel}</span>
+                    <ChevronRight className={styles.moreLinkChevron} size={18} aria-hidden="true" />
+                  </button>
+                )}
               </nav>
             </section>
           </div>

@@ -75,6 +75,7 @@ export interface AgentDto {
   status: AgentStatus;
   agentType?: AgentTypeDto | null;
   notes?: string | null;
+  hasStandardPortalAccess: boolean;
   createdAt: string;
   createdBy: string;
   updatedAt?: string | null;
@@ -190,9 +191,14 @@ export interface CreateAgentRequest {
 }
 
 export interface UpdateAgentRequest {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email?: string | null;
   address?: string | null;
   registrationDate: string;
   notes?: string | null;
+  hasStandardPortalAccess?: boolean;
 }
 
 export interface AgentTypeRequest {

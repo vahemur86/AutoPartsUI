@@ -61,6 +61,7 @@ export interface EcuProgrammerPricingDto {
   id: number;
   vehicleEcuServiceId: number;
   vehicleDefinitionId: number;
+  vehicleName: string;
   ecuId: number;
   ecuManufacturer: string;
   ecuModel: string;

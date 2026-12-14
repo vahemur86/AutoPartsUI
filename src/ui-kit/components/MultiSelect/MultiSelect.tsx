@@ -37,6 +37,7 @@ export interface MultiSelectProps extends Omit<
   searchable?: boolean;
   searchPlaceholder?: string;
   loading?: boolean;
+  dropdownMaxHeight?: number;
 }
 
 export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
@@ -56,6 +57,7 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
       searchable = false,
       searchPlaceholder = "Search...",
       loading = false,
+      dropdownMaxHeight = 280,
       id,
       ...props
     },
@@ -76,6 +78,8 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
     const selectedValues = isControlled ? value! : internal;
 
     const [open, setOpen] = useState(false);
+    const [openUpward, setOpenUpward] = useState(false);
+    const [availableDropdownHeight, setAvailableDropdownHeight] = useState(dropdownMaxHeight);
     const [searchQuery, setSearchQuery] = useState("");
 
     const filteredOptions = useMemo(() => {
@@ -119,6 +123,17 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
     useEffect(() => {
       if (!open) setSearchQuery("");
     }, [open]);
+
+    useEffect(() => {
+      if (!open || !rootRef.current) return;
+      const rect = rootRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const shouldOpenUpward = spaceBelow < dropdownMaxHeight && spaceAbove > spaceBelow;
+      const availableSpace = shouldOpenUpward ? spaceAbove : spaceBelow;
+      setOpenUpward(shouldOpenUpward);
+      setAvailableDropdownHeight(Math.max(0, Math.min(dropdownMaxHeight, Math.floor(availableSpace - 16))));
+    }, [dropdownMaxHeight, open]);
 
     useEffect(() => {
       if (!open) return;
@@ -189,9 +204,10 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
 
           {open && !disabled && (
             <div
-              className={styles.dropdown}
+              className={`${styles.dropdown} ${openUpward ? styles.dropdownTop : ""}`}
               role="listbox"
               aria-multiselectable="true"
+              style={{ maxHeight: `${availableDropdownHeight}px` }}
             >
               {searchable && (
                 <div className={styles.searchContainer}>

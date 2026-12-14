@@ -107,6 +107,11 @@ export const getMyEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => {
   return Array.isArray(response.data) ? response.data : [];
 };
 
+export const getAgentEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => {
+  const response = await api.get("/ecu/pricing/for-agent");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
 export const getAllEcuPricing = async (): Promise<EcuProgrammerPricingDto[]> => {
   const response = await api.get("/ecu/pricing/admin/all");
   return Array.isArray(response.data) ? response.data : [];

@@ -153,7 +153,7 @@ import { AdjustedSales } from "./components/warehouses/AdjustedSales/AdjustedSal
 import { WarehouseReceiving } from "./components/warehouses/WarehouseReceiving";
 import { NewCalculator } from "./pages/Calculator";
 import { SetPassword } from "./pages/SetPassword/SetPassword";
-import { AgentPortal } from "./pages/AgentPortal/AgentPortal";
+import { AgentPortalEntry } from "./pages/AgentPortal/AgentPortalEntry";
 import { CashierAgentOrderRequests } from "./pages/AgentPortal/CashierAgentOrderRequests";
 import { IronCatalystPowderFlow } from "./pages/IronCatalystPowderFlow";
 import { CarCatalystPage } from "./pages/CarCatalyst/CarCatalyst";
@@ -162,7 +162,7 @@ import { VehicleAdminPage } from "./pages/VehicleAdmin";
 import { CatalyticConverters } from "./pages/CatalyticConverters";
 import { CatalyticConverterDetails } from "./pages/CatalyticConverters/CatalyticConverterDetails";
 import { CatalyticSuppliers } from "./pages/CatalyticSuppliers";
-import { Agents, CreateAgent, EditAgent, AgentDetails, AgentFinancialSummary, ClassifyAgent, AgentTypes, CreateEditAgentType, ClassificationRules, CreateEditClassificationRule, AgentWorkspace, AgentProductCreditPage, AgentProductCreditContractDetails } from "./pages/Agents";
+import { Agents, CreateAgent, EditAgent, AgentDetails, AgentFinancialSummary, ClassifyAgent, AgentTypes, CreateEditAgentType, ClassificationRules, CreateEditClassificationRule, AgentWorkspace, AgentProductCreditPage, AgentProductCreditContractDetails, ProgrammerAgentAssignments } from "./pages/Agents";
 import {
   CapitalSourceDetails,
   CapitalSourcesList,
@@ -308,7 +308,8 @@ export const App = () => {
             <Route
               element={<ProtectedRoute allowedRoles={["Agent"]} />}
             >
-              <Route path="/agent-portal/*" element={<AgentPortal />} />
+              <Route path="/agent-portal/ecu/*" element={<AgentPortalEntry />} />
+              <Route path="/agent-portal/*" element={<AgentPortalEntry />} />
             </Route>
 
             {/* OPERATOR / CASHIER SPECIFIC ROUTES */}
@@ -730,6 +731,7 @@ export const App = () => {
                   >
                   <Route index element={<Agents />} />
                   <Route path="new" element={<CreateAgent />} />
+                  <Route path="programmer-agents" element={<ProgrammerAgentAssignments />} />
                   <Route path="profitability" element={<AgentProfitabilityReport />} />
                   <Route path=":id" element={<AgentDetails />} />
                   <Route path=":id/financial-summary" element={<AgentFinancialSummary />} />

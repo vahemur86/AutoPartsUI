@@ -61,6 +61,10 @@ const getNotificationMessage = (
     });
   }
 
+  if (notification.type === "EcuServiceOrderCreated") {
+    return t("agentPortal.notifications.messages.ecuServiceOrderCreated");
+  }
+
   return notification.message;
 };
 
@@ -69,6 +73,7 @@ interface AgentNotificationsProps {
   onOpenNotification: (notification: AgentNotification) => void;
   onOrderRequestDecision: (notification: AgentNotification) => void;
   onRefreshOrderRequests: () => void;
+  onRefreshEcuOrders: () => void;
 }
 
 export const AgentNotifications = ({
@@ -76,6 +81,7 @@ export const AgentNotifications = ({
   onOpenNotification,
   onOrderRequestDecision,
   onRefreshOrderRequests,
+  onRefreshEcuOrders,
 }: AgentNotificationsProps) => {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -93,8 +99,10 @@ export const AgentNotifications = ({
   const liveNotificationsRef = useRef(new Map<string, AgentNotification>());
   const onOrderRequestDecisionRef = useRef(onOrderRequestDecision);
   const onRefreshOrderRequestsRef = useRef(onRefreshOrderRequests);
+  const onRefreshEcuOrdersRef = useRef(onRefreshEcuOrders);
   onOrderRequestDecisionRef.current = onOrderRequestDecision;
   onRefreshOrderRequestsRef.current = onRefreshOrderRequests;
+  onRefreshEcuOrdersRef.current = onRefreshEcuOrders;
 
   const loadNotifications = useCallback(async (nextPage: number, append = false) => {
     if (append) setIsLoadingMore(true);
@@ -178,6 +186,9 @@ export const AgentNotifications = ({
       if (isOrderDecision) {
         onOrderRequestDecisionRef.current(notification);
       }
+      if (notification.type.startsWith("EcuServiceOrder") || notification.type.startsWith("EcuServicePayment")) {
+        onRefreshEcuOrdersRef.current();
+      }
       const shouldToast = !isOrderDecision ||
         (typeof orderRequestId === "string" && !orderDecisionToastIdsRef.current.has(orderRequestId));
       if (isOrderDecision && typeof orderRequestId === "string") {
@@ -192,6 +203,7 @@ export const AgentNotifications = ({
       setConnectionState("connected");
       await loadNotifications(1);
       onRefreshOrderRequestsRef.current();
+      onRefreshEcuOrdersRef.current();
     });
 
     let active = true;
@@ -207,6 +219,7 @@ export const AgentNotifications = ({
         setError("");
         setConnectionState("connected");
         onRefreshOrderRequestsRef.current();
+        onRefreshEcuOrdersRef.current();
       } catch (connectionError: unknown) {
         if (!active) return;
         setConnectionState("disconnected");
@@ -232,6 +245,7 @@ export const AgentNotifications = ({
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
         onRefreshOrderRequestsRef.current();
+        onRefreshEcuOrdersRef.current();
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -401,6 +415,7 @@ export const AgentNotifications = ({
                           type="button"
                           className={styles.iconAction}
                           onClick={() => {
+                            if (unread) void markRead(notification);
                             onOpenNotification(notification);
                             setIsOpen(false);
                           }}
