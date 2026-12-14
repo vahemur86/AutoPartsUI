@@ -157,7 +157,7 @@ export const ProgrammerFinancialReport = () => {
               <td>{formatDate(order.createdAt)}</td>
               <td><span className={styles.orderId}>{order.id}</span></td>
               <td><span className={`${styles.sourceBadge} ${order.agentId ? styles.agentBadge : styles.ownBadge}`}>{t(order.agentId ? "programmerPortal.report.agentOrder" : "programmerPortal.report.ownOrder")}</span></td>
-              <td>{order.agentId ? agentNames.get(order.agentId) ?? order.agentId : "—"}</td>
+              <td>{order.agentId ? <span className={styles.agentName}>{agentNames.get(order.agentId) ?? order.agentId}</span> : "—"}</td>
               <td><strong>{[order.vehicleName, order.ecuName, order.serviceName].filter(Boolean).join(" · ") || `#${order.vehicleEcuServiceId}`}</strong></td>
               <td><span className={styles.statusBadge} data-status={order.status}>{t(`programmerServiceOrders.status.${statusKeys[order.status]}`, { defaultValue: statusKeys[order.status] })}</span></td>
               <td>{order.programmerPriceSnapshot == null ? "—" : formatMoney(order.programmerPriceSnapshot)}</td>

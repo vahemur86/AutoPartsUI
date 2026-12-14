@@ -2,6 +2,7 @@
   display: grid;
   min-width: 0;
   gap: 1rem;
+  padding: 0;
   color: #f0eadb;
 }
 
@@ -230,6 +231,16 @@ td strong {
   font-variant-numeric: tabular-nums;
 }
 
+.agentName {
+  color: #a5f3fc;
+  font-weight: 600;
+  display: inline-block;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
 .sourceBadge,
 .statusBadge {
   display: inline-flex;
@@ -298,6 +309,148 @@ td strong {
   .filters,
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .report {
+    color: #f0eadb;
+  }
+
+  .header h2 {
+    color: #f3f0e5;
+  }
+
+  .header p {
+    color: #b7c0b5;
+  }
+
+  .secondaryButton {
+    border-color: rgba(196, 169, 106, .3);
+    color: #e5d29a;
+    background: rgba(196, 169, 106, .07);
+  }
+
+  .filters {
+    border-color: rgba(196, 169, 106, .2);
+    background: rgba(9, 14, 10, .52);
+  }
+
+  .filters label {
+    color: #e5d29a;
+  }
+
+  .filters input,
+  .filters select {
+    border-color: rgba(196, 169, 106, .3);
+    color: #fff;
+    background: #111612;
+  }
+
+  .metricCard {
+    border-color: rgba(196, 169, 106, .21);
+    background: linear-gradient(145deg, rgba(27, 35, 29, .96), rgba(14, 19, 15, .98));
+  }
+
+  .metricCard > span {
+    color: #b7c0b5;
+  }
+
+  .metricCard strong {
+    color: #f3f0e5;
+  }
+
+  .metricCard small {
+    color: #9da89b;
+  }
+
+  .tablePanel {
+    border-color: rgba(196, 169, 106, .22);
+    background: linear-gradient(145deg, rgba(27, 35, 29, .96), rgba(14, 19, 15, .98));
+  }
+
+  .tableHeading {
+    border-bottom-color: rgba(196, 169, 106, .17);
+  }
+
+  .tableHeading h3 {
+    color: #f3f0e5;
+  }
+
+  .tableHeading span {
+    color: #aeb8ac;
+  }
+
+  .tableHeading > svg {
+    color: #e5d29a;
+  }
+
+  .tableScroll thead {
+    color: #e5d29a;
+    background: rgba(8, 12, 9, .55);
+  }
+
+  .tableScroll th,
+  .tableScroll td {
+    border-bottom-color: rgba(196, 169, 106, .12);
+  }
+
+  td {
+    color: #d5dacd;
+  }
+
+  td strong {
+    color: #f0eadb;
+  }
+
+  .orderId {
+    color: #a5f3fc;
+  }
+
+  .agentName {
+    color: #a5f3fc;
+  }
+
+  .agentBadge {
+    color: #a5f3fc;
+    background: rgba(34, 211, 238, .12);
+  }
+
+  .ownBadge {
+    color: #e5d29a;
+    background: rgba(196, 169, 106, .13);
+  }
+
+  .statusBadge[data-status="0"] {
+    color: #fcd98a;
+    background: rgba(217, 153, 44, .16);
+  }
+
+  .statusBadge[data-status="1"],
+  .statusBadge[data-status="2"] {
+    color: #a5f3fc;
+    background: rgba(34, 211, 238, .12);
+  }
+
+  .statusBadge[data-status="3"] {
+    color: #9de0b4;
+    background: rgba(34, 145, 83, .18);
+  }
+
+  .statusBadge[data-status="4"] {
+    color: #fca5a5;
+    background: rgba(185, 55, 55, .18);
+  }
+
+  .emptyState,
+  .error {
+    color: #b7c0b5;
+  }
+
+  .error {
+    border-color: rgba(248, 113, 113, .3);
+    color: #fecaca;
+    background: rgba(127, 29, 29, .24);
   }
 }
 
