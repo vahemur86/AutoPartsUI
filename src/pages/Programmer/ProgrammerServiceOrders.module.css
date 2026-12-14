@@ -1,0 +1,896 @@
+.workspace {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 5%);
+}
+
+.panelHeading,
+.orderHeading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panelHeading > div,
+.orderHeading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panelHeading h3,
+.orderHeading strong {
+  margin: 0;
+  color: #172033;
+}
+
+.panelHeading p,
+.muted {
+  margin: .35rem 0 0;
+  color: #64748b;
+  font-size: .9rem;
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: end;
+  gap: .85rem;
+  margin: 1.25rem 0;
+}
+
+.composer label {
+  display: grid;
+  min-width: 0;
+  gap: .4rem;
+  color: #475569;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.composer select,
+.composer input,
+.agentSellingPriceEditor input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.7rem;
+  padding: .5rem .7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .6rem;
+  color: #172033;
+  background: #fff;
+}
+
+.agentSellingPriceEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) auto;
+  align-items: end;
+  gap: .65rem;
+  margin-top: .75rem;
+}
+
+.agentSellingPriceEditor label,
+.selectField,
+.priceInputField {
+  display: grid;
+  min-width: 0;
+  gap: .4rem;
+  color: #475569;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.selectField {
+  max-width: 28rem;
+  margin: 1rem 0;
+}
+
+.priceInputField {
+  min-width: 12rem;
+}
+
+.composer > .primaryButton {
+  grid-column: 1 / -1;
+  justify-self: start;
+  white-space: normal;
+  text-align: center;
+}
+
+.primaryButton,
+.secondaryButton,
+.iconButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.5rem;
+  padding: .55rem .8rem;
+  border: 1px solid #d5deea;
+  border-radius: .6rem;
+  color: #334155;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.primaryButton {
+  border-color: #1456a0;
+  color: #fff;
+  background: #1456a0;
+}
+
+.rejectButton {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fff7f7;
+}
+
+.primaryButton:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.iconButton {
+  min-width: 2.5rem;
+  padding: .4rem;
+}
+
+.error {
+  padding: .75rem;
+  border-radius: .6rem;
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.orderList,
+.paymentList {
+  display: grid;
+  gap: .7rem;
+  min-width: 0;
+}
+
+.paymentTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  margin: .25rem 0 1rem;
+  padding: .3rem;
+  border: 1px solid rgba(196, 169, 106, 0.18);
+  border-radius: .75rem;
+  background: rgba(8, 12, 9, 0.55);
+}
+
+.paymentTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  color: #b7c0b5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+  text-align: center;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.paymentTab:hover {
+  color: #f0eadb;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.paymentTab[aria-selected="true"] {
+  border-color: rgba(196, 169, 106, 0.32);
+  color: #f3e5bf;
+  background: linear-gradient(135deg, rgba(84, 76, 48, 0.48), rgba(30, 41, 31, 0.8));
+  box-shadow: inset 0 0 0 1px rgba(196, 169, 106, 0.06);
+}
+
+.paymentTab:focus-visible {
+  outline: 2px solid #c4a96a;
+  outline-offset: 2px;
+}
+
+.paymentTab > span {
+  display: inline-grid;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  color: #e5d29a;
+  background: rgba(196, 169, 106, 0.16);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.paymentTabs + [role="tabpanel"] {
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .paymentTabs {
+    gap: .25rem;
+    padding: .25rem;
+  }
+
+  .paymentTab {
+    gap: .3rem;
+    padding-inline: .4rem;
+    font-size: .78rem;
+  }
+}
+
+.servicePriceList {
+  display: grid;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.servicePriceCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, .45fr) auto;
+  align-items: end;
+  gap: .85rem;
+  padding: .9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #fbfdff;
+}
+
+.servicePriceDetails {
+  display: grid;
+  align-content: center;
+  gap: .4rem;
+  min-width: 0;
+}
+
+.servicePriceDetails strong {
+  color: #172033;
+  line-height: 1.45;
+}
+
+.servicePriceDetails span {
+  color: #64748b;
+  font-size: .82rem;
+}
+
+.servicePriceDetails b {
+  color: #172033;
+}
+
+.financeSummary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 1rem 0;
+}
+
+.financeSummary article {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .7rem;
+  background: #f8fafc;
+}
+
+.financeSummary article span {
+  color: #64748b;
+  font-size: .78rem;
+}
+
+.financeSummary article strong {
+  overflow-wrap: anywhere;
+  color: #172033;
+  font-size: 1.05rem;
+}
+
+.paymentForm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: .85rem;
+  min-width: 0;
+  margin: 1rem 0 .5rem;
+}
+
+.paymentForm > label {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  gap: .4rem;
+  color: #475569;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.paymentForm input,
+.paymentForm select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.7rem;
+  padding: .5rem .7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .6rem;
+  color: #172033;
+  background: #fff;
+}
+
+.paymentForm button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.orderCard {
+  min-width: 0;
+  padding: .9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #fbfdff;
+  scroll-margin: 100px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.orderCardFocused {
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+
+.orderHeading time {
+  color: #64748b;
+  font-size: .8rem;
+}
+
+.status {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: .25rem .55rem;
+  border-radius: 999px;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.orderDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .85rem 1rem;
+  min-width: 0;
+  margin: .85rem 0 0;
+}
+
+.orderDetails div {
+  display: grid;
+  min-width: 0;
+  gap: .2rem;
+}
+
+.orderDetails dt {
+  color: #64748b;
+  font-size: .75rem;
+}
+
+.orderDetails dd {
+  min-width: 0;
+  margin: 0;
+  color: #172033;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+
+.programmerTheme .panel {
+  border-color: rgba(196, 169, 106, 0.23);
+  background: linear-gradient(145deg, rgba(27, 35, 29, 0.96), rgba(14, 19, 15, 0.98));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: #eee9db;
+}
+
+.programmerTheme .panelHeading h3,
+.programmerTheme .orderHeading strong,
+.programmerTheme .orderDetails dd {
+  color: #f0eadb;
+}
+
+.programmerTheme .panelHeading p,
+.programmerTheme .muted,
+.programmerTheme .orderHeading span,
+.programmerTheme .orderHeading time,
+.programmerTheme .orderDetails dt {
+  color: #b7c0b5;
+}
+
+.programmerTheme .composer label {
+  color: #e5d29a;
+}
+
+.programmerTheme .composer select {
+  border-color: rgba(196, 169, 106, 0.28);
+  color: #f0eadb;
+  background: #111612;
+}
+
+.programmerTheme .primaryButton,
+.programmerTheme .secondaryButton,
+.programmerTheme .iconButton {
+  border-color: rgba(196, 169, 106, 0.28);
+  color: #e5d29a;
+  background: rgba(196, 169, 106, 0.07);
+}
+
+.programmerTheme .primaryButton {
+  border-color: rgba(34, 211, 238, 0.4);
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.programmerTheme .rejectButton {
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.16);
+}
+
+.programmerTheme .primaryButton:hover:not(:disabled),
+.programmerTheme .secondaryButton:hover,
+.programmerTheme .iconButton:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.13);
+}
+
+.programmerTheme .rejectButton:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.62);
+  background: rgba(127, 29, 29, 0.28);
+}
+
+.programmerTheme .orderCard {
+  border-color: rgba(196, 169, 106, 0.16);
+  background: rgba(9, 14, 10, 0.52);
+}
+
+.programmerTheme .status {
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.12);
+}
+
+.programmerTheme .error,
+.agentTheme .error {
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.24);
+}
+
+.agentTheme .panel {
+  border-color: rgba(196, 169, 106, 0.23);
+  background: linear-gradient(145deg, rgba(27, 35, 29, 0.96), rgba(14, 19, 15, 0.98));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: #eee9db;
+}
+
+.agentTheme .panelHeading h3,
+.agentTheme .orderHeading strong,
+.agentTheme .orderDetails dd,
+.agentTheme .servicePriceDetails strong,
+.agentTheme .servicePriceDetails b {
+  color: #f0eadb;
+}
+
+.agentTheme .panelHeading p,
+.agentTheme .muted,
+.agentTheme .orderHeading span,
+.agentTheme .orderHeading time,
+.agentTheme .orderDetails dt,
+.agentTheme .servicePriceDetails span {
+  color: #b7c0b5;
+}
+
+.agentTheme .composer label,
+.agentTheme .paymentForm label,
+.agentTheme .selectField,
+.agentTheme .priceInputField,
+.agentTheme .agentSellingPriceEditor label {
+  color: #e5d29a;
+}
+
+.agentTheme .composer select,
+.agentTheme .composer input,
+.agentTheme .paymentForm select,
+.agentTheme .paymentForm input,
+.agentTheme .agentSellingPriceEditor input,
+.agentTheme .selectField select,
+.agentTheme .priceInputField input {
+  min-height: 2.75rem;
+  border: 1px solid rgba(196, 169, 106, 0.3);
+  border-radius: .7rem;
+  padding: .55rem .75rem;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  caret-color: #22d3ee;
+  background-color: rgba(12, 17, 13, 0.88);
+  color-scheme: dark;
+  font: inherit;
+  opacity: 1;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.agentTheme .composer select:focus-visible,
+.agentTheme .composer input:focus-visible,
+.agentTheme .paymentForm select:focus-visible,
+.agentTheme .paymentForm input:focus-visible,
+.agentTheme .agentSellingPriceEditor input:focus-visible,
+.agentTheme .selectField select:focus-visible,
+.agentTheme .priceInputField input:focus-visible {
+  outline: none;
+  border-color: #22d3ee;
+  background-color: #111a16;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .16);
+}
+
+.agentTheme .composer select:disabled,
+.agentTheme .paymentForm select:disabled,
+.agentTheme input:disabled,
+.agentTheme select:disabled,
+.agentTheme button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.agentTheme .composer input[readonly] {
+  border-color: rgba(196, 169, 106, 0.18);
+  color: #b7c0b5;
+  background-color: rgba(20, 27, 21, 0.9);
+  cursor: default;
+}
+
+.agentTheme .financeSummary article,
+.agentTheme .servicePriceCard,
+.agentTheme .orderCard {
+  border-color: rgba(196, 169, 106, 0.18);
+  background: rgba(9, 14, 10, 0.52);
+}
+
+.agentTheme .financeSummary article span {
+  color: #b7c0b5;
+}
+
+.agentTheme .financeSummary article strong,
+.agentTheme .orderDetails dd {
+  color: #f0eadb;
+}
+
+.agentTheme .paymentHistoryHeading {
+  border-color: rgba(196, 169, 106, 0.2);
+}
+
+.agentTheme .paymentHistoryHeading h4 {
+  color: #f0eadb;
+}
+
+.agentTheme .paymentHistoryHeading > span {
+  color: #e5d29a;
+  background: rgba(196, 169, 106, 0.14);
+}
+
+.agentTheme .status[data-payment-status="0"] {
+  color: #fcd98a;
+  background: rgba(217, 153, 44, 0.16);
+}
+
+.agentTheme .status[data-payment-status="1"] {
+  color: #9de0b4;
+  background: rgba(34, 145, 83, 0.18);
+}
+
+.agentTheme .status[data-payment-status="2"] {
+  color: #fca5a5;
+  background: rgba(185, 55, 55, 0.18);
+}
+
+.agentTheme .status[data-payment-status="3"] {
+  color: #c4c9c4;
+  background: rgba(148, 163, 148, 0.15);
+}
+
+.agentTheme .secondaryButton,
+.agentTheme .iconButton {
+  min-height: 2.8rem;
+  border-color: rgba(196, 169, 106, 0.3);
+  border-radius: .7rem;
+  color: #e5d29a;
+  background: rgba(196, 169, 106, 0.07);
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.agentTheme .primaryButton {
+  border-color: rgba(34, 211, 238, 0.42);
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.agentTheme .primaryButton:hover:not(:disabled),
+.agentTheme .secondaryButton:hover:not(:disabled),
+.agentTheme .iconButton:hover:not(:disabled) {
+  border-color: rgba(34, 211, 238, 0.62);
+  background: rgba(34, 211, 238, 0.14);
+  transform: translateY(-1px);
+}
+
+.agentTheme .primaryButton:focus-visible,
+.agentTheme .secondaryButton:focus-visible,
+.agentTheme .iconButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .18);
+}
+
+@media (max-width: 900px) {
+  .financeSummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paymentForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .composer,
+  .paymentForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .servicePriceCard {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .servicePriceCard .secondaryButton {
+    justify-self: stretch;
+  }
+
+  .agentSellingPriceEditor {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+
+  .agentSellingPriceEditor .secondaryButton {
+    align-self: end;
+    max-width: 100%;
+  }
+
+  .selectField,
+  .priceInputField {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .panel {
+    padding: .9rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .panelHeading,
+  .orderHeading {
+    flex-wrap: wrap;
+    gap: .6rem;
+  }
+
+  .agentSellingPriceEditor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agentSellingPriceEditor .secondaryButton {
+    justify-self: stretch;
+  }
+
+  .financeSummary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paymentForm button,
+  .composer > .primaryButton {
+    justify-self: stretch;
+  }
+}
+
+.programmerTheme .paymentConfirmationModal,
+.agentTheme .paymentConfirmationModal {
+  border: 1px solid rgba(196, 169, 106, 0.3);
+  border-radius: 1rem;
+  color: #f0eadb;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(121, 102, 57, 0.14), transparent 42%),
+    linear-gradient(155deg, #1b231d 0%, #111612 58%, #0e1210 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+}
+
+.programmerTheme .paymentConfirmationModal > header,
+.programmerTheme .paymentConfirmationModal > footer,
+.agentTheme .paymentConfirmationModal > header,
+.agentTheme .paymentConfirmationModal > footer {
+  border-color: rgba(196, 169, 106, 0.18);
+  background: rgba(9, 13, 10, 0.48);
+}
+
+.programmerTheme .paymentConfirmationModal > header h3,
+.agentTheme .paymentConfirmationModal > header h3 {
+  color: #f3f0e5;
+}
+
+.programmerTheme .paymentConfirmationModal > div,
+.agentTheme .paymentConfirmationModal > div {
+  color: #d2d7cf;
+}
+
+.paymentConfirmationAmount {
+  display: grid;
+  gap: .35rem;
+  padding: .9rem 1rem;
+  border: 1px solid rgba(196, 169, 106, 0.22);
+  border-radius: .8rem;
+  background: rgba(196, 169, 106, 0.07);
+}
+
+.paymentConfirmationAmount span {
+  color: #b7c0b5;
+  font-size: .82rem;
+}
+
+.paymentConfirmationAmount strong {
+  color: #f3e5b7;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Payment Form Styles */
+.paymentForm {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.formGroup {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.formGroup label {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.formInput {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.6rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.formInput:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.formInput:disabled {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.orderDetails {
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.6rem;
+  background: #f8fafc;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.orderDetails div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.orderDetails strong {
+  color: #475569;
+  min-width: 100px;
+}
+
+.formActions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.buttonPrimary,
+.buttonSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border: none;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.buttonPrimary {
+  background: #3b82f6;
+  color: white;
+}
+
+.buttonPrimary:hover:not(:disabled) {
+  background: #2563eb;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.buttonPrimary:disabled {
+  background: #cbd5e1;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.buttonSecondary {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.buttonSecondary:hover {
+  background: #cbd5e1;
+}
