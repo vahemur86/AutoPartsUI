@@ -9,6 +9,7 @@ import {
   CarFront,
   CreditCard,
   CheckCircle2,
+  CircleAlert,
   CircleMinus,
   Cpu,
   Globe,
@@ -161,6 +162,7 @@ export const ProgrammerPortal = () => {
   const [myVehicleServices, setMyVehicleServices] = useState<VehicleEcuServiceDto[]>([]);
   const [serviceSelectionByLink, setServiceSelectionByLink] = useState<Record<number, string>>({});
   const [vehicleServicePriceDrafts, setVehicleServicePriceDrafts] = useState<Record<number, VehicleServicePriceDraft>>({});
+  const [editingVehicleServiceId, setEditingVehicleServiceId] = useState<number | null>(null);
   const [isLoadingMyVehicleServices, setIsLoadingMyVehicleServices] = useState(false);
   const [ecus, setEcus] = useState<EcuDto[]>([]);
 
@@ -622,12 +624,30 @@ export const ProgrammerPortal = () => {
       });
       setEcuEntries(await getMyEcuPricing());
       setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { programmerPrice: "", sellingPrice: "", notes: "" } }));
+      setEditingVehicleServiceId(null);
       toast.success(t("programmerPortal.pricing.submitted"));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("programmerPortal.pricing.failed"));
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleEditVehicleServicePricing = (mapping: VehicleEcuServiceDto, latestPrice?: EcuProgrammerPricingDto) => {
+    setVehicleServicePriceDrafts((previous) => ({
+      ...previous,
+      [mapping.id]: {
+        programmerPrice: latestPrice ? String(latestPrice.programmerPrice) : "",
+        sellingPrice: latestPrice ? String(latestPrice.sellingPrice) : "",
+        notes: latestPrice?.notes ?? "",
+      },
+    }));
+    setEditingVehicleServiceId(mapping.id);
+  };
+
+  const handleCancelVehicleServicePricing = (mappingId: number) => {
+    setEditingVehicleServiceId(null);
+    setVehicleServicePriceDrafts((previous) => ({ ...previous, [mappingId]: { programmerPrice: "", sellingPrice: "", notes: "" } }));
   };
 
   const handleSubmitPricing = async () => {
@@ -1529,6 +1549,8 @@ export const ProgrammerPortal = () => {
                         const allMappings = myVehicleServices.filter((mapping) => mapping.vehicleEcuId === link.id);
                         const mappings = allMappings.filter((mapping) => mapping.isActive && mapping.approvalStatus === 1);
                         const availableServices = services.filter((service) => !allMappings.some((mapping) => mapping.serviceId === service.id));
+                         const pricedMappings = mappings.filter((mapping) => ecuEntries.some((entry) => entry.vehicleEcuServiceId === mapping.id));
+                         const unpricedMappings = mappings.length - pricedMappings.length;
                         return (
                           <section className={styles.vehicleLinkCard} key={`my-vehicle-ecu-${link.id}`}>
                             <div className={styles.vehicleLinkHeader}>
@@ -1536,31 +1558,63 @@ export const ProgrammerPortal = () => {
                               <span className={statusClass(1)}><StatusIcon status={1} />{ecuStatusLabel(1, t)}</span>
                             </div>
                             <div className={styles.vehicleLinkServices}>
-                              <h4>{t("programmerPortal.ecu.servicesAndPrices")}</h4>
+                               <div className={styles.vehicleLinkServicesHeader}>
+                                 <h4>{t("programmerPortal.ecu.servicesAndPrices")}</h4>
+                                 <div className={styles.vehicleLinkSummary}>
+                                   <span className={styles.vehicleLinkSummaryReady}><CheckCircle2 size={14} />{t("programmerPortal.ecu.pricedServices", { count: pricedMappings.length })}</span>
+                                   <span className={styles.vehicleLinkSummaryMissing}><CircleAlert size={14} />{t("programmerPortal.ecu.unpricedServices", { count: unpricedMappings })}</span>
+                                 </div>
+                               </div>
                               {mappings.length === 0 && <div className={styles.vehicleLinkNotice}>{t("programmerPortal.ecu.noServicesLinked")}</div>}
                               {mappings.map((mapping) => {
-                                const draft = vehicleServicePriceDrafts[mapping.id] ?? { programmerPrice: "", sellingPrice: "", notes: "" };
                                 const latestPrice = ecuEntries.filter((entry) => entry.vehicleEcuServiceId === mapping.id).sort((left, right) => right.version - left.version)[0];
+                                 const isEditing = editingVehicleServiceId === mapping.id;
+                                 const draft = vehicleServicePriceDrafts[mapping.id] ?? { programmerPrice: "", sellingPrice: "", notes: "" };
                                 return (
                                   <div className={styles.vehicleLinkService} key={mapping.id}>
-                                    <div className={styles.vehicleLinkServiceHeader}><strong>{mapping.serviceName}</strong><span className={statusClass(1)}><StatusIcon status={1} />{t("common.active")}</span></div>
-                                    {latestPrice && <div className={styles.vehicleLinkPriceStatus}><span className={statusClass(latestPrice.status)}><StatusIcon status={latestPrice.status} />{statusLabels[latestPrice.status]}</span><span>{formatMoney(latestPrice.programmerPrice)} / {formatMoney(latestPrice.sellingPrice)}</span></div>}
-                                    <div className={styles.vehicleLinkPriceForm}>
-                                      <TextField label={t("programmerPortal.pricing.programmerPrice")} type="number" min="0" step="0.01" value={draft.programmerPrice} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, programmerPrice: event.target.value } }))} />
-                                      <TextField label={t("programmerPortal.pricing.sellingPrice")} type="number" min="0" step="0.01" value={draft.sellingPrice} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, sellingPrice: event.target.value } }))} />
-                                      <TextField label={t("programmerPortal.pricing.notes")} value={draft.notes} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, notes: event.target.value } }))} />
-                                      <Button variant="primary" onClick={() => void handleSubmitVehicleServicePricing(mapping)} disabled={isSaving || !draft.programmerPrice.trim() || !draft.sellingPrice.trim()}><Send size={16} />{t("programmerPortal.ecu.submitPrice")}</Button>
-                                    </div>
+                                     <div className={styles.vehicleLinkServiceHeader}>
+                                       <div><strong>{mapping.serviceName}</strong><small>{latestPrice ? t("programmerPortal.ecu.priceAdded") : t("programmerPortal.ecu.priceMissing")}</small></div>
+                                       <span className={latestPrice ? styles.priceReadyBadge : styles.priceMissingBadge}>{latestPrice ? <CheckCircle2 size={14} /> : <CircleAlert size={14} />}{latestPrice ? t("programmerPortal.ecu.priceAdded") : t("programmerPortal.ecu.priceMissing")}</span>
+                                     </div>
+                                     {latestPrice ? (
+                                       <div className={styles.vehicleLinkReadOnly}>
+                                         <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(latestPrice.programmerPrice)}</strong></div>
+                                         <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(latestPrice.sellingPrice)}</strong></div>
+                                         {latestPrice.notes && <div><span>{t("programmerPortal.pricing.notes")}</span><strong>{latestPrice.notes}</strong></div>}
+                                         {!isEditing && <Button variant="secondary" onClick={() => handleEditVehicleServicePricing(mapping, latestPrice)}><Pencil size={15} />{t("programmerPortal.ecu.editPrice")}</Button>}
+                                       </div>
+                                     ) : !isEditing ? (
+                                       <div className={styles.vehicleLinkMissingPrice}>
+                                         <span>{t("programmerPortal.ecu.priceMissingHint")}</span>
+                                         <Button variant="secondary" onClick={() => handleEditVehicleServicePricing(mapping)}><Plus size={15} />{t("programmerPortal.ecu.addPrice")}</Button>
+                                       </div>
+                                     ) : null}
+                                     {isEditing && (
+                                       <div className={styles.vehicleLinkPriceEditor}>
+                                         <div className={styles.vehicleLinkPriceForm}>
+                                           <TextField label={t("programmerPortal.pricing.programmerPrice")} type="number" min="0" step="0.01" value={draft.programmerPrice} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, programmerPrice: event.target.value } }))} />
+                                           <TextField label={t("programmerPortal.pricing.sellingPrice")} type="number" min="0" step="0.01" value={draft.sellingPrice} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, sellingPrice: event.target.value } }))} />
+                                           <TextField label={t("programmerPortal.pricing.notes")} value={draft.notes} onChange={(event) => setVehicleServicePriceDrafts((previous) => ({ ...previous, [mapping.id]: { ...draft, notes: event.target.value } }))} />
+                                         </div>
+                                         <div className={styles.vehicleLinkPriceEditorActions}>
+                                           <Button variant="primary" onClick={() => void handleSubmitVehicleServicePricing(mapping)} disabled={isSaving || !draft.programmerPrice.trim() || !draft.sellingPrice.trim()}><Send size={16} />{t("programmerPortal.ecu.savePrice")}</Button>
+                                           <Button variant="secondary" onClick={() => handleCancelVehicleServicePricing(mapping.id)} disabled={isSaving}>{t("common.cancel")}</Button>
+                                         </div>
+                                       </div>
+                                     )}
                                   </div>
                                 );
                               })}
                               {availableServices.length > 0 ? (
-                                <div className={styles.vehicleLinkAddService}>
-                                  <Select label={t("programmerPortal.ecu.selectService")} value={serviceSelectionByLink[link.id] ?? ""} onChange={(event) => setServiceSelectionByLink((previous) => ({ ...previous, [link.id]: event.target.value }))}>
-                                    <option value="">{t("common.select")}</option>
-                                    {availableServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
-                                  </Select>
-                                  <Button variant="secondary" onClick={() => void handleAddServiceToVehicleLink(link)} disabled={isSaving || !serviceSelectionByLink[link.id]}>{t("programmerPortal.ecu.proposeService")}</Button>
+                                 <div className={styles.vehicleLinkAddServicePanel}>
+                                   <div><strong>{t("programmerPortal.ecu.addServiceTitle")}</strong><span>{t("programmerPortal.ecu.addServiceHint")}</span></div>
+                                   <div className={styles.vehicleLinkAddService}>
+                                     <Select label={t("programmerPortal.ecu.selectService")} value={serviceSelectionByLink[link.id] ?? ""} onChange={(event) => setServiceSelectionByLink((previous) => ({ ...previous, [link.id]: event.target.value }))}>
+                                       <option value="">{t("common.select")}</option>
+                                       {availableServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
+                                     </Select>
+                                     <Button variant="secondary" onClick={() => void handleAddServiceToVehicleLink(link)} disabled={isSaving || !serviceSelectionByLink[link.id]}><Plus size={15} />{t("programmerPortal.ecu.proposeService")}</Button>
+                                   </div>
                                 </div>
                               ) : <div className={styles.vehicleLinkNotice}>{allMappings.length > 0 ? t("programmerPortal.ecu.servicesAlreadyLinked") : t("programmerPortal.ecu.noServicesAvailable")}</div>}
                             </div>
@@ -1687,6 +1741,8 @@ export const ProgrammerPortal = () => {
           ) : activeSection === "agentOrders" ? (
             <ProgrammerServiceOrders
               mode="programmer"
+              serviceCatalog={myVehicleServices}
+              pricingCatalog={ecuEntries}
               initialAgentId={orderAgentId || undefined}
               initialOrderId={focusedOrderId}
               notificationRefreshKey={notificationRefreshKey}
@@ -1695,6 +1751,8 @@ export const ProgrammerPortal = () => {
             <ProgrammerServiceOrders
               mode="programmer"
               view="payments"
+              serviceCatalog={myVehicleServices}
+              pricingCatalog={ecuEntries}
               initialPaymentId={focusedPaymentId}
               notificationRefreshKey={notificationRefreshKey}
             />

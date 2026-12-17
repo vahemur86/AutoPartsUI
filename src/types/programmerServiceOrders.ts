@@ -36,7 +36,10 @@ export interface ProgrammerServiceOrderStatusHistory {
 export interface ProgrammerServiceOrder {
   id: string;
   programmerUserId: number;
+  programmerName: string | null;
   agentId: string | null;
+  agentName: string | null;
+  agentCode: string | null;
   programmerAgentTypeId: string | null;
   vehicleEcuServiceId: number;
   serviceName: string | null;

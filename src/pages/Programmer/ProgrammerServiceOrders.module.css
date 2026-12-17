@@ -4,6 +4,303 @@
   gap: 1rem;
 }
 
+.agentTheme .paymentWorkspace {
+  display: block;
+}
+
+.agentTheme .paymentWorkspace > .paymentForm {
+  display: none;
+}
+
+.agentTheme .paymentModalOverlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(15, 23, 42, .48);
+  backdrop-filter: blur(3px);
+}
+
+.agentTheme .paymentModalOverlay .paymentForm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 100%);
+  max-height: 90vh;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
+  padding: 1.25rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #e5d29a;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .24);
+}
+
+.agentTheme .paymentModalOverlay .paymentFormHeader {
+  flex: 0 0 auto;
+  margin-bottom: 1rem;
+}
+
+.agentTheme .paymentModalGrid {
+  display: grid;
+  grid-template-columns: minmax(250px, .9fr) minmax(0, 1.1fr);
+  gap: 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.agentTheme .paymentModalSummary {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #ead8a6;
+  border-radius: .85rem;
+  background: linear-gradient(145deg, #fffdf4, #fff7dc);
+}
+
+.agentTheme .paymentModalSummary .formGroup,
+.agentTheme .paymentModalFields .formGroup {
+  margin: 0;
+}
+
+.agentTheme .paymentModalSummary .formGroup > label {
+  display: block;
+  margin-bottom: .65rem;
+  color: #80621b;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.agentTheme .paymentModalSummary .orderDetails {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.agentTheme .paymentModalSummary .orderDetails div {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid rgba(212, 169, 57, .22);
+  color: #4b5b4e;
+  font-size: .82rem;
+}
+
+.agentTheme .paymentModalSummary .orderDetails div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.agentTheme .paymentModalSummary .orderDetails strong {
+  color: #80621b;
+}
+
+.agentTheme .paymentModalFields {
+  display: grid;
+  align-content: start;
+  gap: .8rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.agentTheme .paymentModalFields .formRow {
+  min-width: 0;
+  margin: 0;
+}
+
+.agentTheme .paymentModalFields .formRow > .formGroup,
+.agentTheme .paymentModalFields .formGroup {
+  min-width: 0;
+}
+
+.agentTheme .paymentModalSummary .orderDetails div,
+.agentTheme .paymentModalSummary .orderDetails strong {
+  overflow-wrap: anywhere;
+}
+
+.agentTheme .paymentModalFields .formActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-content: flex-end;
+  margin: .25rem -1.25rem -1.25rem;
+  padding: .85rem 1.25rem;
+  border-top: 1px solid #ead8a6;
+  background: rgba(255, 255, 255, .96);
+}
+
+@media (max-width: 767px) {
+  .agentTheme .paymentModalOverlay {
+    place-items: stretch;
+    padding: 0;
+  }
+
+  .agentTheme .paymentModalOverlay .paymentForm {
+    width: 100%;
+    max-height: none;
+    height: 100dvh;
+    padding: 1rem;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .agentTheme .paymentModalOverlay .paymentFormHeader {
+    margin-bottom: .85rem;
+  }
+
+  .agentTheme .paymentModalGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    overflow: auto;
+    padding-bottom: 5rem;
+  }
+
+  .agentTheme .paymentModalSummary {
+    padding: .85rem;
+  }
+
+  .agentTheme .paymentModalSummary .orderDetails div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .15rem;
+  }
+
+  .agentTheme .paymentModalFields .formRow {
+    display: grid;
+    gap: .8rem;
+  }
+
+  .agentTheme .paymentModalFields .formActions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+  }
+
+  .agentTheme .paymentModalFields .formActions button {
+    min-height: 2.75rem;
+  }
+}
+
+.agentTheme .paymentWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 410px);
+  align-items: start;
+  gap: 1rem;
+}
+
+.agentTheme .panel {
+  border-color: #e8d28a;
+  background: linear-gradient(145deg, #fffef9 0%, #fffaf0 62%, #fff4cf 100%);
+  box-shadow: 0 4px 0 #e1c66c, 0 14px 30px rgba(180, 142, 35, .13);
+}
+
+.agentTheme .orderCard {
+  border-color: #e6ca72;
+  background: linear-gradient(145deg, #fffef9 0%, #fff8df 100%);
+  box-shadow: 0 3px 0 #d8b85a, 0 10px 24px rgba(180, 142, 35, .12);
+}
+
+.agentTheme .orderDetails {
+  border-color: #e6ca72;
+  background: linear-gradient(135deg, #fffdf5, #fff8df);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+.orderGroups {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.orderTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin: 1rem 0;
+  padding: .3rem;
+  border: 1px solid rgba(196, 169, 106, 0.18);
+  border-radius: .8rem;
+  background: rgba(9, 14, 10, 0.52);
+}
+
+.orderTab,
+.orderTabActive {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .65rem .85rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  color: #b7c0b5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.orderTab span,
+.orderTabActive span {
+  min-width: 1.45rem;
+  padding: .12rem .35rem;
+  border-radius: 999px;
+  text-align: center;
+  font-size: .75rem;
+}
+
+.orderTabActive {
+  border-color: rgba(196, 169, 106, 0.34);
+  color: #f0eadb;
+  background: rgba(196, 169, 106, 0.13);
+}
+
+.orderTabActive span {
+  color: #1b241d;
+  background: #e5d29a;
+}
+
+.orderTab:hover {
+  color: #f0eadb;
+  background: rgba(196, 169, 106, 0.08);
+}
+
+.orderGroup {
+  display: grid;
+  gap: .65rem;
+}
+
+.orderGroupTitle {
+  margin: 0;
+  color: #e5d29a;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.orderMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-top: .55rem;
+  color: #64748b;
+  font-size: .82rem;
+}
+
 .panel {
   box-sizing: border-box;
   min-width: 0;
@@ -142,6 +439,51 @@
   background: #1456a0;
 }
 
+.agentTheme .paymentTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin: 1rem 0;
+  padding: .3rem;
+  border: 1px solid #e2e8f0;
+  border-radius: .75rem;
+  background: #f8fafc;
+}
+
+.agentTheme .paymentTab,
+.agentTheme .paymentTabActive {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .8rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  color: #64748b;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.agentTheme .paymentTabActive {
+  border-color: #cbd5e1;
+  color: #172033;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
+}
+
+.agentTheme .paymentTab span,
+.agentTheme .paymentTabActive span {
+  min-width: 1.35rem;
+  padding: .1rem .35rem;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #1456a0;
+  text-align: center;
+  font-size: .75rem;
+}
+
 .rejectButton {
   border-color: #fecaca;
   color: #b91c1c;
@@ -196,6 +538,13 @@
 .paymentCardDetails strong {
   color: #1e293b;
   min-width: 70px;
+}
+
+.paymentAgent {
+  margin-top: .35rem;
+  color: #22d3ee;
+  font-size: .85rem;
+  font-weight: 600;
 }
 
 .paymentCardActions {
@@ -253,6 +602,339 @@
     gap: .3rem;
     padding-inline: .4rem;
     font-size: .78rem;
+  }
+}
+
+.agentTheme .paymentOrderPicker {
+  margin-bottom: 1.1rem;
+  padding: 1rem;
+  border: 1px solid rgba(212, 169, 57, .35);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #fffdf4, #fff7dc);
+  box-shadow: 0 14px 30px rgba(153, 111, 21, .12);
+}
+
+.agentTheme .paymentOrderPickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .85rem;
+}
+
+.agentTheme .paymentEyebrow {
+  display: block;
+  margin-bottom: .2rem;
+  color: #94701d;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.agentTheme .paymentOrderPicker h4 {
+  margin: 0;
+  color: #29372d;
+  font-size: 1.1rem;
+}
+
+.agentTheme .paymentOrderCount {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: #fff;
+  background: #b88920;
+  font-weight: 800;
+}
+
+.agentTheme .paymentOrderGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: .75rem;
+}
+
+.agentTheme .paymentOrderCard {
+  display: grid;
+  gap: .42rem;
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid #ead8a6;
+  border-radius: .85rem;
+  color: #38473c;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(104, 79, 24, .08);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.agentTheme .paymentOrderCardSummary {
+  display: grid;
+  width: 100%;
+  gap: .42rem;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.agentTheme .paymentOrderCardSelected {
+  border-color: #c49325;
+  box-shadow: 0 8px 20px rgba(177, 130, 25, .2);
+  grid-column: 1 / -1;
+}
+
+.agentTheme .paymentCardEditor {
+  display: grid;
+  gap: .65rem;
+  margin-top: .8rem;
+  padding-top: .8rem;
+  border-top: 1px solid #e8d59d;
+}
+
+.agentTheme .paymentCardEditorHeader,
+.agentTheme .paymentCardFacts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.agentTheme .paymentCardEditorHeader {
+  color: #80621b;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.agentTheme .paymentCardEditorHeader button {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 1px solid #e2ca84;
+  border-radius: .45rem;
+  color: #80621b;
+  background: #fff9e8;
+  cursor: pointer;
+}
+
+.agentTheme .paymentCardFacts {
+  color: #68776b;
+  font-size: .72rem;
+}
+
+.agentTheme .paymentCardFacts strong {
+  color: #a56d00;
+}
+
+.agentTheme .paymentCardFieldsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .55rem;
+}
+
+.agentTheme .paymentCardField {
+  display: grid;
+  gap: .3rem;
+  color: #647267;
+  font-size: .72rem;
+  font-weight: 750;
+}
+
+.agentTheme .paymentCardActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.agentTheme .paymentCardEditor .formInput {
+  min-width: 0;
+  border-color: #dec477;
+  color: #29372d;
+  background: #fffdf6;
+}
+
+.agentTheme .paymentCardEditor .formInput::placeholder {
+  color: #8b948b;
+}
+
+.agentTheme .paymentCardEditor .formInput:focus {
+  border-color: #b88920;
+  outline: 2px solid rgba(184, 137, 32, .16);
+}
+
+.agentTheme .paymentOrderCardSelected {
+  outline: 2px solid rgba(196, 147, 37, .22);
+  background: linear-gradient(145deg, #fffef9, #fff8df);
+}
+
+.agentTheme .paymentOrderCard:not(.paymentOrderCardSelected):hover {
+  border-color: #ead8a6;
+  box-shadow: 0 5px 14px rgba(104, 79, 24, .08);
+  transform: none;
+}
+
+.agentTheme .paymentOrderCardTopline,
+.agentTheme .paymentOrderCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.agentTheme .paymentOrderCardTopline strong {
+  overflow: hidden;
+  color: #263b2d;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentTheme .paymentOrderCardTopline > span {
+  flex: 0 0 auto;
+  color: #9a7a31;
+  font-size: .7rem;
+}
+
+.agentTheme .paymentOrderCardVehicle {
+  color: #435b4a;
+  font-size: .84rem;
+  font-weight: 700;
+}
+
+.agentTheme .paymentOrderCardEcu,
+.agentTheme .paymentOrderCardProgrammer {
+  overflow: hidden;
+  color: #68776b;
+  font-size: .76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentTheme .paymentOrderCardFooter {
+  margin-top: .25rem;
+  padding-top: .55rem;
+  border-top: 1px solid #f0e5c4;
+  color: #7d6a38;
+  font-size: .72rem;
+}
+
+.agentTheme .paymentOrderCardFooter strong {
+  color: #a56d00;
+  font-size: .88rem;
+}
+
+.agentTheme .paymentForm {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid #ead8a6;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 14px 32px rgba(104, 79, 24, .12);
+}
+
+.agentTheme .paymentFormHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid #f0e5c4;
+}
+
+.agentTheme .paymentFormHeader h4 {
+  margin: 0;
+  color: #29372d;
+  font-size: 1rem;
+}
+
+.agentTheme .paymentCloseButton {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #ead8a6;
+  border-radius: .55rem;
+  color: #86651b;
+  background: #fff9e8;
+  cursor: pointer;
+}
+
+.agentTheme .paymentCloseButton:hover {
+  border-color: #b88920;
+  background: #fff0bf;
+}
+
+.agentTheme .quickPaymentAmounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .45rem;
+}
+
+.agentTheme .quickPaymentAmounts button {
+  padding: .35rem .65rem;
+  border: 1px solid #dec477;
+  border-radius: .55rem;
+  color: #86651b;
+  background: #fff9e8;
+  cursor: pointer;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 750;
+}
+
+.agentTheme .quickPaymentAmounts button:hover {
+  border-color: #b88920;
+  background: #fff0bf;
+}
+
+@media (max-width: 600px) {
+  .agentTheme .paymentWorkspace {
+    display: block;
+  }
+
+  .agentTheme .paymentForm {
+    position: fixed;
+    z-index: 20;
+    inset: auto .75rem .75rem;
+    max-height: calc(100vh - 1.5rem);
+    border-radius: 1rem;
+  }
+
+  .agentTheme .paymentOrderGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .agentTheme .paymentOrderCardSelected {
+    grid-column: 1;
+  }
+
+  .agentTheme .paymentCardFieldsRow {
+    grid-template-columns: 1fr;
+  }
+
+  .agentTheme .paymentCardActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .agentTheme .paymentCardActions button {
+    width: 100%;
+  }
+
+  .agentTheme .paymentOrderPicker,
+  .agentTheme .paymentForm {
+    padding: .75rem;
   }
 }
 
@@ -430,6 +1112,14 @@
   margin-top: .8rem;
 }
 
+.programmerTheme {
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+  border-radius: 1rem;
+  color: #eee9db;
+  background: #0e130f;
+}
+
 .programmerTheme .panel {
   border-color: rgba(196, 169, 106, 0.23);
   background: linear-gradient(145deg, rgba(27, 35, 29, 0.96), rgba(14, 19, 15, 0.98));
@@ -443,12 +1133,24 @@
   color: #f0eadb;
 }
 
+.programmerTheme .orderDetails div {
+  display: grid;
+  justify-content: initial;
+  align-content: start;
+  gap: .25rem;
+}
+
 .programmerTheme .panelHeading p,
 .programmerTheme .muted,
 .programmerTheme .orderHeading span,
 .programmerTheme .orderHeading time,
+.programmerTheme .orderMeta,
 .programmerTheme .orderDetails dt {
   color: #b7c0b5;
+}
+
+.programmerTheme .paymentAgent {
+  color: #a5f3fc;
 }
 
 .programmerTheme .composer label {
@@ -905,6 +1607,53 @@
   background: #cbd5e1;
 }
 
+.programmerTheme .orderDetails {
+  border-color: rgba(196, 169, 106, 0.16);
+  background: rgba(9, 14, 10, 0.42);
+}
+
+.programmerTheme .buttonPrimary {
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  background: #166534;
+  color: #dcfce7;
+}
+
+.programmerTheme .buttonPrimary:hover:not(:disabled) {
+  background: #15803d;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+}
+
+.programmerTheme .buttonPrimary:disabled {
+  border-color: rgba(148, 163, 184, 0.25);
+  background: #334155;
+  color: #94a3b8;
+}
+
+.programmerTheme .orderGroupTitle {
+  color: #e5d29a;
+}
+
+.programmerTheme .orderCard {
+  border-color: rgba(196, 169, 106, 0.25);
+  background: linear-gradient(145deg, rgba(28, 38, 30, 0.96), rgba(13, 19, 14, 0.96));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.programmerTheme .orderCard:hover {
+  border-color: rgba(229, 210, 154, 0.48);
+  transform: translateY(-1px);
+}
+
+.programmerTheme .orderDetails dd {
+  color: #f0eadb;
+}
+
+.programmerTheme .orderDetails div:last-child dd {
+  color: #86efac;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
 /* Dark Theme Overrides for Payment Groups */
 .programmerTheme .paymentGroup {
   border-bottom-color: rgba(34, 211, 238, 0.12);
@@ -920,4 +1669,672 @@
 
 .agentTheme .paymentGroupTitle {
   color: #f0eadb;
+}
+
+.agentTheme {
+  min-width: 0;
+  padding: clamp(.85rem, 2vw, 1.25rem);
+  border-radius: 1rem;
+  color: #eee9db;
+  background: transparent;
+}
+
+.agentTheme .orderCard {
+  border-color: rgba(196, 169, 106, 0.25);
+  background: linear-gradient(140deg, rgba(32, 42, 34, 0.94), rgba(15, 20, 16, 0.96));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.agentTheme .orderDetails {
+  border-color: rgba(196, 169, 106, 0.16);
+  background: rgba(9, 14, 10, 0.42);
+}
+
+.agentTheme .orderDetails div {
+  display: grid;
+  justify-content: initial;
+  align-content: start;
+  gap: .25rem;
+}
+
+.agentTheme .orderDetails dd {
+  color: #f0eadb;
+}
+
+.agentTheme .orderDetails div:nth-last-child(2) dd {
+  color: #86efac;
+  font-weight: 750;
+}
+
+/* Agent portal uses the standard light workspace surface. */
+.agentTheme .panel {
+  border-color: #e5e7eb;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+  color: #1f2937;
+}
+
+.agentTheme .panelHeading h3,
+.agentTheme .orderHeading strong,
+.agentTheme .orderDetails dd {
+  color: #172033;
+}
+
+.agentTheme .panelHeading p,
+.agentTheme .muted,
+.agentTheme .orderHeading span,
+.agentTheme .orderHeading time,
+.agentTheme .orderMeta,
+.agentTheme .orderDetails dt {
+  color: #64748b;
+}
+
+.agentTheme .orderCard {
+  border-color: #e2e8f0;
+  background: #fbfdff;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.04);
+}
+
+.agentTheme .orderDetails {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+.agentTheme .orderDetails dd {
+  color: #172033;
+}
+
+.agentTheme .orderDetails div:nth-last-child(2) dd {
+  color: #15803d;
+}
+
+.agentTheme .status {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.agentTheme .paymentForm label,
+.agentTheme .selectField,
+.agentTheme .priceInputField {
+  color: #475569;
+}
+
+.agentTheme .paymentForm select,
+.agentTheme .paymentForm input,
+.agentTheme .paymentForm textarea,
+.agentTheme .composer select,
+.agentTheme .composer input {
+  border-color: #cbd5e1;
+  color: #172033 !important;
+  -webkit-text-fill-color: #172033;
+  background: #ffffff;
+  color-scheme: light;
+}
+
+.agentTheme .paymentForm select:focus-visible,
+.agentTheme .paymentForm input:focus-visible,
+.agentTheme .paymentForm textarea:focus-visible,
+.agentTheme .composer select:focus-visible,
+.agentTheme .composer input:focus-visible {
+  border-color: #1456a0;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(20, 86, 160, .12);
+}
+
+.agentTheme .paymentForm .formActions .buttonPrimary {
+  border-color: #1456a0;
+  color: #ffffff;
+  background: #1456a0;
+}
+
+.agentTheme .paymentTabs {
+  border-color: #ead9a6;
+  background: linear-gradient(135deg, #fffdf5, #fff8df);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 6px 16px rgba(180, 142, 35, .08);
+}
+
+.agentTheme .paymentTabActive {
+  border-color: #d7b85b;
+  background: linear-gradient(135deg, #fff3bd, #ffe58a);
+  box-shadow: 0 3px 0 #c6a449, 0 7px 14px rgba(180, 142, 35, .16);
+}
+
+.agentTheme .paymentHistoryList {
+  display: grid;
+  gap: .9rem;
+}
+
+.agentTheme .paymentHistoryList .orderCard {
+  border: 1px solid #e6ca72;
+  background: linear-gradient(145deg, #fffef9 0%, #fff8df 100%);
+  box-shadow: 0 3px 0 #d8b85a, 0 10px 24px rgba(180, 142, 35, .14);
+}
+
+.agentTheme .paymentHistoryList .orderCard:hover {
+  border-color: #c99e2e;
+  box-shadow: 0 4px 0 #c99e2e, 0 14px 28px rgba(180, 142, 35, .2);
+  transform: translateY(-2px);
+}
+
+.paymentStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+  padding: .35rem .7rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 5px rgba(15, 23, 42, .08);
+}
+
+.agentTheme .paymentStatus[data-payment-status="0"] {
+  color: #9a6700;
+  background: #fff3c4;
+}
+
+.agentTheme .paymentStatus[data-payment-status="1"] {
+  color: #176b3a;
+  background: #dff7e7;
+}
+
+.agentTheme .paymentStatus[data-payment-status="2"] {
+  color: #a52b2b;
+  background: #ffe2e2;
+}
+
+.agentTheme .paymentStatus[data-payment-status="3"] {
+  color: #245c91;
+  background: #e2f0ff;
+}
+
+.programmerPaymentTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 1rem 0;
+  padding: .35rem;
+  border: 1px solid rgba(229, 210, 154, .28);
+  border-radius: .9rem;
+  background: rgba(9, 14, 10, .56);
+}
+
+.programmerPaymentTab,
+.programmerPaymentTabActive {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .7rem .65rem;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  color: #b7c0b5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.programmerPaymentTab span,
+.programmerPaymentTabActive span {
+  min-width: 1.45rem;
+  padding: .12rem .35rem;
+  border-radius: 999px;
+  text-align: center;
+  font-size: .74rem;
+}
+
+.programmerPaymentTabActive {
+  border-color: #e5d29a;
+  color: #1b241d;
+  background: linear-gradient(135deg, #f8e9ac, #e5c968);
+  box-shadow: 0 3px 0 #b99638, 0 7px 14px rgba(0, 0, 0, .18);
+}
+
+.programmerPaymentTabActive span {
+  color: #f8e9ac;
+  background: #27352a;
+}
+
+.programmerPaymentTab:hover {
+  border-color: rgba(229, 210, 154, .4);
+  color: #f0eadb;
+  background: rgba(196, 169, 106, .12);
+}
+
+.programmerTheme .paymentGroup {
+  margin-bottom: 0;
+  padding: 1rem;
+  border: 1px solid rgba(229, 210, 154, .24);
+  border-left-width: 4px;
+  border-radius: .9rem;
+  background: rgba(9, 14, 10, .32);
+}
+
+.programmerTheme .paymentGroupTitle {
+  padding-bottom: .75rem;
+  border-bottom: 1px solid rgba(229, 210, 154, .16);
+  color: #f0eadb;
+}
+
+.programmerTheme .unpaidPaymentGroup {
+  border-left-color: #e5c968;
+}
+
+.programmerTheme .pendingPaymentGroup {
+  border-left-color: #f59e0b;
+}
+
+.programmerTheme .confirmedPaymentGroup {
+  border-left-color: #4ade80;
+}
+
+.programmerTheme .rejectedPaymentGroup {
+  border-left-color: #f87171;
+}
+
+.programmerTheme .unpaidPaymentGroup .paymentCardDetails {
+  color: #f0eadb;
+}
+
+.programmerTheme .unpaidPaymentGroup .paymentCardDetails strong {
+  color: #ffffff;
+}
+
+.programmerTheme .paymentGroup .orderCard {
+  padding: .72rem .8rem;
+}
+
+.programmerTheme .paymentGroup .paymentCardHeader {
+  margin-bottom: .55rem;
+}
+
+.programmerTheme .paymentGroup .paymentCardDetails {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .45rem .8rem;
+  margin-bottom: .35rem;
+  font-size: .82rem;
+}
+
+.programmerTheme .paymentGroup .paymentCardDetails div {
+  min-width: 0;
+  align-items: baseline;
+  gap: .3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.programmerTheme .paymentGroup .paymentCardDetails strong {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .programmerPaymentTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.programmerTheme .orderSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .7rem;
+  margin: 1rem 0;
+}
+
+.programmerTheme .orderSummaryGrid article {
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+  padding: .8rem .9rem;
+  border: 1px solid rgba(229, 210, 154, .22);
+  border-radius: .75rem;
+  background: linear-gradient(145deg, rgba(196, 169, 106, .12), rgba(9, 14, 10, .45));
+}
+
+.programmerTheme .orderSummaryGrid span {
+  color: #b7c0b5;
+  font-size: .75rem;
+}
+
+.programmerTheme .orderSummaryGrid strong {
+  color: #f0eadb;
+  font-size: 1.35rem;
+}
+
+.programmerTheme .orderManagementToolbar {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) repeat(2, minmax(9rem, 12rem)) auto;
+  align-items: end;
+  gap: .7rem;
+  margin-bottom: 1rem;
+}
+
+.programmerTheme .orderSearchField,
+.programmerTheme .orderDateField {
+  display: grid;
+  gap: .35rem;
+  color: #e5d29a;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.programmerTheme .orderSearchField > div {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.55rem;
+  padding: 0 .7rem;
+  border: 1px solid rgba(196, 169, 106, .3);
+  border-radius: .65rem;
+  color: #b7c0b5;
+  background: rgba(12, 17, 13, .88);
+}
+
+.programmerTheme .orderSearchField input,
+.programmerTheme .orderDateField input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.55rem;
+  padding: .45rem .6rem;
+  border: 1px solid rgba(196, 169, 106, .3);
+  border-radius: .65rem;
+  color: #f0eadb;
+  background: rgba(12, 17, 13, .88);
+  font: inherit;
+}
+
+.programmerTheme .orderSearchField input {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.programmerTheme .orderSearchField input:focus,
+.programmerTheme .orderDateField input:focus {
+  outline: none;
+}
+
+.programmerTheme .clearOrderFilters,
+.programmerTheme .detailsButton,
+.programmerTheme .tableConfirmButton,
+.programmerTheme .tableRejectButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 2.55rem;
+  border: 1px solid rgba(196, 169, 106, .3);
+  border-radius: .65rem;
+  padding: .45rem .7rem;
+  color: #e5d29a;
+  background: rgba(196, 169, 106, .08);
+  cursor: pointer;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.programmerTheme .clearOrderFilters:hover,
+.programmerTheme .detailsButton:hover {
+  border-color: rgba(229, 210, 154, .62);
+  background: rgba(196, 169, 106, .16);
+}
+
+.programmerTheme .orderTableWrap {
+  overflow-x: auto;
+  border: 1px solid rgba(229, 210, 154, .24);
+  border-radius: .85rem;
+}
+
+.programmerTheme .orderTable {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  color: #eee9db;
+  font-size: .8rem;
+}
+
+.programmerTheme .orderTable th {
+  padding: .72rem .65rem;
+  border-bottom: 1px solid rgba(229, 210, 154, .25);
+  color: #e5d29a;
+  background: rgba(196, 169, 106, .1);
+  font-size: .7rem;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.programmerTheme .orderTable td {
+  padding: .7rem .65rem;
+  border-bottom: 1px solid rgba(229, 210, 154, .12);
+  vertical-align: middle;
+}
+
+.programmerTheme .orderTable tbody tr:not(.orderDetailsTableRow):hover {
+  background: rgba(196, 169, 106, .07);
+}
+
+.programmerTheme .orderTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.programmerTheme .orderTable td strong {
+  color: #f0eadb;
+}
+
+.programmerTheme .orderTablePrice {
+  color: #e5d29a;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.orderStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.7rem;
+  padding: .25rem .55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.orderStatusNew {
+  border-color: rgba(229, 210, 154, .38);
+  color: #f5d77f;
+  background: rgba(229, 210, 154, .13);
+}
+
+.orderStatusApproved {
+  border-color: rgba(99, 192, 138, .36);
+  color: #9de0b4;
+  background: rgba(99, 192, 138, .13);
+}
+
+.orderStatusRejected {
+  border-color: rgba(248, 113, 113, .38);
+  color: #fca5a5;
+  background: rgba(127, 29, 29, .2);
+}
+
+.programmerTheme .orderTableActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.programmerTheme .tableConfirmButton,
+.programmerTheme .tableRejectButton {
+  width: 2.1rem;
+  min-width: 2.1rem;
+  padding: 0;
+}
+
+.programmerTheme .tableConfirmButton {
+  border-color: rgba(74, 222, 128, .42);
+  color: #9de0b4;
+  background: rgba(34, 197, 94, .12);
+}
+
+.programmerTheme .tableRejectButton {
+  border-color: rgba(248, 113, 113, .42);
+  color: #fca5a5;
+  background: rgba(127, 29, 29, .2);
+}
+
+.programmerTheme .detailsIconOpen {
+  transform: rotate(180deg);
+}
+
+.programmerTheme .orderDetailsTableRow td {
+  padding: .8rem;
+  border-bottom: 1px solid rgba(229, 210, 154, .2);
+  background: rgba(196, 169, 106, .05);
+}
+
+.programmerTheme .orderDetailsPanel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .7rem;
+}
+
+.programmerTheme .orderDetailsPanel div {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+}
+
+.programmerTheme .orderDetailsPanel span {
+  color: #b7c0b5;
+  font-size: .7rem;
+}
+
+.programmerTheme .orderDetailsPanel strong {
+  color: #f0eadb;
+  overflow-wrap: anywhere;
+}
+
+.programmerTheme .orderPagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  margin-top: 1rem;
+  color: #b7c0b5;
+  font-size: .8rem;
+}
+
+.programmerTheme .orderPagination button {
+  min-height: 2.2rem;
+  padding: .35rem .7rem;
+  border: 1px solid rgba(196, 169, 106, .3);
+  border-radius: .55rem;
+  color: #e5d29a;
+  background: rgba(196, 169, 106, .08);
+  cursor: pointer;
+  font: inherit;
+}
+
+.programmerTheme .orderPagination button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+@media (max-width: 900px) {
+  .programmerTheme .orderSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .programmerTheme .orderManagementToolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .programmerTheme .orderSearchField {
+    grid-column: 1 / -1;
+  }
+
+  .programmerTheme .clearOrderFilters {
+    width: 100%;
+  }
+
+  .programmerTheme .orderDetailsPanel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .programmerTheme .orderTableWrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .programmerTheme .orderTable,
+  .programmerTheme .orderTable thead,
+  .programmerTheme .orderTable tbody,
+  .programmerTheme .orderTable tr,
+  .programmerTheme .orderTable td {
+    display: block;
+    min-width: 0;
+  }
+
+  .programmerTheme .orderTable thead {
+    display: none;
+  }
+
+  .programmerTheme .orderTable tr:not(.orderDetailsTableRow) {
+    margin-bottom: .7rem;
+    padding: .55rem;
+    border: 1px solid rgba(229, 210, 154, .24);
+    border-radius: .75rem;
+    background: rgba(9, 14, 10, .42);
+  }
+
+  .programmerTheme .orderTable td {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: .5rem;
+    padding: .42rem .35rem;
+    border-bottom: 1px solid rgba(229, 210, 154, .1);
+  }
+
+  .programmerTheme .orderTable td::before {
+    color: #b7c0b5;
+    content: attr(data-label);
+    font-size: .7rem;
+    font-weight: 700;
+  }
+
+  .programmerTheme .orderTable td:last-child {
+    border-bottom: 0;
+  }
+
+  .programmerTheme .orderTable .orderDetailsTableRow td {
+    display: block;
+    border: 0;
+  }
+
+  .programmerTheme .orderTable .orderDetailsTableRow td::before {
+    display: none;
+  }
+
+  .programmerTheme .orderDetailsPanel {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Payment is intentionally completed inside the selected order card. */
+.agentTheme .paymentWorkspace {
+  display: block;
+}
+
+.agentTheme .paymentWorkspace > .paymentForm {
+  display: none;
 }

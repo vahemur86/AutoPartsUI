@@ -197,9 +197,16 @@ export const ProgrammerNotifications = ({ accessToken, onOpenNotification, onNot
   };
 
   const getNotificationText = (notification: ProgrammerNotification) => {
-    if (notification.type !== "EcuServicePaymentSubmitted") {
-      return { title: notification.title, message: notification.message };
+    if (notification.type === "EcuServiceOrderCreated") {
+      const agent = notification.message.match(/^Agent\s+(.+?)\s+submitted a new ECU service order\.?$/i)?.[1];
+      return {
+        title: t("programmerServiceOrders.newOrderNotificationTitle", { defaultValue: "New ECU service order" }),
+        message: agent
+          ? t("programmerServiceOrders.newOrderNotificationMessage", { agent, defaultValue: "Agent {{agent}} submitted a new ECU service order." })
+          : notification.message,
+      };
     }
+    if (notification.type !== "EcuServicePaymentSubmitted") return { title: notification.title, message: notification.message };
     const amount = notification.message.match(/([\d,.]+)\s*AMD/i)?.[1] ?? "";
     return {
       title: t("programmerServiceOrders.paymentNotificationTitle", { defaultValue: "Agent payment request" }),

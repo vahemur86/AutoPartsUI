@@ -277,6 +277,70 @@
 .vehicleLinkPriceForm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
 .vehicleLinkAddService { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .vehicleLinkNotice { color: #c6c1b2; font-size: 12px; line-height: 1.5; }
+.vehicleLinkReadOnly { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: center; gap: 10px; }
+.vehicleLinkReadOnly > div { display: grid; gap: 3px; min-width: 0; }
+.vehicleLinkReadOnly span { color: #b7c0b5; font-size: 11px; }
+.vehicleLinkReadOnly strong { color: #f0eadb; overflow-wrap: anywhere; }
+.vehicleLinkMissingPrice { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px dashed rgba(229, 210, 154, .35); border-radius: 8px; padding: 9px 10px; color: #e5d29a; font-size: 12px; }
+.vehicleLinkPriceEditor { display: grid; gap: 10px; border: 1px solid rgba(34, 211, 238, .28); border-radius: 9px; padding: 10px; background: rgba(34, 211, 238, .05); }
+.vehicleLinkPriceEditorActions { display: flex; justify-content: flex-end; gap: 8px; }
+.vehicleLinkAddServicePanel { display: grid; gap: 10px; border: 1px solid rgba(34, 211, 238, .2); border-radius: 9px; padding: 11px; background: rgba(34, 211, 238, .045); }
+.vehicleLinkAddServicePanel > div:first-child { display: grid; gap: 3px; }
+.vehicleLinkAddServicePanel > div:first-child strong { color: #e5d29a; font-size: 13px; }
+.vehicleLinkAddServicePanel > div:first-child span { color: #b7c0b5; font-size: 11px; }
+
+.vehicleLinkServicesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vehicleLinkSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vehicleLinkSummaryReady,
+.vehicleLinkSummaryMissing,
+.priceReadyBadge,
+.priceMissingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.vehicleLinkSummaryReady,
+.priceReadyBadge {
+  border-color: rgba(99, 192, 138, .35);
+  background: rgba(99, 192, 138, .12);
+  color: #9de0b4;
+}
+
+.vehicleLinkSummaryMissing,
+.priceMissingBadge {
+  border-color: rgba(229, 210, 154, .35);
+  background: rgba(229, 210, 154, .1);
+  color: #f0d98a;
+}
+
+.vehicleLinkServiceHeader > div {
+  display: grid;
+  gap: 3px;
+}
+
+.vehicleLinkServiceHeader small {
+  color: #b7c0b5;
+  font-size: 11px;
+}
 
 .agentsAccent,
 .orderAccent,
@@ -600,12 +664,22 @@
   .bulkEcuTableHeader, .bulkEcuRow { grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 34px; gap: 6px; padding: 7px 6px; }
   .bulkEcuRemove { width: 30px; height: 32px; }
   .vehicleLinkPriceForm, .vehicleLinkAddService { grid-template-columns: 1fr; }
+  .vehicleLinkReadOnly { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vehicleLinkReadOnly > button { grid-column: 1 / -1; }
+  .vehicleLinkPriceEditorActions { justify-content: stretch; }
+  .vehicleLinkPriceEditorActions button { flex: 1; }
   .vehicleLinkCard, .vehicleLinkService { border-color: #e5e9e3; background: #ffffff; color: #24352c; }
   .vehicleLinkHeader > div > strong { color: #24352c; }
   .vehicleLinkHeader small, .vehicleLinkNotice { color: #6d7971; }
   .vehicleLinkServices { border-color: #e5e9e3; }
   .vehicleLinkServices h4 { color: #1f7257; }
   .vehicleLinkPriceForm button, .vehicleLinkAddService button { min-height: 44px; }
+  .vehicleLinkReadOnly span, .vehicleLinkAddServicePanel > div:first-child span { color: #6d7971; }
+  .vehicleLinkReadOnly strong { color: #24352c; }
+  .vehicleLinkMissingPrice { border-color: #ead9a6; color: #80621a; background: #fffaf0; }
+  .vehicleLinkPriceEditor { border-color: #cfe4d8; background: #f4fbf7; }
+  .vehicleLinkAddServicePanel { border-color: #cfe4d8; background: #edf6f1; }
+  .vehicleLinkAddServicePanel > div:first-child strong { color: #1f7257; }
   .mobileNavigation { position: fixed; z-index: 40; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 8px; height: 62px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #e5e9e3; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 8px 26px rgba(32, 41, 56, 0.12); backdrop-filter: blur(12px); }
   .mobileNavigation button { display: grid; place-items: center; align-content: center; gap: 3px; border: 0; background: transparent; color: #7a867f; font-size: 9px; cursor: pointer; }
   .mobileNavigation button.mobileNavActive { color: var(--portal-primary); }
@@ -817,5 +891,30 @@
   .page :global(textarea),
   .page :global(select) {
     color: #24352c;
+  }
+}
+
+@media (max-width: 900px) {
+  .vehicleLinkSummaryReady,
+  .vehicleLinkSummaryMissing,
+  .priceReadyBadge,
+  .priceMissingBadge {
+    color: #355342;
+  }
+
+  .vehicleLinkSummaryReady,
+  .priceReadyBadge {
+    border-color: #b9ddc7;
+    background: #e5f3eb;
+  }
+
+  .vehicleLinkSummaryMissing,
+  .priceMissingBadge {
+    border-color: #ead9a6;
+    background: #fff4d6;
+  }
+
+  .vehicleLinkServiceHeader small {
+    color: #6d7971;
   }
 }
