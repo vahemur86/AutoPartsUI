@@ -1,4 +1,4 @@
-﻿import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { RefreshCw, Send, Check, X, CheckCircle2, Clock3, XCircle, CircleDollarSign, Search, ChevronDown } from 'lucide-react';
@@ -708,16 +708,16 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>Agent:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                        {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
+                        {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
                       </div>
                       <div className={styles.paymentCardActions}>
                         <button
@@ -727,7 +727,7 @@ export const ProgrammerServiceOrders = ({
                           className={styles.buttonPrimary}
                         >
                           <Check size={16} />
-                          Confirm
+                          {t('programmerServiceOrders.confirm', { defaultValue: 'Confirm' })}
                         </button>
                         <button
                           type="button"
@@ -736,7 +736,7 @@ export const ProgrammerServiceOrders = ({
                           className={styles.rejectButton}
                         >
                           <X size={16} />
-                          Reject
+                          {t('programmerServiceOrders.reject', { defaultValue: 'Reject' })}
                         </button>
                       </div>
                     </article>
@@ -758,18 +758,18 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>Agent:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                        {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
+                        {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
                         {payment.allocatedAmountAmd > 0 && (
-                          <div><strong>Allocated:</strong> {money(payment.allocatedAmountAmd)}</div>
+                          <div><strong>{t('programmerServiceOrders.allocated', { defaultValue: 'Allocated' })}:</strong> {money(payment.allocatedAmountAmd)}</div>
                         )}
                       </div>
                     </article>
@@ -791,17 +791,17 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>Agent:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>Date:</strong> {new Date(payment.paymentDate).toLocaleDateString()}</div>
-                        {payment.receiptReference && <div><strong>Receipt:</strong> {payment.receiptReference}</div>}
-                        {payment.decisionReason && <div><strong>Reason:</strong> {payment.decisionReason}</div>}
-                        {payment.comment && <div><strong>Comment:</strong> {payment.comment}</div>}
+                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                        {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
+                        {payment.decisionReason && <div><strong>{t('programmerServiceOrders.reason', { defaultValue: 'Reason' })}:</strong> {payment.decisionReason}</div>}
+                        {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
                       </div>
                     </article>
                   ))}
