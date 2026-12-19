@@ -78,6 +78,7 @@ import { ProgrammerAgentsSection } from "./sections/ProgrammerAgentsSection";
 import { ProgrammerSubmissionsSection } from "./sections/ProgrammerSubmissionsSection";
 import { ProgrammerAgentOrdersSection } from "./sections/ProgrammerAgentOrdersSection";
 import { ProgrammerServicePaymentsSection } from "./sections/ProgrammerServicePaymentsSection";
+import { ProgrammerShopOrdersSection } from "./sections/ProgrammerShopOrdersSection";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -1715,107 +1716,34 @@ export const ProgrammerPortal = () => {
               notificationRefreshKey={notificationRefreshKey}
             />
           ) : activeSection === "shopOrders" ? (
-            <div className={`${styles.agentsWorkspace} ${styles.orderAccent}`}>
-              <article className={styles.panel}>
-                <div className={styles.panelHeader}>
-                  <h3>{t("programmerPortal.agentOrders.title")}</h3>
-                  <Button className={styles.orderCreateButton} variant="primary" onClick={() => setIsOrderComposerOpen((open) => !open)} disabled={!orderAgentId || isSaving}>
-                    <ShoppingCart size={15} />{t(isOrderComposerOpen ? "programmerPortal.agentOrders.cancelCreate" : "programmerPortal.agents.createOrder")}
-                  </Button>
-                </div>
-                {!ecuAgents.length && !isLoadingOrderShops ? (
-                  <div className={styles.emptyState}>{t("programmerPortal.agentOrders.noAssignedAgent")}</div>
-                ) : (
-                  <>
-                    {isOrderComposerOpen && (
-                      <div className={styles.orderComposer}>
-                        <div className={styles.formGrid}>
-                          <Select label={t("programmerPortal.agents.list")} value={orderAgentId} onChange={(event) => { setOrderAgentId(event.target.value); setOrderRequestPage(1); }}>
-                            <option value="">{t("common.select")}</option>
-                            {ecuAgents.filter((agent) => agent.isActive).map((agent) => <option key={agent.agentId} value={agent.agentId}>{`${agent.firstName ?? ""} ${agent.lastName ?? ""}`.trim()} · {agent.agentCode}</option>)}
-                          </Select>
-                          <Select label={t("programmerPortal.agentOrders.shop")} value={orderShopId} onChange={(event) => { setOrderShopId(event.target.value); setOrderProductId(""); setOrderCart({}); }}>
-                            <option value="">{t("common.select")}</option>
-                            {orderShops.map((shop) => <option key={shop.id} value={shop.id}>{shop.code}</option>)}
-                          </Select>
-                          <Select label={t("programmerPortal.agentOrders.product")} value={orderProductId} onChange={(event) => setOrderProductId(event.target.value)} disabled={isLoadingOrderProducts || !orderShopProducts.length} searchable>
-                            <option value="">{t("common.select")}</option>
-                            {orderShopProducts.filter((product) => product.quantity > 0).map((product) => {
-                              const productId = product.productId ?? product.product?.id;
-                              if (productId == null) return null;
-                              return <option key={productId} value={productId}>{product.product?.name || product.product?.code || `#${productId}`} · {t("programmerPortal.agentOrders.stock", { count: product.quantity })}</option>;
-                            })}
-                          </Select>
-                          <div className={styles.actions}><Button variant="secondary" onClick={handleAddOrderProduct} disabled={!orderProductId || isLoadingOrderProducts}><Plus size={15} />{t("programmerPortal.agentOrders.addProduct")}</Button></div>
-                        </div>
-                        {isLoadingOrderProducts && <p className={styles.vehicleLinkNotice}>{t("common.loading")}</p>}
-                        {Object.entries(orderCart).length > 0 && (
-                          <div className={styles.orderCartList}>
-                            {Object.entries(orderCart).map(([productId, quantity]) => {
-                              const product = orderShopProducts.find((item) => (item.productId ?? item.product?.id) === Number(productId));
-                              const name = product?.product?.name || product?.product?.code || `#${productId}`;
-                              return <div className={styles.orderCartRow} key={productId}>
-                                <span>{name}</span>
-                                <div className={styles.orderCartQuantity}>
-                                  <button type="button" aria-label={t("programmerPortal.agentOrders.decreaseQuantity")} onClick={() => setOrderCart((cart) => {
-                                    const next = { ...cart };
-                                    if (next[Number(productId)] <= 1) delete next[Number(productId)];
-                                    else next[Number(productId)] -= 1;
-                                    return next;
-                                  })}><CircleMinus size={16} /></button>
-                                  <strong>{quantity}</strong>
-                                  <button type="button" aria-label={t("programmerPortal.agentOrders.increaseQuantity")} onClick={() => setOrderCart((cart) => ({ ...cart, [Number(productId)]: Math.min((cart[Number(productId)] ?? 0) + 1, product?.quantity ?? 1) }))}><Plus size={16} /></button>
-                                </div>
-                              </div>;
-                            })}
-                            <Button variant="primary" onClick={() => void handleCreateAgentOrder()} disabled={isSaving || !orderAgentId || !orderShopId}>
-                              <Send size={15} />{t(isSaving ? "programmerPortal.agentOrders.submitting" : "programmerPortal.agentOrders.submitOrder")}
-                            </Button>
-                          </div>
-                        )}
-                        {!isLoadingOrderProducts && orderShopId && !orderShopProducts.some((product) => product.quantity > 0) && <p className={styles.vehicleLinkNotice}>{t("programmerPortal.agentOrders.noProducts")}</p>}
-                      </div>
-                    )}
-                    <div className={styles.orderStatusTabs}>{(["All", "Pending", "Approved", "Rejected"] as const).map((status) => (
-                      <button key={status} type="button" className={agentOrderStatus === status ? styles.orderStatusActive : ""} onClick={() => { setAgentOrderStatus(status); setOrderRequestPage(1); }}>{t(`programmerPortal.agentOrders.statuses.${status}`)}</button>
-                    ))}</div>
-                    <div className={styles.orderStats}>
-                      <div><span>{t("programmerPortal.agentOrders.pending")}</span><strong>{orderRequestCounts.Pending}</strong></div>
-                      <div><span>{t("programmerPortal.agentOrders.approved")}</span><strong>{orderRequestCounts.Approved}</strong></div>
-                      <div><span>{t("programmerPortal.agentOrders.rejected")}</span><strong>{orderRequestCounts.Rejected}</strong></div>
-                    </div>
-                    {isLoadingOrderRequests ? <div className={styles.loadingCard}><PrpServiceLoader ariaLabel={t("common.loading")} /></div> : (() => {
-                      return orderRequests.length === 0
-                        ? <div className={styles.emptyState}><ShoppingCart size={22} /><span>{t("programmerPortal.agentOrders.noOrders")}</span></div>
-                        : <div className={styles.orderRequestList}>{orderRequests.map((order) => (
-                          <article className={styles.orderRequestCard} key={order.id}>
-                            <div className={styles.orderRequestHeading}>
-                              <div><strong>{order.agentName || order.agentCode}</strong><span>{new Date(order.requestedAt).toLocaleString(i18n.language)}</span></div>
-                              <span className={order.status === "Approved" || order.status === 1 ? styles.statusApproved : order.status === "Rejected" || order.status === 2 ? styles.statusRejected : styles.statusPending}>{t(`programmerPortal.agentOrders.statuses.${typeof order.status === "number" ? ["Pending", "Approved", "Rejected"][order.status] : order.status}`)}</span>
-                            </div>
-                            <div className={styles.agentCardMeta}><span>{t("programmerPortal.agentOrders.shop")}</span><strong>{orderShops.find((shop) => shop.id === order.shopId)?.code ?? order.shopId ?? "—"}</strong></div>
-                            <div className={styles.orderRequestItems}>{order.items.map((item) => {
-                              const catalogProduct = Number(orderShopId) === order.shopId
-                                ? orderShopProducts.find((product) => (product.productId ?? product.product?.id) === item.productId)
-                                : undefined;
-                              return <span key={item.productId}>{item.productName || item.productCode || catalogProduct?.product?.name || catalogProduct?.product?.code || `#${item.productId}`} × {item.quantity}</span>;
-                            })}</div>
-                            {order.decisionNote && <p className={styles.agentNotes}>{t("programmerPortal.agentOrders.decisionNote")}: {order.decisionNote}</p>}
-                            {order.posSaleId && <div className={styles.agentCardMeta}><span>{t("programmerPortal.agentOrders.saleId")}</span><strong>{order.posSaleId}</strong></div>}
-                          </article>
-                        ))}</div>;
-                    })()}
-                    {orderRequestTotalItems > 50 && (
-                      <div className={styles.orderPagination}>
-                        <Button size="small" variant="secondary" disabled={orderRequestPage <= 1 || isLoadingOrderRequests} onClick={() => setOrderRequestPage((page) => page - 1)}>{t("programmerPortal.agentOrders.previous")}</Button>
-                        <span>{t("programmerPortal.agentOrders.page", { page: orderRequestPage, total: Math.ceil(orderRequestTotalItems / 50) })}</span>
-                        <Button size="small" variant="secondary" disabled={orderRequestPage >= Math.ceil(orderRequestTotalItems / 50) || isLoadingOrderRequests} onClick={() => setOrderRequestPage((page) => page + 1)}>{t("programmerPortal.agentOrders.next")}</Button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </article>
-            </div>
+            <ProgrammerShopOrdersSection
+              agents={ecuAgents}
+              isLoadingShops={isLoadingOrderShops}
+              isComposerOpen={isOrderComposerOpen}
+              agentId={orderAgentId}
+              shopId={orderShopId}
+              productId={orderProductId}
+              shops={orderShops}
+              products={orderShopProducts}
+              isLoadingProducts={isLoadingOrderProducts}
+              cart={orderCart}
+              status={agentOrderStatus}
+              counts={orderRequestCounts}
+              isLoadingRequests={isLoadingOrderRequests}
+              requests={orderRequests}
+              totalItems={orderRequestTotalItems}
+              page={orderRequestPage}
+              language={i18n.language}
+              onToggleComposer={() => setIsOrderComposerOpen((open) => !open)}
+              onAgentChange={(value) => { setOrderAgentId(value); setOrderRequestPage(1); }}
+              onShopChange={(value) => { setOrderShopId(value); setOrderProductId(""); setOrderCart({}); }}
+              onProductChange={setOrderProductId}
+              onAddProduct={handleAddOrderProduct}
+              onCartChange={(updater) => setOrderCart(updater)}
+              onSubmit={() => void handleCreateAgentOrder()}
+              onStatusChange={(value) => { setAgentOrderStatus(value); setOrderRequestPage(1); }}
+              onPageChange={setOrderRequestPage}
+            />
           ) : activeSection === "submissions" ? (
             <ProgrammerSubmissionsSection
               ecuEntries={ecuEntries}
