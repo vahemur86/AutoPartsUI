@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import {
@@ -78,6 +78,25 @@ import type { ProgrammerNotification } from "@/services/programmerServiceOrders"
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
 type EcuMode = "existing" | "propose";
 
+const programmerSectionPaths: Record<ProgrammerSection, string> = {
+  overview: "overview",
+  settings: "settings",
+  agents: "agents",
+  agentOrders: "orders",
+  servicePayments: "payments",
+  shopOrders: "shop-orders",
+  submissions: "submissions",
+  report: "reports",
+};
+
+const getProgrammerSection = (pathname: string): ProgrammerSection => {
+  const sectionPath = pathname.replace(/^\/programmer\/?/, "").split("/")[0];
+  const section = (Object.entries(programmerSectionPaths) as Array<[ProgrammerSection, string]>)
+    .find(([, path]) => path === sectionPath)?.[0];
+
+  return section ?? "overview";
+};
+
 type VehicleServicePriceDraft = {
   programmerPrice: string;
   sellingPrice: string;
@@ -136,12 +155,12 @@ const formatMoney = (value: number | null | undefined) =>
 
 export const ProgrammerPortal = () => {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const authUser = useAppSelector((state) => state.auth.user);
   const accessToken = useAppSelector((state) => state.auth.token);
 
-  const [activeSection, setActiveSection] = useState<ProgrammerSection>("overview");
   const [focusedOrderId, setFocusedOrderId] = useState<string | undefined>();
   const [focusedPaymentId, setFocusedPaymentId] = useState<string | undefined>();
   const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
@@ -152,6 +171,17 @@ export const ProgrammerPortal = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingVehicleLinks, setIsLoadingVehicleLinks] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const activeSection = getProgrammerSection(location.pathname);
+  const navigateToSection = (section: ProgrammerSection) => {
+    navigate(`/programmer/${programmerSectionPaths[section]}`);
+  };
+
+  useEffect(() => {
+    if (location.pathname === "/programmer" || location.pathname === "/programmer/") {
+      navigate("/programmer/overview", { replace: true });
+    }
+  }, [location.pathname, navigate]);
 
   const [lookups, setLookups] = useState<VehicleDefinitionLookups>({ brands: [], models: [], trimNames: [], fuelTypes: [], engines: [], markets: [], driveTypes: [], years: [] });
   const [services, setServices] = useState<ProgrammingServiceItem[]>([]);
@@ -682,7 +712,7 @@ export const ProgrammerPortal = () => {
         setProgrammerPrice("");
         setSellingPrice("");
         setNotes("");
-        setActiveSection("submissions");
+        navigateToSection("submissions");
         toast.success(t("programmerPortal.pricing.bulkSubmitted", { count: succeeded }));
       } else {
         toast.error(t("programmerPortal.pricing.bulkPartial", { submitted: succeeded, total: mappings.length }));
@@ -1050,11 +1080,11 @@ export const ProgrammerPortal = () => {
   const handleOpenProgrammerNotification = (notification: ProgrammerNotification) => {
     if (notification.type === "EcuServicePaymentSubmitted") {
       setFocusedPaymentId(notification.relatedEntityId ?? undefined);
-      setActiveSection("servicePayments");
+      navigateToSection("servicePayments");
       return;
     }
     setFocusedOrderId(notification.relatedEntityId ?? undefined);
-    setActiveSection("agentOrders");
+    navigateToSection("agentOrders");
   };
 
   const navItems: Array<{ id: ProgrammerSection; label: string; icon: typeof LayoutDashboard }> = [
@@ -1127,7 +1157,7 @@ export const ProgrammerPortal = () => {
           </div>
           <nav>
             {navItems.map(({ id, label, icon: Icon }) => (
-              <button key={id} type="button" className={activeSection === id ? styles.navActive : ""} onClick={() => setActiveSection(id)}>
+              <button key={id} type="button" className={activeSection === id ? styles.navActive : ""} onClick={() => navigateToSection(id)}>
                 <Icon size={18} />
                 {!isSidebarCollapsed && <span>{label}</span>}
               </button>
@@ -1178,14 +1208,14 @@ export const ProgrammerPortal = () => {
               </article>
 
               <div className={styles.actionGrid}>
-                <button type="button" className={styles.actionCard} onClick={() => { setSettingsTab("ecu"); setEcuWorkspaceTab("newEcu"); setActiveSection("settings"); }}><Cpu size={22} /><div><strong>{t("programmerPortal.actions.submitEcu")}</strong><span>{t("programmerPortal.actions.submitEcuHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("agents")}><UserPlus size={22} /><div><strong>{t("programmerPortal.actions.manageAgents")}</strong><span>{t("programmerPortal.actions.manageAgentsHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("agentOrders")}><ShoppingCart size={22} /><div><strong>{t("programmerPortal.actions.viewAgentOrders")}</strong><span>{t("programmerPortal.actions.viewAgentOrdersHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => setActiveSection("submissions")}><BriefcaseBusiness size={22} /><div><strong>{t("programmerPortal.actions.viewSubmissions")}</strong><span>{t("programmerPortal.actions.viewSubmissionsHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => { setSettingsTab("ecu"); setEcuWorkspaceTab("newEcu"); navigateToSection("settings"); }}><Cpu size={22} /><div><strong>{t("programmerPortal.actions.submitEcu")}</strong><span>{t("programmerPortal.actions.submitEcuHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("agents")}><UserPlus size={22} /><div><strong>{t("programmerPortal.actions.manageAgents")}</strong><span>{t("programmerPortal.actions.manageAgentsHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("agentOrders")}><ShoppingCart size={22} /><div><strong>{t("programmerPortal.actions.viewAgentOrders")}</strong><span>{t("programmerPortal.actions.viewAgentOrdersHint")}</span></div></button>
+                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("submissions")}><BriefcaseBusiness size={22} /><div><strong>{t("programmerPortal.actions.viewSubmissions")}</strong><span>{t("programmerPortal.actions.viewSubmissionsHint")}</span></div></button>
               </div>
 
               <article className={styles.panel}>
-                <div className={styles.panelHeader}><h3>{t("programmerPortal.recent")}</h3><button type="button" onClick={() => setActiveSection("submissions")}>{t("common.showAll")}</button></div>
+                <div className={styles.panelHeader}><h3>{t("programmerPortal.recent")}</h3><button type="button" onClick={() => navigateToSection("submissions")}>{t("common.showAll")}</button></div>
                 {ecuEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
                   <div className={styles.submissionList}>{ecuEntries.slice(0, 5).map((entry) => (
                     <div className={styles.submissionRow} key={entry.id}>
@@ -1661,8 +1691,8 @@ export const ProgrammerPortal = () => {
                           {agent.email && <div><span>{t("programmerPortal.agents.email")}</span><strong title={agent.email}>{agent.email}</strong></div>}
                         </div>
                         <div className={styles.agentCardActions}>
-                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(false); setAgentOrderStatus("All"); setActiveSection("agentOrders"); }}><ClipboardList size={15} />{t("programmerPortal.agents.viewOrders")}</Button>
-                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(true); setActiveSection("agentOrders"); }}><ShoppingCart size={15} />{t("programmerPortal.agents.createOrder")}</Button>
+                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(false); setAgentOrderStatus("All"); navigateToSection("agentOrders"); }}><ClipboardList size={15} />{t("programmerPortal.agents.viewOrders")}</Button>
+                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(true); navigateToSection("agentOrders"); }}><ShoppingCart size={15} />{t("programmerPortal.agents.createOrder")}</Button>
                           <Button size="small" variant="secondary" onClick={() => { setEditingEcuAgent(agent); setEditEcuAgentFirstName(agent.firstName ?? ""); setEditEcuAgentLastName(agent.lastName ?? ""); setEditEcuAgentPhone(agent.phone ?? ""); setEditEcuAgentEmail(agent.email ?? ""); setEditEcuAgentTypeId(agent.programmerAgentTypeId ?? ""); }}><Pencil size={15} />{t("programmerPortal.agents.edit", { defaultValue: "Edit" })}</Button>
                         </div>
                       </article>
@@ -1890,7 +1920,7 @@ export const ProgrammerPortal = () => {
 
       <nav className={styles.mobileNavigation} aria-label={t("programmerPortal.navigation")}>
         {navItems.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" className={activeSection === id ? styles.mobileNavActive : ""} onClick={() => setActiveSection(id)}>
+          <button key={id} type="button" className={activeSection === id ? styles.mobileNavActive : ""} onClick={() => navigateToSection(id)}>
             <Icon size={19} /><span>{label}</span>
           </button>
         ))}

@@ -328,7 +328,7 @@ export const App = () => {
               >
                 <Route index element={<CashierAgentOrderRequests />} />
               </Route>
-              <Route path="/programmer" element={<ProgrammerPortal />} />
+              <Route path="/programmer/*" element={<ProgrammerPortal />} />
             </Route>
 
             {/* ADMIN & SUPERADMIN SPECIFIC ROUTES */}

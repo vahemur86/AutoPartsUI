@@ -362,8 +362,8 @@ export const ProgrammerServiceOrders = ({
                   </div>
                   <div className={styles.orderDetails}>
                     <div><dt>{t('programmerServiceOrders.service', { defaultValue: 'Service' })}</dt><dd>{serviceName}</dd></div>
-                    <div><dt>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</dt><dd>{order.vehicleName || service?.vehicleName || 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'}</dd></div>
-                    <div><dt>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</dt><dd>{order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â')}</dd></div>
+                     <div><dt>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</dt><dd>{order.vehicleName || service?.vehicleName || '—'}</dd></div>
+                     <div><dt>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</dt><dd>{order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : '—')}</dd></div>
                     <div><dt>{t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })}</dt><dd>{money(order.programmerPriceSnapshot)}</dd></div>
                     <div><dt>{t('programmerServiceOrders.agentPrice', { defaultValue: 'Agent selling price' })}</dt><dd>{money(order.sellingPriceSnapshot)}</dd></div>
                     <div><dt>{t('programmerServiceOrders.balance', { defaultValue: 'Balance' })}</dt><dd>{money(order.balanceAmd)}</dd></div>
@@ -675,7 +675,7 @@ export const ProgrammerServiceOrders = ({
                             <strong>{serviceName}</strong>
                             <div className={styles.paymentAgent}>
                               <strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong>{' '}
-                              {order.agentName || order.agentCode || order.agentId || 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'}
+                               {order.agentName || order.agentCode || order.agentId || '—'}
                             </div>
                           </div>
                           <span className={styles.status}>
@@ -699,7 +699,7 @@ export const ProgrammerServiceOrders = ({
             {programmerPaymentTab === 'unpaid' && pendingPayments.length > 0 && (
               <div className={`${styles.paymentGroup} ${styles.pendingPaymentGroup}`}>
                 <h4 className={styles.paymentGroupTitle}>
-                  ÃƒÆ’Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒâ€šÃ‚Â³ {t('programmerServiceOrders.pending', { defaultValue: 'Pending' })} ({pendingPayments.length})
+                   ⏳ {t('programmerServiceOrders.pending', { defaultValue: 'Pending' })} ({pendingPayments.length})
                 </h4>
                 <div className={styles.orderList}>
                   {pendingPayments.map((payment) => (
@@ -749,7 +749,7 @@ export const ProgrammerServiceOrders = ({
             {programmerPaymentTab === 'confirmed' && confirmedPayments.length > 0 && (
               <div className={`${styles.paymentGroup} ${styles.confirmedPaymentGroup}`}>
                 <h4 className={styles.paymentGroupTitle}>
-                  ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ {t('programmerServiceOrders.confirmed', { defaultValue: 'Confirmed' })} ({confirmedPayments.length})
+                   ✅ {t('programmerServiceOrders.confirmed', { defaultValue: 'Confirmed' })} ({confirmedPayments.length})
                 </h4>
                 <div className={styles.orderList}>
                   {confirmedPayments.map((payment) => (
@@ -782,7 +782,7 @@ export const ProgrammerServiceOrders = ({
             {programmerPaymentTab === 'rejected' && rejectedPayments.length > 0 && (
               <div className={`${styles.paymentGroup} ${styles.rejectedPaymentGroup}`}>
                 <h4 className={styles.paymentGroupTitle}>
-                  ÃƒÆ’Ã‚Â¢Ãƒâ€šÃ‚ÂÃƒâ€¦Ã¢â‚¬â„¢ {t('programmerServiceOrders.rejected', { defaultValue: 'Rejected' })} ({rejectedPayments.length})
+                   ❌ {t('programmerServiceOrders.rejected', { defaultValue: 'Rejected' })} ({rejectedPayments.length})
                 </h4>
                 <div className={styles.orderList}>
                   {rejectedPayments.map((payment) => (
@@ -873,8 +873,8 @@ export const ProgrammerServiceOrders = ({
                 {visibleProgrammerOrders.map((order) => {
                   const service = serviceDetails.get(order.vehicleEcuServiceId);
                   const serviceName = order.serviceName || service?.serviceName || t('programmerServiceOrders.unknownService', { defaultValue: 'Unknown service' });
-                  const vehicleName = order.vehicleName || service?.vehicleName || 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â';
-                  const ecuName = order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â');
+                   const vehicleName = order.vehicleName || service?.vehicleName || '—';
+                   const ecuName = order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : '—');
                   const programmerName = order.programmerName || programmerNames.get(`${order.vehicleEcuServiceId}:${order.programmerUserId}`) || t('programmerServiceOrders.unknownProgrammer', { defaultValue: 'Programmer not specified' });
                   const isExpanded = expandedProgrammerOrderId === order.id;
                   return (
@@ -897,7 +897,7 @@ export const ProgrammerServiceOrders = ({
                         </td>
                       </tr>
                       {isExpanded && <tr className={styles.orderDetailsTableRow}><td colSpan={9}><div className={styles.orderDetailsPanel}>
-                        <div><span>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}</span><strong>{order.agentName || order.agentCode || order.agentId || 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'}</strong></div>
+                         <div><span>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}</span><strong>{order.agentName || order.agentCode || order.agentId || '—'}</strong></div>
                         <div><span>{t('programmerServiceOrders.service', { defaultValue: 'Service' })}</span><strong>{serviceName}</strong></div>
                         <div><span>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</span><strong>{vehicleName}</strong></div>
                         <div><span>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</span><strong>{ecuName}</strong></div>
