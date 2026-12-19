@@ -27,7 +27,6 @@ import {
   UserPlus,
   ShoppingCart,
   ClipboardList,
-  Link2,
   ChevronDown,
   SlidersHorizontal,
   X,
@@ -75,6 +74,7 @@ import { ProgrammerFinancialReport } from "./ProgrammerFinancialReport";
 import { ProgrammerServiceOrders } from "./ProgrammerServiceOrders";
 import { ProgrammerOverview } from "./sections/ProgrammerOverview";
 import { ProgrammerSettingsTabs } from "./sections/ProgrammerSettingsTabs";
+import { ProgrammerEcuWorkspaceTabs } from "./sections/ProgrammerEcuWorkspaceTabs";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -101,6 +101,14 @@ const getProgrammerSection = (pathname: string): ProgrammerSection => {
 
 const getProgrammerSettingsTab = (pathname: string): "ecu" | "agentTypes" =>
   pathname.split("/").includes("agent-types") ? "agentTypes" : "ecu";
+
+const getEcuWorkspaceTab = (pathname: string): "workflow" | "newEcu" | "myEcus" | "vehicleLinks" => {
+  const lastSegment = pathname.split("/").filter(Boolean).at(-1);
+  if (lastSegment === "new-ecu") return "newEcu";
+  if (lastSegment === "my-ecus") return "myEcus";
+  if (lastSegment === "vehicle-links") return "vehicleLinks";
+  return "workflow";
+};
 
 type VehicleServicePriceDraft = {
   programmerPrice: string;
@@ -169,7 +177,6 @@ export const ProgrammerPortal = () => {
   const [focusedOrderId, setFocusedOrderId] = useState<string | undefined>();
   const [focusedPaymentId, setFocusedPaymentId] = useState<string | undefined>();
   const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
-  const [ecuWorkspaceTab, setEcuWorkspaceTab] = useState<"workflow" | "newEcu" | "myEcus" | "vehicleLinks">("workflow");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -178,17 +185,24 @@ export const ProgrammerPortal = () => {
 
   const activeSection = getProgrammerSection(location.pathname);
   const settingsTab = getProgrammerSettingsTab(location.pathname);
+  const ecuWorkspaceTab = getEcuWorkspaceTab(location.pathname);
   const navigateToSection = (section: ProgrammerSection) => {
     navigate(`/programmer/${programmerSectionPaths[section]}`);
   };
   const navigateToSettingsTab = (tab: "ecu" | "agentTypes") => {
     navigate(`/programmer/settings/${tab === "agentTypes" ? "agent-types" : "ecu"}`);
   };
+  const navigateToEcuWorkspaceTab = (tab: "workflow" | "newEcu" | "myEcus" | "vehicleLinks") => {
+    const path = tab === "workflow" ? "" : `/${tab === "newEcu" ? "new-ecu" : tab === "myEcus" ? "my-ecus" : "vehicle-links"}`;
+    navigate(`/programmer/settings/ecu${path}`);
+  };
 
   useEffect(() => {
     if (location.pathname === "/programmer" || location.pathname === "/programmer/") {
       navigate("/programmer/overview", { replace: true });
     } else if (location.pathname === "/programmer/settings" || location.pathname === "/programmer/settings/") {
+      navigate("/programmer/settings/ecu", { replace: true });
+    } else if (location.pathname === "/programmer/settings/ecu/") {
       navigate("/programmer/settings/ecu", { replace: true });
     }
   }, [location.pathname, navigate]);
@@ -1197,10 +1211,7 @@ export const ProgrammerPortal = () => {
             <div className={styles.ecuWizard}>
                <ProgrammerSettingsTabs activeTab={settingsTab} onChange={navigateToSettingsTab} />
               <div className={styles.ecuWorkspaceTabs}>
-                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "workflow"} className={ecuWorkspaceTab === "workflow" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("workflow")}><Cpu size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.workflowTab")}</span></button>
-                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "newEcu"} className={ecuWorkspaceTab === "newEcu" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("newEcu")}><Plus size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.newEcuTab")}</span></button>
-                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "myEcus"} className={ecuWorkspaceTab === "myEcus" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("myEcus")}><ClipboardList size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.myProposals")}</span>{pendingEcuRequestCount > 0 && <span className={styles.ecuTabCount}>{pendingEcuRequestCount}</span>}</button>
-                <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "vehicleLinks"} className={ecuWorkspaceTab === "vehicleLinks" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("vehicleLinks")}><Link2 size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.vehicleLinksTab")}</span>{activeVehicleEcuLinks.length > 0 && <span className={styles.ecuTabCount}>{activeVehicleEcuLinks.length}</span>}</button>
+                 <ProgrammerEcuWorkspaceTabs activeTab={ecuWorkspaceTab} pendingRequestCount={pendingEcuRequestCount} activeVehicleLinkCount={activeVehicleEcuLinks.length} onChange={navigateToEcuWorkspaceTab} />
               </div>
               <div className={styles.ecuWorkspaceIntro}>
                 <strong>{t(`programmerPortal.ecu.${ecuWorkspaceTab}IntroTitle`)}</strong>
