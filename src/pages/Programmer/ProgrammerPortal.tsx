@@ -70,13 +70,14 @@ import { mapApiCodeToI18nCode, mapI18nCodeToApiCode } from "@/utils/languageMapp
 import styles from "./ProgrammerPortal.module.css";
 import { ProgrammerNotifications } from "./ProgrammerNotifications";
 import { ProgrammerFinancialReport } from "./ProgrammerFinancialReport";
-import { ProgrammerServiceOrders } from "./ProgrammerServiceOrders";
 import { ProgrammerOverview } from "./sections/ProgrammerOverview";
 import { ProgrammerSettingsTabs } from "./sections/ProgrammerSettingsTabs";
 import { ProgrammerEcuWorkspaceTabs } from "./sections/ProgrammerEcuWorkspaceTabs";
 import { ProgrammerEcuWorkflowProgress } from "./sections/ProgrammerEcuWorkflowProgress";
 import { ProgrammerAgentsSection } from "./sections/ProgrammerAgentsSection";
 import { ProgrammerSubmissionsSection } from "./sections/ProgrammerSubmissionsSection";
+import { ProgrammerAgentOrdersSection } from "./sections/ProgrammerAgentOrdersSection";
+import { ProgrammerServicePaymentsSection } from "./sections/ProgrammerServicePaymentsSection";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -1699,8 +1700,7 @@ export const ProgrammerPortal = () => {
               </article>
             </div>
           ) : activeSection === "agentOrders" ? (
-            <ProgrammerServiceOrders
-              mode="programmer"
+            <ProgrammerAgentOrdersSection
               serviceCatalog={myVehicleServices}
               pricingCatalog={ecuEntries}
               initialAgentId={orderAgentId || undefined}
@@ -1708,9 +1708,7 @@ export const ProgrammerPortal = () => {
               notificationRefreshKey={notificationRefreshKey}
             />
           ) : activeSection === "servicePayments" ? (
-            <ProgrammerServiceOrders
-              mode="programmer"
-              view="payments"
+            <ProgrammerServicePaymentsSection
               serviceCatalog={myVehicleServices}
               pricingCatalog={ecuEntries}
               initialPaymentId={focusedPaymentId}
