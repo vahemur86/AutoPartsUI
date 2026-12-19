@@ -75,6 +75,7 @@ import { ProgrammerServiceOrders } from "./ProgrammerServiceOrders";
 import { ProgrammerOverview } from "./sections/ProgrammerOverview";
 import { ProgrammerSettingsTabs } from "./sections/ProgrammerSettingsTabs";
 import { ProgrammerEcuWorkspaceTabs } from "./sections/ProgrammerEcuWorkspaceTabs";
+import { ProgrammerEcuWorkflowProgress } from "./sections/ProgrammerEcuWorkflowProgress";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -1219,14 +1220,7 @@ export const ProgrammerPortal = () => {
               </div>
               {ecuWorkspaceTab === "workflow" ? (
               <div className={styles.ecuWizard}>
-              <div className={styles.wizardProgress}>
-                {[1, 2, 3].map((step) => (
-                  <button key={step} type="button" className={`${styles.wizardStep} ${ecuStep === step ? styles.wizardStepActive : ""} ${ecuStep > step ? styles.wizardStepComplete : ""}`} onClick={() => setEcuStep(step as 1 | 2 | 3)}>
-                    <span>{ecuStep > step ? "✓" : step}</span>
-                    <strong>{step === 1 ? t("programmerPortal.vehicle.title") : step === 2 ? t("programmerPortal.ecu.chooseEcu") : t("programmerPortal.ecu.serviceAndPrice")}</strong>
-                  </button>
-                ))}
-              </div>
+               <ProgrammerEcuWorkflowProgress activeStep={ecuStep} onChange={setEcuStep} />
 
               {ecuStep === 1 && (
               <article className={`${styles.panel} ${styles.ecuStep}`}>
