@@ -26,7 +26,6 @@ import {
   Users,
   UserPlus,
   ShoppingCart,
-  ClipboardList,
   ChevronDown,
   SlidersHorizontal,
   X,
@@ -76,6 +75,7 @@ import { ProgrammerOverview } from "./sections/ProgrammerOverview";
 import { ProgrammerSettingsTabs } from "./sections/ProgrammerSettingsTabs";
 import { ProgrammerEcuWorkspaceTabs } from "./sections/ProgrammerEcuWorkspaceTabs";
 import { ProgrammerEcuWorkflowProgress } from "./sections/ProgrammerEcuWorkflowProgress";
+import { ProgrammerAgentsSection } from "./sections/ProgrammerAgentsSection";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -1628,50 +1628,15 @@ export const ProgrammerPortal = () => {
               )}
             </div>
           ) : activeSection === "agents" ? (
-            <div className={`${styles.agentsWorkspace} ${styles.agentsAccent}`}>
-              <article className={`${styles.panel} ${styles.agentListPanel}`}>
-                <div className={styles.agentListHeader}>
-                  <div className={styles.agentListTitle}>
-                    <h3>{t("programmerPortal.agents.list")}</h3>
-                    <span>{t("programmerPortal.agents.agentCount", { count: ecuAgents.length })}</span>
-                  </div>
-                  <div className={styles.agentListToolbar}>
-                    <TextField className={styles.agentSearchField} value={ecuAgentSearch} onChange={(event) => setEcuAgentSearch(event.target.value)} placeholder={t("programmerPortal.agents.search")} aria-label={t("programmerPortal.agents.search")} />
-                    <Button className={styles.agentAddButton} variant="primary" onClick={() => setIsAgentCreateOpen(true)}><Plus size={17} />{t("programmerPortal.agents.createButton")}</Button>
-                  </div>
-                </div>
-                {ecuAgents.filter((agent) => !ecuAgentSearch.trim() || `${agent.firstName ?? ""} ${agent.lastName ?? ""}`.toLowerCase().includes(ecuAgentSearch.toLowerCase()) || (agent.phone ?? "").includes(ecuAgentSearch) || (agent.email ?? "").toLowerCase().includes(ecuAgentSearch.toLowerCase()) || agent.agentCode.toLowerCase().includes(ecuAgentSearch.toLowerCase())).length === 0 ? (
-                  <div className={styles.agentEmptyState}>
-                    <div className={styles.agentEmptyIcon}><Users size={24} /></div>
-                    <strong>{t(ecuAgentSearch.trim() ? "programmerPortal.agents.noSearchResults" : "programmerPortal.agents.noAgents")}</strong>
-                    {!ecuAgentSearch.trim() && <Button variant="secondary" onClick={() => setIsAgentCreateOpen(true)}><UserPlus size={15} />{t("programmerPortal.agents.createButton")}</Button>}
-                  </div>
-                ) : (
-                  <div className={styles.agentGrid}>{ecuAgents.filter((agent) => !ecuAgentSearch.trim() || `${agent.firstName ?? ""} ${agent.lastName ?? ""}`.toLowerCase().includes(ecuAgentSearch.toLowerCase()) || (agent.phone ?? "").includes(ecuAgentSearch) || (agent.email ?? "").toLowerCase().includes(ecuAgentSearch.toLowerCase()) || agent.agentCode.toLowerCase().includes(ecuAgentSearch.toLowerCase())).map((agent) => {
-                    const fullName = `${agent.firstName ?? ""} ${agent.lastName ?? ""}`.trim();
-                    return (
-                      <article className={styles.agentCard} key={agent.id}>
-                        <div className={styles.agentCardHeader}>
-                          <div className={styles.agentAvatar}>{fullName.slice(0, 2).toUpperCase() || <UserPlus size={18} />}</div>
-                          <div className={styles.agentCardIdentity}><strong>{fullName}</strong><span>{agent.phone || "—"}</span></div>
-                          <span className={`${styles.agentStatus} ${agent.isActive ? styles.agentStatusActive : styles.agentStatusInactive}`}><span />{t(agent.isActive ? "common.active" : "common.inactive")}</span>
-                        </div>
-                        <div className={styles.agentCardDetails}>
-                          <div><span>{t("programmerPortal.agents.code")}</span><strong>{agent.agentCode}</strong></div>
-                          <div><span>{t("programmerPortal.agents.type", { defaultValue: "Programmer agent type" })}</span><strong>{agent.programmerAgentTypeName || "—"}</strong></div>
-                          {agent.email && <div><span>{t("programmerPortal.agents.email")}</span><strong title={agent.email}>{agent.email}</strong></div>}
-                        </div>
-                        <div className={styles.agentCardActions}>
-                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(false); setAgentOrderStatus("All"); navigateToSection("agentOrders"); }}><ClipboardList size={15} />{t("programmerPortal.agents.viewOrders")}</Button>
-                          <Button size="small" variant="secondary" onClick={() => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(true); navigateToSection("agentOrders"); }}><ShoppingCart size={15} />{t("programmerPortal.agents.createOrder")}</Button>
-                          <Button size="small" variant="secondary" onClick={() => { setEditingEcuAgent(agent); setEditEcuAgentFirstName(agent.firstName ?? ""); setEditEcuAgentLastName(agent.lastName ?? ""); setEditEcuAgentPhone(agent.phone ?? ""); setEditEcuAgentEmail(agent.email ?? ""); setEditEcuAgentTypeId(agent.programmerAgentTypeId ?? ""); }}><Pencil size={15} />{t("programmerPortal.agents.edit", { defaultValue: "Edit" })}</Button>
-                        </div>
-                      </article>
-                    );
-                  })}</div>
-                )}
-              </article>
-            </div>
+            <ProgrammerAgentsSection
+              agents={ecuAgents}
+              search={ecuAgentSearch}
+              onSearchChange={setEcuAgentSearch}
+              onCreate={() => setIsAgentCreateOpen(true)}
+              onViewOrders={(agent) => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(false); setAgentOrderStatus("All"); navigateToSection("agentOrders"); }}
+              onCreateOrder={(agent) => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(true); navigateToSection("agentOrders"); }}
+              onEdit={(agent) => { setEditingEcuAgent(agent); setEditEcuAgentFirstName(agent.firstName ?? ""); setEditEcuAgentLastName(agent.lastName ?? ""); setEditEcuAgentPhone(agent.phone ?? ""); setEditEcuAgentEmail(agent.email ?? ""); setEditEcuAgentTypeId(agent.programmerAgentTypeId ?? ""); }}
+            />
           ) : activeSection === "settings" && settingsTab === "agentTypes" ? (
             <div className={`${styles.agentsWorkspace} ${styles.agentsAccent} ${styles.agentTypesWorkspace}`}>
                <ProgrammerSettingsTabs activeTab={settingsTab} onChange={navigateToSettingsTab} />
