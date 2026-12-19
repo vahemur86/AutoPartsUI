@@ -74,6 +74,7 @@ import { ProgrammerNotifications } from "./ProgrammerNotifications";
 import { ProgrammerFinancialReport } from "./ProgrammerFinancialReport";
 import { ProgrammerServiceOrders } from "./ProgrammerServiceOrders";
 import { ProgrammerOverview } from "./sections/ProgrammerOverview";
+import { ProgrammerSettingsTabs } from "./sections/ProgrammerSettingsTabs";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -1109,17 +1110,6 @@ export const ProgrammerPortal = () => {
   const currentNavItem = navItems.find((item) => item.id === activeSection);
   const currentTitle = currentNavItem?.label ?? "";
   const CurrentSectionIcon = currentNavItem?.icon;
-  const settingsSectionTabs = (
-    <div className={styles.settingsSectionTabs} role="tablist" aria-label={t("programmerPortal.settings.sections")}>
-      <button type="button" role="tab" aria-selected={settingsTab === "ecu"} className={settingsTab === "ecu" ? styles.settingsSectionTabActive : ""} onClick={() => navigateToSettingsTab("ecu")}>
-        <Cpu size={16} aria-hidden="true" /><span>{t("programmerPortal.settings.ecuTab")}</span>
-      </button>
-      <button type="button" role="tab" aria-selected={settingsTab === "agentTypes"} className={settingsTab === "agentTypes" ? styles.settingsSectionTabActive : ""} onClick={() => navigateToSettingsTab("agentTypes")}>
-        <BriefcaseBusiness size={16} aria-hidden="true" /><span>{t("programmerPortal.settings.agentTypesTab")}</span>
-      </button>
-    </div>
-  );
-
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -1205,7 +1195,7 @@ export const ProgrammerPortal = () => {
             />
           ) : activeSection === "settings" && settingsTab === "ecu" ? (
             <div className={styles.ecuWizard}>
-              {settingsSectionTabs}
+               <ProgrammerSettingsTabs activeTab={settingsTab} onChange={navigateToSettingsTab} />
               <div className={styles.ecuWorkspaceTabs}>
                 <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "workflow"} className={ecuWorkspaceTab === "workflow" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("workflow")}><Cpu size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.workflowTab")}</span></button>
                 <button type="button" role="tab" aria-selected={ecuWorkspaceTab === "newEcu"} className={ecuWorkspaceTab === "newEcu" ? styles.ecuWorkspaceTabActive : ""} onClick={() => setEcuWorkspaceTab("newEcu")}><Plus size={16} aria-hidden="true" /><span>{t("programmerPortal.ecu.newEcuTab")}</span></button>
@@ -1679,7 +1669,7 @@ export const ProgrammerPortal = () => {
             </div>
           ) : activeSection === "settings" && settingsTab === "agentTypes" ? (
             <div className={`${styles.agentsWorkspace} ${styles.agentsAccent} ${styles.agentTypesWorkspace}`}>
-              {settingsSectionTabs}
+               <ProgrammerSettingsTabs activeTab={settingsTab} onChange={navigateToSettingsTab} />
               <article className={`${styles.panel} ${styles.agentTypesPanel}`}>
                 <div className={styles.panelHeader}><h3>{t("programmerPortal.settings.agentTypesTab")}</h3></div>
                 <div className={`${styles.formGrid} ${styles.agentTypeCreateGrid}`}>
