@@ -5786,6 +5786,12 @@
       "submissions": "Submissions",
       "report": "Report"
     },
+    "status": {
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "inactive": "Inactive"
+    },
     "report": {
       "eyebrow": "Financial overview",
       "title": "Financial report",

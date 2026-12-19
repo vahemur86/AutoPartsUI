@@ -73,6 +73,7 @@ import styles from "./ProgrammerPortal.module.css";
 import { ProgrammerNotifications } from "./ProgrammerNotifications";
 import { ProgrammerFinancialReport } from "./ProgrammerFinancialReport";
 import { ProgrammerServiceOrders } from "./ProgrammerServiceOrders";
+import { ProgrammerOverview } from "./sections/ProgrammerOverview";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
@@ -97,6 +98,9 @@ const getProgrammerSection = (pathname: string): ProgrammerSection => {
   return section ?? "overview";
 };
 
+const getProgrammerSettingsTab = (pathname: string): "ecu" | "agentTypes" =>
+  pathname.split("/").includes("agent-types") ? "agentTypes" : "ecu";
+
 type VehicleServicePriceDraft = {
   programmerPrice: string;
   sellingPrice: string;
@@ -104,10 +108,10 @@ type VehicleServicePriceDraft = {
 };
 
 const statusLabels: Record<number, string> = {
-  0: "Submitted",
-  1: "Approved",
-  2: "Rejected",
-  3: "Inactive",
+  0: "programmerPortal.status.submitted",
+  1: "programmerPortal.status.approved",
+  2: "programmerPortal.status.rejected",
+  3: "programmerPortal.status.inactive",
 };
 
 const statusClass = (status: number) => {
@@ -165,7 +169,6 @@ export const ProgrammerPortal = () => {
   const [focusedPaymentId, setFocusedPaymentId] = useState<string | undefined>();
   const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
   const [ecuWorkspaceTab, setEcuWorkspaceTab] = useState<"workflow" | "newEcu" | "myEcus" | "vehicleLinks">("workflow");
-  const [settingsTab, setSettingsTab] = useState<"ecu" | "agentTypes">("ecu");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -173,13 +176,19 @@ export const ProgrammerPortal = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   const activeSection = getProgrammerSection(location.pathname);
+  const settingsTab = getProgrammerSettingsTab(location.pathname);
   const navigateToSection = (section: ProgrammerSection) => {
     navigate(`/programmer/${programmerSectionPaths[section]}`);
+  };
+  const navigateToSettingsTab = (tab: "ecu" | "agentTypes") => {
+    navigate(`/programmer/settings/${tab === "agentTypes" ? "agent-types" : "ecu"}`);
   };
 
   useEffect(() => {
     if (location.pathname === "/programmer" || location.pathname === "/programmer/") {
       navigate("/programmer/overview", { replace: true });
+    } else if (location.pathname === "/programmer/settings" || location.pathname === "/programmer/settings/") {
+      navigate("/programmer/settings/ecu", { replace: true });
     }
   }, [location.pathname, navigate]);
 
@@ -1102,10 +1111,10 @@ export const ProgrammerPortal = () => {
   const CurrentSectionIcon = currentNavItem?.icon;
   const settingsSectionTabs = (
     <div className={styles.settingsSectionTabs} role="tablist" aria-label={t("programmerPortal.settings.sections")}>
-      <button type="button" role="tab" aria-selected={settingsTab === "ecu"} className={settingsTab === "ecu" ? styles.settingsSectionTabActive : ""} onClick={() => setSettingsTab("ecu")}>
+      <button type="button" role="tab" aria-selected={settingsTab === "ecu"} className={settingsTab === "ecu" ? styles.settingsSectionTabActive : ""} onClick={() => navigateToSettingsTab("ecu")}>
         <Cpu size={16} aria-hidden="true" /><span>{t("programmerPortal.settings.ecuTab")}</span>
       </button>
-      <button type="button" role="tab" aria-selected={settingsTab === "agentTypes"} className={settingsTab === "agentTypes" ? styles.settingsSectionTabActive : ""} onClick={() => setSettingsTab("agentTypes")}>
+      <button type="button" role="tab" aria-selected={settingsTab === "agentTypes"} className={settingsTab === "agentTypes" ? styles.settingsSectionTabActive : ""} onClick={() => navigateToSettingsTab("agentTypes")}>
         <BriefcaseBusiness size={16} aria-hidden="true" /><span>{t("programmerPortal.settings.agentTypesTab")}</span>
       </button>
     </div>
@@ -1184,49 +1193,16 @@ export const ProgrammerPortal = () => {
           {isLoading ? (
             <div className={styles.loadingCard}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>
           ) : activeSection === "overview" ? (
-            <>
-              <div className={styles.kpiGrid}>
-                <article className={styles.kpiCard}><Clock3 size={20} /><div><span>{t("programmerPortal.kpi.pending")}</span><strong>{pendingCount}</strong></div></article>
-                <article className={styles.kpiCard}><CheckCircle2 size={20} /><div><span>{t("programmerPortal.kpi.approved")}</span><strong>{approvedCount}</strong></div></article>
-                <article className={styles.kpiCard}><XCircle size={20} /><div><span>{t("programmerPortal.kpi.rejected")}</span><strong>{rejectedCount}</strong></div></article>
-                <article className={styles.kpiCard}><BriefcaseBusiness size={20} /><div><span>{t("programmerPortal.kpi.entries")}</span><strong>{ecuEntries.length + legacyEntries.length}</strong></div></article>
-              </div>
-
-              <article className={styles.ecuHero}>
-                <div className={styles.ecuHeroVisual} aria-hidden="true">
-                  <span className={styles.ecuHeroCar}><CarFront size={68} /></span>
-                  <span className={styles.ecuHeroCore}><Cpu size={34} /></span>
-                  <span className={`${styles.ecuSignal} ${styles.ecuSignalOne}`} />
-                  <span className={`${styles.ecuSignal} ${styles.ecuSignalTwo}`} />
-                  <span className={`${styles.ecuSignal} ${styles.ecuSignalThree}`} />
-                </div>
-                <div className={styles.ecuHeroCopy}>
-                  <span>{t("programmerPortal.ecu.heroEyebrow")}</span>
-                  <h3>{t("programmerPortal.ecu.heroTitle")}</h3>
-                  <p>{t("programmerPortal.ecu.heroDescription")}</p>
-                </div>
-              </article>
-
-              <div className={styles.actionGrid}>
-                <button type="button" className={styles.actionCard} onClick={() => { setSettingsTab("ecu"); setEcuWorkspaceTab("newEcu"); navigateToSection("settings"); }}><Cpu size={22} /><div><strong>{t("programmerPortal.actions.submitEcu")}</strong><span>{t("programmerPortal.actions.submitEcuHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("agents")}><UserPlus size={22} /><div><strong>{t("programmerPortal.actions.manageAgents")}</strong><span>{t("programmerPortal.actions.manageAgentsHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("agentOrders")}><ShoppingCart size={22} /><div><strong>{t("programmerPortal.actions.viewAgentOrders")}</strong><span>{t("programmerPortal.actions.viewAgentOrdersHint")}</span></div></button>
-                <button type="button" className={styles.actionCard} onClick={() => navigateToSection("submissions")}><BriefcaseBusiness size={22} /><div><strong>{t("programmerPortal.actions.viewSubmissions")}</strong><span>{t("programmerPortal.actions.viewSubmissionsHint")}</span></div></button>
-              </div>
-
-              <article className={styles.panel}>
-                <div className={styles.panelHeader}><h3>{t("programmerPortal.recent")}</h3><button type="button" onClick={() => navigateToSection("submissions")}>{t("common.showAll")}</button></div>
-                {ecuEntries.length === 0 ? <div className={styles.emptyState}>{t("programmerPortal.noSubmissions")}</div> : (
-                  <div className={styles.submissionList}>{ecuEntries.slice(0, 5).map((entry) => (
-                    <div className={styles.submissionRow} key={entry.id}>
-                      <div><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><span>{entry.serviceName}</span></div>
-                      <span className={statusClass(entry.status)}><StatusIcon status={entry.status} />{statusLabels[entry.status]}</span>
-                      <strong>{formatMoney(entry.sellingPrice)}</strong>
-                    </div>
-                  ))}</div>
-                )}
-              </article>
-            </>
+            <ProgrammerOverview
+              pendingCount={pendingCount}
+              approvedCount={approvedCount}
+              rejectedCount={rejectedCount}
+              ecuEntries={ecuEntries}
+              legacyEntryCount={legacyEntries.length}
+              formatMoney={formatMoney}
+              getStatusClass={statusClass}
+              navigateToSection={navigateToSection}
+            />
           ) : activeSection === "settings" && settingsTab === "ecu" ? (
             <div className={styles.ecuWizard}>
               {settingsSectionTabs}
@@ -1898,7 +1874,7 @@ export const ProgrammerPortal = () => {
                         <div><span className={styles.rowType}>ECU</span><strong>{entry.ecuManufacturer} {entry.ecuModel}</strong><small>{entry.serviceName}{entry.hardwareNumber ? ` · HW ${entry.hardwareNumber}` : ""}</small></div>
                         <div><span>{t("programmerPortal.pricing.programmerPrice")}</span><strong>{formatMoney(entry.programmerPrice)}</strong></div>
                         <div><span>{t("programmerPortal.pricing.sellingPrice")}</span><strong>{formatMoney(entry.sellingPrice)}</strong></div>
-                        <span className={statusClass(entry.status)}><StatusIcon status={entry.status} />{statusLabels[entry.status]}</span>
+                        <span className={statusClass(entry.status)}><StatusIcon status={entry.status} />{t(statusLabels[entry.status] ?? "programmerPortal.status.inactive")}</span>
                       </div>
                     ))}
                     {legacyEntries.map((entry) => (

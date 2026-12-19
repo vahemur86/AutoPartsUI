@@ -5792,6 +5792,12 @@
       "submissions": "Заявки",
       "report": "Отчёт"
     },
+    "status": {
+      "submitted": "Отправлено",
+      "approved": "Подтверждено",
+      "rejected": "Отклонено",
+      "inactive": "Неактивно"
+    },
     "report": {
       "eyebrow": "Финансовая сводка",
       "title": "Финансовый отчёт",
