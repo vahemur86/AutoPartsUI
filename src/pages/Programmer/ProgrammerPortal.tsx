@@ -14,7 +14,6 @@ import {
   Cpu,
   Globe,
   Info,
-  Search,
   LayoutDashboard,
   LogOut,
   Pencil,
@@ -26,8 +25,6 @@ import {
   Users,
   UserPlus,
   ShoppingCart,
-  ChevronDown,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -80,6 +77,7 @@ import { ProgrammerAgentOrdersSection } from "./sections/ProgrammerAgentOrdersSe
 import { ProgrammerServicePaymentsSection } from "./sections/ProgrammerServicePaymentsSection";
 import { ProgrammerShopOrdersSection } from "./sections/ProgrammerShopOrdersSection";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
+import { ProgrammerEcuVehicleStep } from "./sections/ProgrammerEcuVehicleStep";
 
 type ProgrammerSection = "overview" | "settings" | "agents" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
 type EcuMode = "existing" | "propose";
@@ -1219,146 +1217,51 @@ export const ProgrammerPortal = () => {
                <ProgrammerEcuWorkflowProgress activeStep={ecuStep} onChange={setEcuStep} />
 
               {ecuStep === 1 && (
-              <article className={`${styles.panel} ${styles.ecuStep}`}>
-                <div className={styles.ecuStepHeader}><span>1</span><div><h3>{t("programmerPortal.vehicle.title")}</h3><p>{t("programmerPortal.vehicle.wizardHint")}</p></div></div>
-                <div className={styles.vehicleGeneralSearch}>
-                  <TextField label={t("programmerPortal.vehicle.generalSearch")} value={vehicleSearchText} onChange={(event) => setVehicleSearchText(event.target.value)} placeholder={t("programmerPortal.vehicle.generalSearchPlaceholder")} />
-                </div>
-                <button
-                  type="button"
-                  className={styles.filterToggle}
-                  aria-expanded={areVehicleFiltersOpen}
-                  onClick={() => setAreVehicleFiltersOpen((isOpen) => !isOpen)}
-                >
-                  <span className={styles.filterToggleLabel}><SlidersHorizontal size={17} />{t("programmerPortal.vehicle.filters", "Filters")}</span>
-                  <span className={styles.filterToggleMeta}>
-                    {activeVehicleFilterCount > 0 && <span className={styles.filterCount}>{activeVehicleFilterCount}</span>}
-                    <ChevronDown className={areVehicleFiltersOpen ? styles.filterToggleIconOpen : ""} size={17} />
-                  </span>
-                </button>
-                {areVehicleFiltersOpen && <>
-                  <div className={styles.formGrid}>
-                    <MultiSelect
-                      label={t("programmerPortal.fields.brand")}
-                      value={brandIds}
-                      onChange={(values) => { setBrandIds(values); setModelIds([]); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); }}
-                      options={lookups.brands.map((item) => ({ value: String(item.id), label: item.name }))}
-                      searchable
-                        searchPlaceholder={t("common.search")}
-                        placeholder={t("common.select")}
-                        loading={isVehicleLookupLoading}
-                      />
-                      <MultiSelect
-                        label={t("programmerPortal.fields.model")}
-                      value={modelIds}
-                      onChange={(values) => { setModelIds(values); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); }}
-                      disabled={brandIds.length === 0}
-                      options={modelOptions.map((item) => ({ value: String(item.id), label: item.name }))}
-                      searchable
-                        searchPlaceholder={t("common.search")}
-                        placeholder={t("common.select")}
-                        loading={isVehicleLookupLoading}
-                      />
-                      <MultiSelect
-                        label={t("programmerPortal.fields.year")}
-                    value={selectedYears}
-                    onChange={(values) => { setSelectedYears(values); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setHpMin(""); setHpMax(""); }}
-                    options={yearOptions.map((item) => ({ value: item, label: item }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                  />
-                  <MultiSelect
-                    label={t("programmerPortal.fields.trimName")}
-                    value={trimNameIds}
-                    onChange={setTrimNameIds}
-                    options={lookups.trimNames.map((item) => ({ value: String(item.id), label: item.name }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                  />
-                  <MultiSelect
-                    label={t("programmerPortal.fields.fuelType")}
-                    value={fuelTypeIds}
-                    onChange={setFuelTypeIds}
-                    options={lookups.fuelTypes.map((item) => ({ value: String(item.id), label: item.name }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                  />
-                  <MultiSelect
-                    label={t("programmerPortal.fields.engine")}
-                    value={engineIds}
-                    onChange={setEngineIds}
-                    options={lookups.engines.map((item) => ({ value: String(item.id), label: item.name }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                  />
-                  <MultiSelect
-                    label={t("programmerPortal.fields.market")}
-                    value={marketIds}
-                    onChange={setMarketIds}
-                    options={lookups.markets.map((item) => ({ value: String(item.id), label: item.name }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                  />
-                  <MultiSelect
-                    label={t("programmerPortal.fields.driveType")}
-                    value={driveTypeIds}
-                    onChange={setDriveTypeIds}
-                    options={lookups.driveTypes.map((item) => ({ value: String(item.id), label: item.name }))}
-                    searchable
-                    searchPlaceholder={t("common.search")}
-                    placeholder={t("common.select")}
-                    loading={isVehicleLookupLoading}
-                    />
-                  <TextField label={t("programmerPortal.fields.hpMin")} type="number" value={hpMin} onChange={(event) => setHpMin(event.target.value)} />
-                  <TextField label={t("programmerPortal.fields.hpMax")} type="number" value={hpMax} onChange={(event) => setHpMax(event.target.value)} />
-                  </div>
-                </>}
-                <div className={styles.vehicleSearchActions}>
-                  <Button variant="secondary" onClick={() => { setVehicleSearchText(""); setBrandIds([]); setModelIds([]); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setHpMin(""); setHpMax(""); setSelectedYears([]); setVehicleResults([]); setVehicleResultPage(0); setVehicleTotalItems(0); setSelectedVehicles([]); setVehicleSearchMessage(""); }}>{t("common.clear")}</Button>
-                  <Button variant="primary" onClick={() => void handleSearchVehicles()} disabled={isVehicleSearching}><Search size={16} />{isVehicleSearching ? t("common.loading") : t("common.search")}</Button>
-                </div>
-                {isVehicleSearching && <div className={styles.vehicleSearchLoader}><PrpServiceLoader ariaLabel={t("common.loading")} /></div>}
-                {vehicleResults.length > 0 && (
-                  <div className={styles.vehicleResults}>
-                    {vehicleResults.map((vehicle) => {
-                      const label = `${vehicle.brand?.name ?? ""} ${vehicle.model?.name ?? ""}${vehicle.trimName?.name ? ` ${vehicle.trimName.name}` : ""}${vehicle.year ? ` ${vehicle.year}` : ""}`.trim();
-                      return (
-                        <button
-                          type="button"
-                          key={vehicle.id}
-                          className={`${styles.vehicleResultCard} ${selectedVehicleIds.includes(vehicle.id) ? styles.vehicleResultCardActive : ""}`}
-                          onClick={() => { setSelectedVehicles((previous) => previous.some((item) => item.id === vehicle.id) ? previous.filter((item) => item.id !== vehicle.id) : [...previous, vehicle]); setVehicleSearchMessage(""); }}
-                          aria-pressed={selectedVehicleIds.includes(vehicle.id)}
-                        >
-                          <span className={styles.vehicleResultCheck} aria-hidden="true">{selectedVehicleIds.includes(vehicle.id) ? "✓" : ""}</span>
-                          <div><strong>{label}</strong><span>{[vehicle.engine?.name, vehicle.fuelType?.name, vehicle.horsePower ? `${vehicle.horsePower} HP` : "", vehicle.driveType?.name].filter(Boolean).join(" · ")}</span></div>
-                          {selectedVehicleIds.includes(vehicle.id) && <CheckCircle2 size={18} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {vehicleResultPage * 200 < vehicleTotalItems && <div className={styles.loadMoreVehicles}><Button variant="secondary" onClick={() => void handleSearchVehicles(vehicleResultPage + 1)} disabled={isVehicleSearching}>{isVehicleSearching ? t("common.loading") : t("programmerPortal.vehicle.loadMore", { shown: vehicleResults.length, total: vehicleTotalItems })}</Button></div>}
-                <div className={styles.selectionSummary}><CarFront size={18} /><div><span>{t("programmerPortal.vehicle.selected")}</span><strong>{t("programmerPortal.vehicle.selectedCount", { count: selectedVehicles.length })}</strong></div></div>
-                {selectedVehicles.length > 0 && <div className={styles.selectedVehicleList}>{selectedVehicles.map((vehicle) => (
-                  <button type="button" key={vehicle.id} onClick={() => setSelectedVehicles((previous) => previous.filter((item) => item.id !== vehicle.id))}>
-                    <span>{`${vehicle.brand?.name ?? ""} ${vehicle.model?.name ?? ""}${vehicle.trimName?.name ? ` ${vehicle.trimName.name}` : ""} ${vehicle.year ?? ""}`.trim()}<small>{[vehicle.engine?.name, vehicle.fuelType?.name].filter(Boolean).join(" · ")}</small></span><XCircle size={16} />
-                  </button>
-                ))}</div>}
-                {vehicleSearchMessage && <div className={styles.vehicleLookupNotice}>{vehicleSearchMessage}</div>}
-                <div className={styles.wizardActions}><Button variant="primary" onClick={() => setEcuStep(2)} disabled={selectedVehicleIds.length === 0}>{t("common.next")}</Button></div>
-              </article>
-              )}
+                 <ProgrammerEcuVehicleStep
+                   lookups={lookups}
+                   modelOptions={modelOptions}
+                   yearOptions={yearOptions}
+                   searchText={vehicleSearchText}
+                   filtersOpen={areVehicleFiltersOpen}
+                   filterCount={activeVehicleFilterCount}
+                   brandIds={brandIds}
+                   modelIds={modelIds}
+                   trimNameIds={trimNameIds}
+                   fuelTypeIds={fuelTypeIds}
+                   engineIds={engineIds}
+                   marketIds={marketIds}
+                   driveTypeIds={driveTypeIds}
+                   selectedYears={selectedYears}
+                   hpMin={hpMin}
+                   hpMax={hpMax}
+                   results={vehicleResults}
+                   selectedVehicles={selectedVehicles}
+                   resultPage={vehicleResultPage}
+                   totalItems={vehicleTotalItems}
+                   searchMessage={vehicleSearchMessage}
+                   isSearching={isVehicleSearching}
+                   isLookupLoading={isVehicleLookupLoading}
+                   onSearchTextChange={setVehicleSearchText}
+                   onFiltersToggle={() => setAreVehicleFiltersOpen((open) => !open)}
+                   onFilterChange={(filter, values) => {
+                     const resetDependentFilters = () => { setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); };
+                     if (filter === "brand") { setBrandIds(values); setModelIds([]); resetDependentFilters(); }
+                     else if (filter === "model") { setModelIds(values); resetDependentFilters(); }
+                     else if (filter === "year") { setSelectedYears(values); resetDependentFilters(); }
+                     else if (filter === "trim") setTrimNameIds(values);
+                     else if (filter === "fuel") setFuelTypeIds(values);
+                     else if (filter === "engine") setEngineIds(values);
+                     else if (filter === "market") setMarketIds(values);
+                     else if (filter === "drive") setDriveTypeIds(values);
+                   }}
+                   onHpChange={(field, value) => field === "min" ? setHpMin(value) : setHpMax(value)}
+                   onClear={() => { setVehicleSearchText(""); setBrandIds([]); setModelIds([]); setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setHpMin(""); setHpMax(""); setSelectedYears([]); setVehicleResults([]); setVehicleResultPage(0); setVehicleTotalItems(0); setSelectedVehicles([]); setVehicleSearchMessage(""); }}
+                   onSearch={(page) => void handleSearchVehicles(page)}
+                   onToggleVehicle={(vehicle) => { setSelectedVehicles((previous) => previous.some((item) => item.id === vehicle.id) ? previous.filter((item) => item.id !== vehicle.id) : [...previous, vehicle]); setVehicleSearchMessage(""); }}
+                   onRemoveVehicle={(vehicleId) => setSelectedVehicles((previous) => previous.filter((item) => item.id !== vehicleId))}
+                   onNext={() => setEcuStep(2)}
+                 />
+               )}
 
               {ecuStep === 2 && (
               <article className={`${styles.panel} ${styles.ecuStep}`}>
