@@ -22,6 +22,33 @@
   font-family: "Manrope", sans-serif;
 }
 
+.programmerAgentPortal .agentSellingPriceEditor { display: grid; gap: 7px; margin-top: 13px; border-top: 1px solid rgba(216, 184, 90, .32); padding-top: 12px; }
+.programmerAgentPortal .privatePriceValue { display: inline-flex; align-items: center; gap: 7px; }
+.programmerAgentPortal .privatePriceValue button { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid #e1cc82; border-radius: 6px; background: #fff8dc; color: #806b35; cursor: pointer; }
+.programmerAgentPortal .privatePriceValue button:hover { border-color: #269c91; background: #e5f6f0; color: #1f8277; }
+.programmerAgentPortal .agentSellingPriceSummary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; border: 1px solid rgba(38, 156, 145, .26); border-radius: 10px; padding: 9px 10px; background: linear-gradient(110deg, #f1fbf7, #fffdf3); }
+.programmerAgentPortal .agentSellingPriceSummary > div { display: grid; gap: 3px; min-width: 0; }
+.programmerAgentPortal .agentSellingPriceSummary span { color: #806b35; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.programmerAgentPortal .agentSellingPriceSummary strong { color: #1f8277; font-size: 15px; }
+.programmerAgentPortal .agentSellingPriceEditButton { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid #9dd5b3; border-radius: 8px; background: #e5f6f0; color: #1f8277; cursor: pointer; transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
+.programmerAgentPortal .agentSellingPriceEditButton:hover { background: #269c91; color: #fff; transform: translateY(-1px); }
+.programmerAgentPortal .agentSellingPriceEditor label { color: #806b35; font-size: 11px; font-weight: 800; }
+.programmerAgentPortal .agentSellingPriceEditor > div { display: flex; align-items: center; gap: 8px; }
+.programmerAgentPortal .agentSellingPriceEditor input { min-width: 0; flex: 1 1 180px; min-height: 36px; border: 1px solid #e1cc82; border-radius: 8px; padding: 0 10px; background: #fffef9; color: #26332a; font: inherit; font-size: 12px; }
+.programmerAgentPortal .agentSellingPriceEditor input:focus { border-color: #269c91; outline: 0; box-shadow: 0 0 0 3px rgba(38, 156, 145, .12); }
+.programmerAgentPortal .agentSellingPriceEditor button { min-height: 36px; white-space: nowrap; }
+
+.programmerAgentPortal .ecuCatalogFilters { display: flex; align-items: center; gap: 9px; margin: -4px 0 16px; padding: 10px; border: 1px solid rgba(216, 184, 90, .42); border-radius: 12px; background: rgba(255, 255, 255, .58); box-shadow: inset 0 1px rgba(255, 255, 255, .9); }
+.programmerAgentPortal .ecuCatalogSearch { display: flex; min-width: 0; flex: 1 1 360px; align-items: center; gap: 8px; border: 1px solid #e1cc82; border-radius: 8px; padding: 0 9px; background: #fffef9; color: #98731c; }
+.programmerAgentPortal .ecuCatalogSearch:focus-within { border-color: #269c91; box-shadow: 0 0 0 3px rgba(38, 156, 145, .12); }
+.programmerAgentPortal .ecuCatalogSearch input { width: 100%; min-width: 0; min-height: 36px; border: 0; outline: 0; background: transparent; color: #26332a; font: inherit; font-size: 12px; }
+.programmerAgentPortal .ecuCatalogSearch input::placeholder { color: #9a8b62; }
+.programmerAgentPortal .ecuCatalogSearch button { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #806b35; cursor: pointer; }
+.programmerAgentPortal .ecuCatalogSearch button:hover { background: #fff1bd; color: #26332a; }
+.programmerAgentPortal .ecuCatalogFilters select { min-height: 38px; min-width: 145px; border: 1px solid #e1cc82; border-radius: 8px; padding: 0 10px; background: #fffef9; color: #26332a; font: inherit; font-size: 12px; }
+.programmerAgentPortal .ecuCatalogFilters select:focus-visible { outline: 2px solid rgba(38, 156, 145, .5); outline-offset: 2px; }
+.programmerAgentPortal .ecuCatalogResultCount { flex: 0 0 auto; color: #806b35; font-size: 11px; font-weight: 800; white-space: nowrap; }
+
 .page :global([class*="textFieldContainer"]:not([class*="disabled"]):hover),
 .page :global([class*="textFieldContainer"]:not([class*="disabled"]):focus-within),
 .page :global([class*="textareaContainer"]:not([class*="disabled"]):hover),
@@ -1600,13 +1627,64 @@
 
 .emptyState,
 .loading {
+  position: relative;
   display: flex;
-  min-height: 92px;
+  min-height: 128px;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 1.25rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid rgba(229, 210, 154, .45);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 254, 249, .96), rgba(247, 241, 220, .78));
   color: #9faa9e;
+  font-size: .86rem;
+  font-weight: 700;
   text-align: center;
+}
+
+.loading {
+  color: #80621b;
+  isolation: isolate;
+}
+
+.loading::before {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: 3px solid rgba(38, 156, 145, .2);
+  border-top-color: #269c91;
+  border-right-color: #d3a82e;
+  border-radius: 50%;
+  content: "";
+  animation: agentLoaderSpin 1s linear infinite;
+}
+
+.loading::after {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(38, 156, 145, .13), transparent 68%);
+  content: "";
+  pointer-events: none;
+  animation: agentLoaderPulse 1.8s ease-in-out infinite;
+  z-index: -1;
+}
+
+@keyframes agentLoaderSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes agentLoaderPulse {
+  50% { transform: scale(1.18); opacity: .55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading::before,
+  .loading::after { animation: none; }
 }
 
 .emptyState p {
@@ -8961,4 +9039,50 @@
 .programmerAgentPortal .dataCard:hover {
   border-color: #c99e2e;
   box-shadow: 0 4px 0 #c99e2e, 0 14px 28px rgba(180, 142, 35, .18);
+}
+
+.programmerAgentPortal .sectionDescription { margin: 6px 0 0; color: #806b35; font-size: 12px; line-height: 1.5; }
+.programmerAgentPortal .earningsSection { overflow: hidden; }
+.programmerAgentPortal .earningsHero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; border: 1px solid rgba(201, 158, 46, .42); border-radius: 14px; padding: 18px; background: linear-gradient(120deg, #fffdf3, #fff2bd); box-shadow: inset 0 1px rgba(255, 255, 255, .9), 0 10px 24px rgba(180, 142, 35, .12); }
+.programmerAgentPortal .earningsHeroIcon { display: grid; width: 48px; height: 48px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(38, 156, 145, .38); border-radius: 14px; background: linear-gradient(145deg, #e5f6f0, #c8ece2); color: #1f8277; box-shadow: 0 5px 12px rgba(38, 156, 145, .16); }
+.programmerAgentPortal .earningsHero div:last-child { display: grid; gap: 3px; }
+.programmerAgentPortal .earningsHero span { color: #806b35; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.programmerAgentPortal .earningsHero strong { color: #26332a; font-size: clamp(24px, 4vw, 34px); line-height: 1; }
+.programmerAgentPortal .earningsHero small { color: #98731c; font-size: 11px; }
+.programmerAgentPortal .earningsKpiGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.programmerAgentPortal .earningsKpiGrid article { display: grid; gap: 6px; min-height: 74px; border: 1px solid rgba(216, 184, 90, .42); border-radius: 11px; padding: 12px; background: rgba(255, 255, 255, .64); box-shadow: inset 0 1px rgba(255, 255, 255, .9); }
+.programmerAgentPortal .earningsKpiGrid span { color: #806b35; font-size: 11px; font-weight: 700; }
+.programmerAgentPortal .earningsKpiGrid strong { color: #26332a; font-size: 19px; }
+.programmerAgentPortal .earningsOrdersPanel { border: 1px solid rgba(216, 184, 90, .42); border-radius: 13px; overflow: hidden; background: rgba(255, 255, 255, .52); }
+.programmerAgentPortal .earningsOrdersHeader { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; border-bottom: 1px solid rgba(216, 184, 90, .34); }
+.programmerAgentPortal .earningsOrdersHeader h3 { margin: 0; color: #26332a; font-size: 14px; }
+.programmerAgentPortal .earningsOrdersHeader span { display: grid; min-width: 25px; height: 25px; place-items: center; border-radius: 8px; background: #e5f6f0; color: #1f8277; font-size: 11px; font-weight: 800; }
+.programmerAgentPortal .earningsOrderList { display: grid; }
+.programmerAgentPortal .earningsOrderList article { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-bottom: 1px solid rgba(216, 184, 90, .22); }
+.programmerAgentPortal .earningsOrderList article:last-child { border-bottom: 0; }
+.programmerAgentPortal .earningsOrderList article > div { display: grid; gap: 3px; min-width: 0; }
+.programmerAgentPortal .earningsOrderList article > div strong { overflow: hidden; color: #26332a; text-overflow: ellipsis; white-space: nowrap; }
+.programmerAgentPortal .earningsOrderList article > div span { color: #806b35; font-size: 11px; }
+.programmerAgentPortal .earningsPositive { color: #1f8277; white-space: nowrap; }
+.programmerAgentPortal .earningsNegative { color: #b24b4b; white-space: nowrap; }
+.programmerAgentPortal .publicEcuPricesSection { overflow: hidden; }
+.programmerAgentPortal .publicEcuPricesCount { display: grid; min-width: 34px; height: 34px; place-items: center; border: 1px solid #e1cc82; border-radius: 10px; background: #fff8dc; color: #806b35; font-size: 13px; font-weight: 800; }
+.programmerAgentPortal .publicEcuPricesGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.programmerAgentPortal .publicEcuPriceCard { display: flex; align-items: center; gap: 11px; min-width: 0; border: 1px solid rgba(216, 184, 90, .48); border-radius: 12px; padding: 13px; background: linear-gradient(145deg, #fffef9, #fff7db); box-shadow: 0 3px 0 #e1c66c, 0 10px 20px rgba(180, 142, 35, .1); }
+.programmerAgentPortal .publicEcuPriceIcon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 1px solid #9dd5b3; border-radius: 10px; background: #e5f6f0; color: #1f8277; }
+.programmerAgentPortal .publicEcuPriceBody { display: grid; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.programmerAgentPortal .publicEcuPriceBody > span { color: #806b35; font-size: 10px; font-weight: 700; }
+.programmerAgentPortal .publicEcuPriceBody strong { overflow: hidden; color: #26332a; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.programmerAgentPortal .publicEcuPriceBody small { overflow: hidden; color: #98731c; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.programmerAgentPortal .publicEcuPriceValue { flex: 0 0 auto; color: #1f8277; font-size: 15px; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .programmerAgentPortal .ecuCatalogFilters { align-items: stretch; flex-wrap: wrap; }
+  .programmerAgentPortal .ecuCatalogSearch { flex-basis: 100%; }
+  .programmerAgentPortal .ecuCatalogFilters select { flex: 1 1 0; min-width: 0; }
+  .programmerAgentPortal .earningsKpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .programmerAgentPortal .agentSellingPriceEditor > div { align-items: stretch; flex-direction: column; }
+  .programmerAgentPortal .agentSellingPriceEditor input { flex-basis: auto; }
+  .programmerAgentPortal .publicEcuPricesGrid { grid-template-columns: minmax(0, 1fr); }
+  .programmerAgentPortal .earningsHero { padding: 14px; }
 }

@@ -6799,7 +6799,37 @@
       "standardAccessDisabled": "Սովորական գործակալի պորտալի գործառույթներն անջատված են ադմինի կողմից։",
       "switchToStandard": "Անցնել սովորական գործակալի բիզնեսին",
       "switchToProgrammer": "Անցնել ծրագրավորողի գործակալի բիզնեսին",
-      "ecuWorkspace": "Ծրագրավորման աշխատանքային հոսք"
+      "ecuWorkspace": "Ծրագրավորման աշխատանքային հոսք",
+      "earningsTitle": "Ծրագրավորման եկամուտ",
+      "earningsDescription": "Տեսեք ավարտված ECU ծառայությունների շահույթը, ստացված վճարումները և բաց մնացորդները։",
+      "completedEarnings": "Ավարտված եկամուտ",
+      "completedEarningsHint": "Ավարտված ECU պատվերների մարժա",
+      "completedOrders": "Ավարտված պատվերներ",
+      "received": "Ստացված վճարումներ",
+      "outstanding": "Չմարված մնացորդ",
+      "inProgress": "Ընթացքում",
+      "completedOrderList": "Ավարտված պատվերների մանրամասներ",
+      "noCompletedOrders": "Դեռ ավարտված ECU պատվերներ չկան։",
+      "searchEcu": "Որոնել ECU ծառայություններ",
+      "searchEcuPlaceholder": "Մեքենա, ECU, ծառայություն, ծրագրավորող կամ hardware...",
+      "clearSearch": "Մաքրել որոնումը",
+      "noEcuFilterResults": "Այս ֆիլտրերին համապատասխան ECU ծառայություն չկա։"
+      ,"mySellingPrice": "Իմ վաճառքի գինը",
+      "notConfigured": "Դեռ սահմանված չէ",
+      "setSellingPrice": "Սահմանել իմ վաճառքի գինը",
+      "editSellingPrice": "Խմբագրել վաճառքի գինը",
+      "sellingPricePlaceholder": "Մուտքագրեք գործակալի գինը",
+      "saveSellingPrice": "Պահպանել գինը",
+      "sellingPriceSaved": "Ձեր վաճառքի գինը պահպանվեց։",
+      "invalidSellingPrice": "Մուտքագրեք զրոյից մեծ կամ հավասար վավեր գին։",
+      "setPriceFirst": "Նախ սահմանեք գինը",
+      "setPriceBeforeOrder": "Պատվեր ստեղծելուց առաջ սահմանեք ձեր վաճառքի գինը։",
+      "showProgrammerPrice": "Ցույց տալ ծրագրավորողի գինը",
+      "hideProgrammerPrice": "Թաքցնել ծրագրավորողի գինը",
+      "sellingPriceLoadFailed": "Ձեր վաճառքի գները չհաջողվեց բեռնել։",
+      "myServicesTitle": "Իմ ծառայություններն ու գները",
+      "myServicesDescription": "Ձեր հասանելի ECU ծառայությունների և հաճախորդների համար սահմանված գների մաքուր ցուցակ։",
+      "noConfiguredServices": "Դեռ ծառայությունների գներ սահմանված չեն։"
     },
     "agentStatuses": {
       "Active": "Ակտիվ",
@@ -6882,7 +6912,8 @@
       },
       "messages": {
         "contractTermsUpdated": "«{{contractNumber}}» պայմանագրի ապրանքային ապառիկի պայմանները թարմացվել են։",
-        "ecuServiceOrderCreated": "Ձեր ծրագրավորողը ստեղծել և հաստատել է ձեր ծառայության պատվերը։"
+        "ecuServiceOrderCreated": "Ձեր ծրագրավորողը ստեղծել և հաստատել է ձեր ծառայության պատվերը։",
+        "paymentConfirmedAllocated": "Ձեր վճարումը հաստատվել և բաշխվել է։"
       }
     },
     "cashierNotifications": {

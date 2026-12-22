@@ -7,6 +7,7 @@ import type { ProgrammerServiceOrder, ProgrammerServicePayment, ProgrammerServic
 import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu';
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
+import { PrpServiceLoader } from '@/components/common/PrpServiceLoader';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -327,7 +328,7 @@ export const ProgrammerServiceOrders = ({
   }, [notificationRefreshKey]);
 
   if (isLoading) {
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+     return <PrpServiceLoader ariaLabel={t('common.loading')} />;
   }
 
   // AGENT MODE: Payment Submission Form

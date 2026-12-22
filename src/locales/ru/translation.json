@@ -6502,7 +6502,37 @@
       "standardAccessDisabled": "Стандартные функции портала агента отключены администратором.",
       "switchToStandard": "Перейти к обычному бизнесу агента",
       "switchToProgrammer": "Перейти к бизнесу агента программиста",
-      "ecuWorkspace": "Рабочая область программирования"
+      "ecuWorkspace": "Рабочая область программирования",
+      "earningsTitle": "Доход от программирования",
+      "earningsDescription": "Отслеживайте маржу завершённых ECU-услуг, полученные платежи и открытые остатки.",
+      "completedEarnings": "Завершённый доход",
+      "completedEarningsHint": "Маржа завершённых ECU-заказов",
+      "completedOrders": "Завершённые заказы",
+      "received": "Полученные платежи",
+      "outstanding": "Открытый остаток",
+      "inProgress": "В процессе",
+      "completedOrderList": "Детализация завершённых заказов",
+      "noCompletedOrders": "Завершённых ECU-заказов пока нет.",
+      "searchEcu": "Поиск ECU-услуг",
+      "searchEcuPlaceholder": "Автомобиль, ECU, услуга, программист или hardware...",
+      "clearSearch": "Очистить поиск",
+      "noEcuFilterResults": "ECU-услуги по выбранным фильтрам не найдены."
+      ,"mySellingPrice": "Моя цена продажи",
+      "notConfigured": "Не настроено",
+      "setSellingPrice": "Установить мою цену продажи",
+      "editSellingPrice": "Изменить цену продажи",
+      "sellingPricePlaceholder": "Введите цену агента",
+      "saveSellingPrice": "Сохранить цену",
+      "sellingPriceSaved": "Ваша цена продажи сохранена.",
+      "invalidSellingPrice": "Введите корректную цену продажи не меньше нуля.",
+      "setPriceFirst": "Сначала установите цену",
+      "setPriceBeforeOrder": "Перед созданием заказа установите свою цену продажи.",
+      "showProgrammerPrice": "Показать цену программиста",
+      "hideProgrammerPrice": "Скрыть цену программиста",
+      "sellingPriceLoadFailed": "Не удалось загрузить ваши цены продажи.",
+      "myServicesTitle": "Мои услуги и цены",
+      "myServicesDescription": "Чистый список доступных ECU-услуг и установленных вами клиентских цен.",
+      "noConfiguredServices": "Цены на услуги ещё не настроены."
     },
     "agentStatuses": {
       "Active": "Активен",
@@ -6585,7 +6615,8 @@
       },
       "messages": {
         "contractTermsUpdated": "Условия товарного кредита по договору {{contractNumber}} обновлены.",
-        "ecuServiceOrderCreated": "Ваш программист создал и подтвердил для вас заказ на услугу."
+        "ecuServiceOrderCreated": "Ваш программист создал и подтвердил для вас заказ на услугу.",
+        "paymentConfirmedAllocated": "Ваш платёж подтверждён и распределён."
       }
     },
     "cashierNotifications": {

@@ -6494,7 +6494,37 @@
       "standardAccessDisabled": "Standard agent portal functionality is disabled by an administrator.",
       "switchToStandard": "Switch to standard agent business",
       "switchToProgrammer": "Switch to programmer agent business",
-      "ecuWorkspace": "Programming workspace"
+      "ecuWorkspace": "Programming workspace",
+      "earningsTitle": "Programming earnings",
+      "earningsDescription": "Track your completed ECU service margin, received payments and open balances.",
+      "completedEarnings": "Completed earnings",
+      "completedEarningsHint": "Margin from completed ECU orders",
+      "completedOrders": "Completed orders",
+      "received": "Payments received",
+      "outstanding": "Outstanding balance",
+      "inProgress": "In progress",
+      "completedOrderList": "Completed order breakdown",
+      "noCompletedOrders": "No completed ECU orders yet.",
+      "searchEcu": "Search ECU services",
+      "searchEcuPlaceholder": "Vehicle, ECU, service, programmer or hardware...",
+      "clearSearch": "Clear search",
+      "noEcuFilterResults": "No ECU services match your filters."
+      ,"mySellingPrice": "My selling price",
+      "notConfigured": "Not configured",
+      "setSellingPrice": "Set your selling price",
+      "editSellingPrice": "Edit selling price",
+      "sellingPricePlaceholder": "Enter agent price",
+      "saveSellingPrice": "Save price",
+      "sellingPriceSaved": "Your selling price was saved.",
+      "invalidSellingPrice": "Enter a valid selling price of zero or more.",
+      "setPriceFirst": "Set price first",
+      "setPriceBeforeOrder": "Set your selling price before creating an order.",
+      "showProgrammerPrice": "Show programmer price",
+      "hideProgrammerPrice": "Hide programmer price",
+      "sellingPriceLoadFailed": "Your selling prices could not be loaded.",
+      "myServicesTitle": "My services and prices",
+      "myServicesDescription": "A clean shareable list of your available ECU services and customer prices.",
+      "noConfiguredServices": "No service prices have been configured yet."
     },
     "agentStatuses": {
       "Active": "Active",
@@ -6577,7 +6607,8 @@
       },
       "messages": {
         "contractTermsUpdated": "Product-credit terms for contract {{contractNumber}} have been updated.",
-        "ecuServiceOrderCreated": "Your Programmer created and confirmed a service order for you."
+        "ecuServiceOrderCreated": "Your Programmer created and confirmed a service order for you.",
+        "paymentConfirmedAllocated": "Your payment was confirmed and allocated."
       }
     },
     "cashierNotifications": {

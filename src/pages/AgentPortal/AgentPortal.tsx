@@ -40,12 +40,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Pencil,
   RefreshCw,
   Search,
   SlidersHorizontal,
   ShoppingCart,
   Send,
   Store,
+  TrendingUp,
   UserRound,
   Wallet,
   X,
@@ -74,9 +76,11 @@ import { CallingHistory } from "@/components/calling/CallingHistory";
 import { getAgentEcuPricing } from "@/services/ecu";
 import { programmerServiceOrdersService } from "@/services/programmerServiceOrders";
 import type { EcuProgrammerPricingDto } from "@/types/ecu";
+import type { AgentEcuServicePrice, ProgrammerServiceOrder } from "@/types/programmerServiceOrders";
 import { CallingStatusButton } from "@/components/calling/CallingProvider";
+import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
 
- type PortalSection = "overview" | "profile" | "contracts" | "advances" | "deliveries" | "debt" | "orders" | "myRequests" | "ecu" | "ecuOrders" | "ecuPayments";
+ type PortalSection = "overview" | "profile" | "contracts" | "advances" | "deliveries" | "debt" | "orders" | "myRequests" | "ecu" | "ecuPrices" | "ecuOrders" | "ecuPayments" | "ecuEarnings";
 type PageResult<T> = PagedResult<T>;
 const PORTAL_SECTION_PATHS: Record<PortalSection, string> = {
   overview: "/agent-portal/overview",
@@ -88,8 +92,10 @@ const PORTAL_SECTION_PATHS: Record<PortalSection, string> = {
   orders: "/agent-portal/orders",
   myRequests: "/agent-portal/my-requests",
   ecu: "/agent-portal/ecu",
+  ecuPrices: "/agent-portal/ecu/prices",
   ecuOrders: "/agent-portal/ecu/orders",
   ecuPayments: "/agent-portal/ecu/payments",
+  ecuEarnings: "/agent-portal/ecu/earnings",
 };
 const PORTAL_SECTION_IDS = Object.keys(PORTAL_SECTION_PATHS) as PortalSection[];
 const PORTAL_MORE_PATH = "/agent-portal/more";
@@ -662,9 +668,20 @@ export const AgentPortal = ({
   const [ecuPricing, setEcuPricing] = useState<EcuProgrammerPricingDto[]>([]);
   const [ecuPricingLoading, setEcuPricingLoading] = useState(false);
   const [ecuPricingError, setEcuPricingError] = useState("");
+  const [ecuPricingSearch, setEcuPricingSearch] = useState("");
+  const [publicEcuPricesSearch, setPublicEcuPricesSearch] = useState("");
+  const [ecuAgentPrices, setEcuAgentPrices] = useState<Record<string, AgentEcuServicePrice>>({});
+  const [ecuAgentPriceDrafts, setEcuAgentPriceDrafts] = useState<Record<string, string>>({});
+  const [savingEcuAgentPriceKey, setSavingEcuAgentPriceKey] = useState<string | null>(null);
+  const [editingEcuAgentPriceKey, setEditingEcuAgentPriceKey] = useState<string | null>(null);
+  const [revealedProgrammerPriceKeys, setRevealedProgrammerPriceKeys] = useState<Set<string>>(new Set());
   const [ecuOrderRefreshKey, setEcuOrderRefreshKey] = useState(0);
   const [ecuNotificationOrderId, setEcuNotificationOrderId] = useState<string | undefined>();
   const [ecuNotificationPaymentId, setEcuNotificationPaymentId] = useState<string | undefined>();
+  const [ecuEarnings, setEcuEarnings] = useState<{ completedSalesTotal: number; grossEarnings: number; currency: string } | null>(null);
+  const [ecuEarningsOrders, setEcuEarningsOrders] = useState<ProgrammerServiceOrder[]>([]);
+  const [ecuEarningsLoading, setEcuEarningsLoading] = useState(false);
+  const [ecuEarningsError, setEcuEarningsError] = useState("");
   const [creatingEcuOrderId, setCreatingEcuOrderId] = useState<number | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryLoadedAt, setSummaryLoadedAt] = useState<Date | null>(null);
@@ -765,16 +782,59 @@ export const AgentPortal = ({
     void getAgentEcuPricing()
       .then((items) => { if (!cancelled) setEcuPricing(items); })
       .catch((error: unknown) => {
-        if (!cancelled) setEcuPricingError(error instanceof Error ? error.message : t("agentPortal.loadError"));
+        if (!cancelled) setEcuPricingError(error instanceof Error ? error.message : i18n.t("agentPortal.loadError"));
       })
       .finally(() => { if (!cancelled) setEcuPricingLoading(false); });
     return () => { cancelled = true; };
-  }, [isProgrammerAgent, retry, t]);
+  }, [isProgrammerAgent, retry]);
+
+  useEffect(() => {
+    if (!isProgrammerAgent || !ecuPricing.length) return;
+    let cancelled = false;
+    void Promise.all([...new Set(ecuPricing.map((item) => item.programmerUserId))].map(async (programmerUserId) => {
+      const prices = await programmerServiceOrdersService.getAgentServicePrices(programmerUserId);
+      return prices.map((price) => [`${programmerUserId}:${price.vehicleEcuServiceId}`, price] as const);
+    }))
+      .then((entries) => {
+        if (cancelled) return;
+        const priceMap = Object.fromEntries(entries.flat()) as Record<string, AgentEcuServicePrice>;
+        setEcuAgentPrices(priceMap);
+        setEcuAgentPriceDrafts(Object.fromEntries(Object.entries(priceMap).map(([key, price]) => [key, String(price.sellingPrice ?? "")])));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEcuAgentPrices({});
+          toast.error(i18n.t("agentPortal.programmerAgent.sellingPriceLoadFailed"));
+        }
+      });
+    return () => { cancelled = true; };
+  }, [ecuPricing, isProgrammerAgent]);
+
+  useEffect(() => {
+    if (!isProgrammerAgent) return;
+    let cancelled = false;
+    setEcuEarningsLoading(true);
+    setEcuEarningsError("");
+    void Promise.all([
+      programmerServiceOrdersService.getAgentEarnings(),
+      programmerServiceOrdersService.getAllForAgent(),
+    ])
+      .then(([summaryResult, ordersResult]) => {
+        if (cancelled) return;
+        setEcuEarnings(summaryResult);
+        setEcuEarningsOrders(ordersResult);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setEcuEarningsError(error instanceof Error ? error.message : i18n.t("agentPortal.loadError"));
+      })
+      .finally(() => { if (!cancelled) setEcuEarningsLoading(false); });
+    return () => { cancelled = true; };
+  }, [isProgrammerAgent, retry]);
 
   const selectedShop = shops.find((shop) => shop.id === selectedShopId) ?? null;
   useEffect(() => {
     if (!isProgrammerAgent) return;
-    if (!["ecu", "ecuOrders", "ecuPayments", "profile"].includes(section)) {
+    if (!["ecu", "ecuPrices", "ecuOrders", "ecuPayments", "ecuEarnings", "profile"].includes(section)) {
       navigate("/agent-portal/ecu", { replace: true });
     }
   }, [isProgrammerAgent, navigate, section]);
@@ -813,10 +873,10 @@ export const AgentPortal = ({
     try {
       setProfile(await agentPortalService.getProfile());
     } catch (error: unknown) {
-      setProfileError(error instanceof Error ? error.message : t("agentPortal.loadError"));
+      setProfileError(error instanceof Error ? error.message : i18n.t("agentPortal.loadError"));
     }
     setProfileLoading(false);
-  }, [t]);
+  }, []);
 
   const loadFinancialSummary = useCallback(async () => {
     const requestId = financialSummaryRequestId.current + 1;
@@ -833,12 +893,12 @@ export const AgentPortal = ({
       if (requestId !== financialSummaryRequestId.current) return false;
       setSummary(null);
       setSummaryLoadedAt(null);
-      setSummaryError(error instanceof Error ? error.message : t("agentPortal.loadError"));
+      setSummaryError(error instanceof Error ? error.message : i18n.t("agentPortal.loadError"));
       return false;
     } finally {
       if (requestId === financialSummaryRequestId.current) setSummaryLoading(false);
     }
-  }, [t]);
+  }, []);
 
   const toggleBalanceVisibility = async () => {
     if (isBalanceVisible) {
@@ -860,11 +920,38 @@ export const AgentPortal = ({
     }
   };
 
+  const saveEcuAgentPrice = async (item: EcuProgrammerPricingDto) => {
+    const key = `${item.programmerUserId}:${item.vehicleEcuServiceId}`;
+    const sellingPrice = Number(ecuAgentPriceDrafts[key]);
+    if (!Number.isFinite(sellingPrice) || sellingPrice < 0) {
+      toast.error(t("agentPortal.programmerAgent.invalidSellingPrice"));
+      return;
+    }
+    setSavingEcuAgentPriceKey(key);
+    try {
+      const saved = await programmerServiceOrdersService.updateAgentServicePrice(item.programmerUserId, item.vehicleEcuServiceId, sellingPrice);
+      setEcuAgentPrices((current) => ({ ...current, [key]: saved }));
+      setEcuAgentPriceDrafts((current) => ({ ...current, [key]: String(saved.sellingPrice ?? sellingPrice) }));
+      toast.success(t("agentPortal.programmerAgent.sellingPriceSaved"));
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("agentPortal.loadError"));
+    } finally {
+      setSavingEcuAgentPriceKey(null);
+    }
+  };
+
   const createEcuOrder = async (item: EcuProgrammerPricingDto) => {
     if (creatingEcuOrderId !== null) return;
+    const agentPriceKey = `${item.programmerUserId}:${item.vehicleEcuServiceId}`;
+    const agentPrice = ecuAgentPrices[agentPriceKey]?.sellingPrice;
+    if (agentPrice == null) {
+      setEditingEcuAgentPriceKey(agentPriceKey);
+      toast.error(t("agentPortal.programmerAgent.setPriceBeforeOrder"));
+      return;
+    }
     setCreatingEcuOrderId(item.id);
     try {
-      await programmerServiceOrdersService.createForAgentProgrammer(item.programmerUserId, item.vehicleEcuServiceId, item.sellingPrice);
+      await programmerServiceOrdersService.createForAgentProgrammer(item.programmerUserId, item.vehicleEcuServiceId, agentPrice);
       toast.success(t("programmerServiceOrders.orderCreated", { defaultValue: "Order created successfully." }));
       setEcuOrderRefreshKey((current) => current + 1);
       navigateToSection("ecuOrders");
@@ -991,9 +1078,9 @@ export const AgentPortal = ({
             ? current
             : linkedShops[0]?.id ?? null,
         );
-        if (!linkedShops.length) setShopError(t("agentPortal.noLinkedShops"));
+        if (!linkedShops.length) setShopError(i18n.t("agentPortal.noLinkedShops"));
       } catch (error: unknown) {
-        if (active) setShopError(error instanceof Error ? error.message : t("agentPortal.shopError"));
+        if (active) setShopError(error instanceof Error ? error.message : i18n.t("agentPortal.shopError"));
       } finally {
         if (active) {
           setShopLoading(false);
@@ -1003,7 +1090,7 @@ export const AgentPortal = ({
     };
     void loadAgentShops();
     return () => { active = false; };
-  }, [section, shopsLoaded, allowedShopIds, retry, t]);
+  }, [section, shopsLoaded, allowedShopIds, retry]);
 
   useEffect(() => {
     if (!productDetailRoute || !shopsLoaded) return;
@@ -1030,14 +1117,14 @@ export const AgentPortal = ({
       .catch(() => {
         if (!active) return;
         setCategoryTree([]);
-        setCategoryTreeError(t("agentPortal.categoryTreeLoadError"));
+        setCategoryTreeError(i18n.t("agentPortal.categoryTreeLoadError"));
         setCategoryTreeLoadedLanguage(activeLanguage);
       })
       .finally(() => {
         if (active) setCategoryTreeLoading(false);
       });
     return () => { active = false; };
-  }, [section, productDetailRoute, categoryTreeLoadedLanguage, activeLanguage, t]);
+  }, [section, productDetailRoute, categoryTreeLoadedLanguage, activeLanguage]);
 
   useEffect(() => {
     if (
@@ -1059,7 +1146,7 @@ export const AgentPortal = ({
         setCatalogLoaded(true);
       } catch (error: unknown) {
         if (active) {
-          setCatalogError(error instanceof Error ? error.message : t("agentPortal.catalogError"));
+          setCatalogError(error instanceof Error ? error.message : i18n.t("agentPortal.catalogError"));
           setCatalogLoaded(true);
           setCatalogShopId(selectedShopId);
         }
@@ -1069,7 +1156,7 @@ export const AgentPortal = ({
     };
     void loadShopCatalog();
     return () => { active = false; };
-  }, [section, shopsLoaded, selectedShopId, shops, catalogLoaded, catalogShopId, retry, t]);
+  }, [section, shopsLoaded, selectedShopId, shops, catalogLoaded, catalogShopId, retry]);
 
   useEffect(() => {
     if (section !== "orders" || !selectedShopId || !shopsLoaded) {
@@ -1132,7 +1219,7 @@ export const AgentPortal = ({
       })
       .catch((error: unknown) => {
         if (active) {
-          setShopProductCreditContractsError(error instanceof Error ? error.message : t("agentPortal.contractLoadError"));
+          setShopProductCreditContractsError(error instanceof Error ? error.message : i18n.t("agentPortal.contractLoadError"));
         }
       })
       .finally(() => {
@@ -1140,7 +1227,7 @@ export const AgentPortal = ({
       });
 
     return () => { active = false; };
-  }, [section, selectedShopId, shopsLoaded, retry, t]);
+  }, [section, selectedShopId, shopsLoaded, retry]);
 
   useEffect(() => {
     if (!["orders", "myRequests"].includes(section) || productDirectoryLoaded) return;
@@ -1151,7 +1238,7 @@ export const AgentPortal = ({
       try {
         const result: unknown = await getProducts();
         if (!active) return;
-        if (!Array.isArray(result)) throw new Error(t("agentPortal.productNamesUnavailable"));
+        if (!Array.isArray(result)) throw new Error(i18n.t("agentPortal.productNamesUnavailable"));
         setProductDirectory(result.filter(
           (product): product is Product =>
             Boolean(product) &&
@@ -1162,7 +1249,7 @@ export const AgentPortal = ({
         setProductDirectoryLoaded(true);
       } catch (error: unknown) {
         if (active) {
-          const message = error instanceof Error ? error.message : t("agentPortal.productNamesUnavailable");
+          const message = error instanceof Error ? error.message : i18n.t("agentPortal.productNamesUnavailable");
           setProductDirectoryError(message);
           setProductDirectoryLoaded(true);
         }
@@ -1170,7 +1257,7 @@ export const AgentPortal = ({
     };
     void loadProductDirectory();
     return () => { active = false; };
-  }, [section, productDirectoryLoaded, retry, t]);
+  }, [section, productDirectoryLoaded, retry]);
 
   useEffect(() => {
     let active = true;
@@ -1232,14 +1319,14 @@ export const AgentPortal = ({
           }
         }
       } catch (error: unknown) {
-        if (active) setSectionError(error instanceof Error ? error.message : t("agentPortal.loadError"));
+        if (active) setSectionError(error instanceof Error ? error.message : i18n.t("agentPortal.loadError"));
       } finally {
         if (active) setSectionLoading(false);
       }
     };
     void loadSection();
     return () => { active = false; };
-  }, [section, contractsPage, advancesPage, deliveriesPage, deliveryStatus, deliveryDateFrom, deliveryDateTo, salesPage, debtContract, orderFilter, ordersPage, retry, t]);
+  }, [section, contractsPage, advancesPage, deliveriesPage, deliveryStatus, deliveryDateFrom, deliveryDateTo, salesPage, debtContract, orderFilter, ordersPage, retry]);
 
   const shopProductsWithCatalog = useMemo<ShopCatalogItem[]>(
     () => products.map((item) => {
@@ -1859,14 +1946,43 @@ export const AgentPortal = ({
   };
 
   const canSwitchPortal = isProgrammerAgent ? hasStandardPortalAccess : hasProgrammerAgentAccess;
+  const completedEcuOrders = ecuEarningsOrders.filter((order) => order.status === 4);
+  const pendingEcuOrders = ecuEarningsOrders.filter((order) => order.status !== 4 && order.status !== 3);
+  const ecuOutstanding = ecuEarningsOrders.reduce((total, order) => total + Math.max(0, order.balanceAmd), 0);
+  const ecuReceived = ecuEarningsOrders.reduce((total, order) => total + Math.max(0, order.paidAmountAmd), 0);
+  const filteredEcuPricing = useMemo(() => {
+    const query = ecuPricingSearch.trim().toLocaleLowerCase();
+    return ecuPricing.filter((item) => {
+      const matchesQuery = !query || [item.vehicleName, item.ecuManufacturer, item.ecuModel, item.serviceName, item.programmerUsername, item.hardwareNumber, item.softwareNumber]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(query);
+      return matchesQuery;
+    });
+  }, [ecuPricing, ecuPricingSearch]);
+  const myEcuPricedServices = useMemo(
+    () => filteredEcuPricing.filter((item) => ecuAgentPrices[`${item.programmerUserId}:${item.vehicleEcuServiceId}`]?.sellingPrice != null),
+    [ecuAgentPrices, filteredEcuPricing],
+  );
+  const filteredMyEcuPricedServices = useMemo(() => {
+    const query = publicEcuPricesSearch.trim().toLocaleLowerCase();
+    return myEcuPricedServices.filter((item) => !query || [item.vehicleName, item.ecuManufacturer, item.ecuModel, item.serviceName, item.hardwareNumber, item.softwareNumber]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase()
+      .includes(query));
+  }, [myEcuPricedServices, publicEcuPricesSearch]);
   const switchPortalLabel = isProgrammerAgent
     ? t("agentPortal.programmerAgent.switchToStandard")
     : t("agentPortal.programmerAgent.switchToProgrammer");
   const switchPortal = () => navigate(isProgrammerAgent ? "/agent-portal" : "/agent-portal/ecu");
   const sections: Array<{ id: PortalSection; label: string; icon: typeof UserRound }> = isProgrammerAgent ? [
     { id: "ecu", label: t("programmerServiceOrders.menu.services", { defaultValue: "Available services" }), icon: Cpu },
+    { id: "ecuPrices", label: t("agentPortal.mobile.ecuPrices"), icon: Wallet },
     { id: "ecuOrders", label: t("programmerServiceOrders.menu.orders", { defaultValue: "My ECU orders" }), icon: ShoppingCart },
     { id: "ecuPayments", label: t("programmerServiceOrders.menu.payments", { defaultValue: "Payments to Programmer" }), icon: CreditCard },
+    { id: "ecuEarnings", label: t("agentPortal.mobile.ecuEarnings"), icon: TrendingUp },
     { id: "profile", label: t("agentPortal.profile"), icon: UserRound },
   ] : [
     { id: "overview", label: t("agentPortal.overview"), icon: ClipboardList },
@@ -1880,7 +1996,7 @@ export const AgentPortal = ({
   ];
   const primaryMobileSections = sections.filter(({ id }) =>
     isProgrammerAgent
-      ? ["ecu", "ecuOrders", "ecuPayments"].includes(id)
+       ? ["ecu", "ecuPrices", "ecuOrders", "ecuPayments", "ecuEarnings"].includes(id)
       : ["overview", "orders", "myRequests", "contracts"].includes(id),
   );
   const moreMobileSections = sections.filter(({ id }) =>
@@ -1896,8 +2012,10 @@ export const AgentPortal = ({
     debt: "#528BC5",
     profile: "#9274BD",
     ecu: "#269C91",
+    ecuPrices: "#D69A32",
     ecuOrders: "#DF7950",
     ecuPayments: "#528BC5",
+    ecuEarnings: "#8E6FC0",
   };
   const mobileNavAccentSurface: Record<PortalSection, string> = {
     overview: "#EAF6F4",
@@ -1909,8 +2027,10 @@ export const AgentPortal = ({
     debt: "#E5EFFA",
     profile: "#F0E9F8",
     ecu: "#E1F3EF",
+    ecuPrices: "#FBF2DF",
     ecuOrders: "#FBEDE7",
     ecuPayments: "#E5EFFA",
+    ecuEarnings: "#F0E9F8",
   };
   const moreTouchStartY = useRef<number | null>(null);
   const hasBalanceContracts = dustContracts.length > 0 || productCreditFinancialContracts.length > 0;
@@ -2129,7 +2249,7 @@ export const AgentPortal = ({
           </div>
           {summaryError && <div className={styles.error} role="alert"><span>{summaryError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
           {profileError && <div className={styles.error} role="alert"><span>{profileError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
-          {summaryLoading && !summary ? <div className={styles.loading} role="status">{t("agentPortal.loading")}</div> : summary && (
+          {summaryLoading && !summary ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : summary && (
             <>
               {financialContracts.length === 0 ? (
                 <EmptyState text={t("agentPortal.noContracts")} />
@@ -2186,46 +2306,114 @@ export const AgentPortal = ({
               <RefreshCw size={15} aria-hidden="true" /> {ecuPricingLoading ? t("agentPortal.loading") : t("agentPortal.refresh")}
             </Button>
           </div>
+          <div className={styles.ecuCatalogFilters}>
+            <div className={styles.ecuCatalogSearch}>
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={ecuPricingSearch}
+                onChange={(event) => setEcuPricingSearch(event.target.value)}
+                placeholder={t("agentPortal.programmerAgent.searchEcuPlaceholder")}
+                aria-label={t("agentPortal.programmerAgent.searchEcu")}
+              />
+              {ecuPricingSearch && <button type="button" onClick={() => setEcuPricingSearch("")} aria-label={t("agentPortal.programmerAgent.clearSearch")}><X size={15} /></button>}
+            </div>
+            <span className={styles.ecuCatalogResultCount}>{filteredEcuPricing.length} / {ecuPricing.length}</span>
+          </div>
           {ecuPricingError && <div className={styles.error} role="alert">{ecuPricingError}</div>}
-          {ecuPricingLoading ? <div className={styles.loading} role="status">{t("agentPortal.loading")}</div> : ecuPricing.length ? (
+          {ecuPricingLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : filteredEcuPricing.length ? (
             <div className={styles.cardList}>
-              {ecuPricing.map((item) => {
-                const statusLabel = item.status === 1
-                  ? t("agentPortal.ecuStatusApproved")
-                  : item.status === 2
-                    ? t("agentPortal.ecuStatusRejected")
-                    : item.status === 3
-                      ? t("agentPortal.ecuStatusInactive")
-                      : t("agentPortal.ecuStatusPending");
+              {filteredEcuPricing.map((item) => {
+                const agentPriceKey = `${item.programmerUserId}:${item.vehicleEcuServiceId}`;
+                const configuredAgentPrice = ecuAgentPrices[agentPriceKey];
+                const agentPriceDraft = ecuAgentPriceDrafts[agentPriceKey] ?? (configuredAgentPrice?.sellingPrice == null ? "" : String(configuredAgentPrice.sellingPrice));
+                const isProgrammerPriceRevealed = revealedProgrammerPriceKeys.has(agentPriceKey);
                 return (
                   <article className={styles.dataCard} key={item.id}>
                     <div className={styles.cardTitle}>
                       <strong>{item.ecuManufacturer} {item.ecuModel}</strong>
-                      <span className={`${styles.statusBadge} ${item.status === 1 ? styles.statusActive : item.status === 2 ? styles.statusInactive : styles.statusPending}`}>{statusLabel}</span>
                     </div>
                     <dl className={styles.contractTerms}>
                       <div><dt>{t("agentPortal.ecuVehicle")}</dt><dd>{item.vehicleName || "—"}</dd></div>
                       <div><dt>{t("agentPortal.ecuService")}</dt><dd>{item.serviceName}</dd></div>
                       <div><dt>{t("agentPortal.ecuHardware", { defaultValue: "Hardware" })}</dt><dd>{item.hardwareNumber || "—"}</dd></div>
                       <div><dt>{t("agentPortal.programmer")}</dt><dd>{item.programmerUsername}</dd></div>
-                      <div><dt>{t("programmerServiceOrders.programmerPrice", { defaultValue: "Programmer price" })}</dt><dd>{formatAmd(item.programmerPrice)}</dd></div>
+                       <div><dt>{t("programmerServiceOrders.programmerPrice", { defaultValue: "Programmer price" })}</dt><dd className={styles.privatePriceValue}>
+                         <span>{isProgrammerPriceRevealed ? formatAmd(item.programmerPrice) : "••••••"}</span>
+                         <button type="button" onClick={() => setRevealedProgrammerPriceKeys((current) => { const next = new Set(current); if (next.has(agentPriceKey)) next.delete(agentPriceKey); else next.add(agentPriceKey); return next; })} aria-label={isProgrammerPriceRevealed ? t("agentPortal.programmerAgent.hideProgrammerPrice") : t("agentPortal.programmerAgent.showProgrammerPrice")} title={isProgrammerPriceRevealed ? t("agentPortal.programmerAgent.hideProgrammerPrice") : t("agentPortal.programmerAgent.showProgrammerPrice")}>
+                           {isProgrammerPriceRevealed ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                         </button>
+                       </dd></div>
                     </dl>
+                     <div className={styles.agentSellingPriceSummary}>
+                       <div><span>{t("agentPortal.programmerAgent.mySellingPrice")}</span><strong>{configuredAgentPrice?.sellingPrice == null ? t("agentPortal.programmerAgent.notConfigured") : formatAmd(configuredAgentPrice.sellingPrice)}</strong></div>
+                       <button type="button" className={styles.agentSellingPriceEditButton} onClick={() => setEditingEcuAgentPriceKey((current) => current === agentPriceKey ? null : agentPriceKey)} aria-label={t("agentPortal.programmerAgent.editSellingPrice")} title={t("agentPortal.programmerAgent.editSellingPrice")}>
+                         <Pencil size={15} aria-hidden="true" />
+                       </button>
+                     </div>
+                     {editingEcuAgentPriceKey === agentPriceKey && <div className={styles.agentSellingPriceEditor}>
+                       <label htmlFor={`agent-selling-price-${item.id}`}>{t("agentPortal.programmerAgent.setSellingPrice")}</label>
+                       <div>
+                         <input id={`agent-selling-price-${item.id}`} type="number" min="0" step="0.01" value={agentPriceDraft} onChange={(event) => setEcuAgentPriceDrafts((current) => ({ ...current, [agentPriceKey]: event.target.value }))} placeholder={t("agentPortal.programmerAgent.sellingPricePlaceholder")} />
+                         <Button variant="secondary" size="small" onClick={() => void saveEcuAgentPrice(item)} disabled={savingEcuAgentPriceKey === agentPriceKey}>
+                           {savingEcuAgentPriceKey === agentPriceKey ? t("agentPortal.loading") : t("agentPortal.programmerAgent.saveSellingPrice")}
+                         </Button>
+                       </div>
+                     </div>}
                     {item.rejectionReason && <p>{item.rejectionReason}</p>}
                     {item.status === 1 && item.isActive && (
                       <Button
                         variant="primary"
                         size="small"
                         onClick={() => void createEcuOrder(item)}
-                        disabled={creatingEcuOrderId !== null}
+                         disabled={creatingEcuOrderId !== null}
                       >
-                        {creatingEcuOrderId === item.id ? t("agentPortal.loading") : t("programmerServiceOrders.createOrder", { defaultValue: "Create order" })}
+                        {creatingEcuOrderId === item.id ? t("agentPortal.loading") : configuredAgentPrice?.sellingPrice == null ? t("agentPortal.programmerAgent.setPriceFirst") : t("programmerServiceOrders.createOrder", { defaultValue: "Create order" })}
                       </Button>
                     )}
                   </article>
                 );
               })}
             </div>
-          ) : !ecuPricingError && <EmptyState text={t("agentPortal.noEcuProgrammingRequests")} />}
+          ) : !ecuPricingError && <EmptyState text={ecuPricing.length ? t("agentPortal.programmerAgent.noEcuFilterResults") : t("agentPortal.noEcuProgrammingRequests")} />}
+        </section>
+      )}
+
+      {isProgrammerAgent && section === "ecuPrices" && (
+        <section className={`${styles.section} ${styles.publicEcuPricesSection}`}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span>
+              <h2>{t("agentPortal.programmerAgent.myServicesTitle")}</h2>
+              <p className={styles.sectionDescription}>{t("agentPortal.programmerAgent.myServicesDescription")}</p>
+            </div>
+            <span className={styles.publicEcuPricesCount}>{filteredMyEcuPricedServices.length} / {myEcuPricedServices.length}</span>
+          </div>
+          <div className={styles.ecuCatalogFilters}>
+            <div className={styles.ecuCatalogSearch}>
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={publicEcuPricesSearch}
+                onChange={(event) => setPublicEcuPricesSearch(event.target.value)}
+                placeholder={t("agentPortal.programmerAgent.searchEcuPlaceholder")}
+                aria-label={t("agentPortal.programmerAgent.searchEcu")}
+              />
+              {publicEcuPricesSearch && <button type="button" onClick={() => setPublicEcuPricesSearch("")} aria-label={t("agentPortal.programmerAgent.clearSearch")}><X size={15} /></button>}
+            </div>
+          </div>
+          {filteredMyEcuPricedServices.length ? <div className={styles.publicEcuPricesGrid}>{filteredMyEcuPricedServices.map((item) => {
+            const price = ecuAgentPrices[`${item.programmerUserId}:${item.vehicleEcuServiceId}`]?.sellingPrice ?? 0;
+            return <article className={styles.publicEcuPriceCard} key={item.id}>
+              <div className={styles.publicEcuPriceIcon}><Cpu size={18} aria-hidden="true" /></div>
+              <div className={styles.publicEcuPriceBody}>
+                <span>{item.vehicleName || "—"}</span>
+                <strong>{item.ecuManufacturer} {item.ecuModel}</strong>
+                <small>{item.serviceName}</small>
+              </div>
+              <strong className={styles.publicEcuPriceValue}>{formatAmd(price)}</strong>
+            </article>;
+          })}</div> : <EmptyState text={myEcuPricedServices.length ? t("agentPortal.programmerAgent.noEcuFilterResults") : t("agentPortal.programmerAgent.noConfiguredServices")} />}
         </section>
       )}
 
@@ -2243,11 +2431,51 @@ export const AgentPortal = ({
         </section>
       )}
 
+      {isProgrammerAgent && section === "ecuEarnings" && (
+        <section className={`${styles.section} ${styles.earningsSection}`}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <span className={styles.eyebrow}>{t("agentPortal.programmerAgent.ecuWorkspace")}</span>
+              <h2>{t("agentPortal.programmerAgent.earningsTitle")}</h2>
+              <p className={styles.sectionDescription}>{t("agentPortal.programmerAgent.earningsDescription")}</p>
+            </div>
+            <Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)} disabled={ecuEarningsLoading}>
+              <RefreshCw size={15} aria-hidden="true" /> {ecuEarningsLoading ? t("agentPortal.loading") : t("agentPortal.refresh")}
+            </Button>
+          </div>
+          {ecuEarningsError && <div className={styles.error} role="alert">{ecuEarningsError}</div>}
+          {ecuEarningsLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : (
+            <>
+              <div className={styles.earningsHero}>
+                <div className={styles.earningsHeroIcon}><TrendingUp size={25} aria-hidden="true" /></div>
+                <div><span>{t("agentPortal.programmerAgent.completedEarnings")}</span><strong>{formatAmd(ecuEarnings?.grossEarnings ?? 0)}</strong><small>{t("agentPortal.programmerAgent.completedEarningsHint")}</small></div>
+              </div>
+              <div className={styles.earningsKpiGrid}>
+                <article><span>{t("agentPortal.programmerAgent.completedOrders")}</span><strong>{completedEcuOrders.length}</strong></article>
+                <article><span>{t("agentPortal.programmerAgent.received")}</span><strong>{formatAmd(ecuReceived)}</strong></article>
+                <article><span>{t("agentPortal.programmerAgent.outstanding")}</span><strong>{formatAmd(ecuOutstanding)}</strong></article>
+                <article><span>{t("agentPortal.programmerAgent.inProgress")}</span><strong>{pendingEcuOrders.length}</strong></article>
+              </div>
+              <div className={styles.earningsOrdersPanel}>
+                <div className={styles.earningsOrdersHeader}><h3>{t("agentPortal.programmerAgent.completedOrderList")}</h3><span>{completedEcuOrders.length}</span></div>
+                {completedEcuOrders.length ? <div className={styles.earningsOrderList}>{completedEcuOrders.slice(0, 12).map((order) => {
+                  const profit = (order.sellingPriceSnapshot ?? 0) - (order.programmerPriceSnapshot ?? 0);
+                  return <article key={order.id}>
+                    <div><strong>{order.vehicleName || order.ecuName || t("agentPortal.ecuProgramming")}</strong><span>{order.serviceName || "—"} · {formatDate(order.completedAt || order.createdAt)}</span></div>
+                    <strong className={profit >= 0 ? styles.earningsPositive : styles.earningsNegative}>{formatAmd(profit)}</strong>
+                  </article>;
+                })}</div> : <EmptyState text={t("agentPortal.programmerAgent.noCompletedOrders")} />}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       {section === "profile" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.agentDetails")}</span><h2>{t("agentPortal.profile")}</h2></div></div>
           {profileError && <div className={styles.error} role="alert"><span>{profileError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
-          {profileLoading || sectionLoading ? <div className={styles.loading} role="status">{t("agentPortal.loading")}</div> : profile ? (
+          {profileLoading || sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : profile ? (
             <>
               <div className={styles.profileCard}>
                 <dl>
@@ -2272,7 +2500,7 @@ export const AgentPortal = ({
       {section === "contracts" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.contracts")}</h2></div></div>
-          {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : contracts?.results.length ? (
+          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : contracts?.results.length ? (
             <div className={styles.cardList}>{contracts.results.map((contract) => <article className={styles.dataCard} key={contract.id}>
               <div className={styles.cardTitle}><strong>{contract.contractNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(contract.status)}`}>{getRecordStatus(contract.status, t)}</span></div>
               <dl className={styles.contractTerms}>
@@ -2315,7 +2543,7 @@ export const AgentPortal = ({
       {section === "advances" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.advances")}</h2></div></div>
-          {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : advances?.results.length ? (
+          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : advances?.results.length ? (
             <div className={styles.cardList}>{advances.results.map((advance) => <article className={styles.dataCard} key={advance.id}>
               <div className={styles.cardTitle}><strong>{advance.advanceNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(advance.status)}`}>{getRecordStatus(advance.status, t)}</span></div>
               <p>{formatDate(advance.advanceDate)} · {advance.agent?.code || ""}</p>
@@ -2345,7 +2573,7 @@ export const AgentPortal = ({
             <label>{t("agentPortal.dateFrom")}<input type="date" value={deliveryDateFrom} onChange={(event) => { setDeliveryDateFrom(event.target.value); setDeliveriesPage(1); }} /></label>
             <label>{t("agentPortal.dateTo")}<input type="date" value={deliveryDateTo} onChange={(event) => { setDeliveryDateTo(event.target.value); setDeliveriesPage(1); }} /></label>
           </div>
-          {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : deliveries?.results.length ? (
+          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : deliveries?.results.length ? (
             <div className={styles.cardList}>{deliveries.results.map((delivery) => <article className={styles.dataCard} key={delivery.id}>
               <div className={styles.cardTitle}><strong>{delivery.deliveryNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(delivery.status, RECORD_STATUS_BY_VALUE)}`}>{getRecordStatus(delivery.status, t)}</span></div>
               <p>{formatDate(delivery.deliveryDate)} · {delivery.netWeightKg} kg</p>
@@ -2362,7 +2590,7 @@ export const AgentPortal = ({
               {expandedDeliveryId === delivery.id && (
                 <div className={styles.deliveryDetails}>
                   {loadingDeliveryId === delivery.id ? (
-                    <div className={styles.loading} role="status">{t("agentPortal.loading")}</div>
+                    <PrpServiceLoader ariaLabel={t("agentPortal.loading")} />
                   ) : deliveryDetailErrors[delivery.id] ? (
                     <div className={styles.error} role="alert">
                       <span>{deliveryDetailErrors[delivery.id]}</span>
@@ -2418,7 +2646,7 @@ export const AgentPortal = ({
           {!sectionLoading && productCreditContracts.length > 0 && !debtContract && (
             <p className={styles.notice}>{t("agentPortal.selectContractPrompt")}</p>
           )}
-          {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : productDebt && (
+          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : productDebt && (
             <div className={`${styles.metrics} ${styles.debtMetrics}`}>
               <article><span>{t("agentPortal.contractNumber")}</span><strong>{productCreditContracts.find((contract) => contract.id === debtContract)?.contractNumber ?? "—"}</strong></article>
               <article><span>{t("agentPortal.totalAdvanced")}</span><strong>{formatAmd(productDebt.totalAdvancedAmountAmd)}</strong></article>
@@ -2528,7 +2756,7 @@ export const AgentPortal = ({
             {productDetailRoute ? (
               <div className={styles.productDetailsPage}>
                 {shopLoading || catalogLoading || !shopsLoaded || !catalogLoaded || !productDirectoryLoaded ? (
-                  <div className={styles.loading} role="status">{t("agentPortal.loading")}</div>
+                  <PrpServiceLoader ariaLabel={t("agentPortal.loading")} />
                 ) : productDetailsItem?.product ? (() => {
                   const detailProduct = productDetailsItem.product;
                   const available = Math.max(0, productDetailsItem.quantity);
@@ -2677,7 +2905,7 @@ export const AgentPortal = ({
               </button>
             </div>
 
-            {shopLoading ? <div className={styles.loading}>{t("agentPortal.shopLoading")}</div> : null}
+            {shopLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.shopLoading")} /> : null}
             {!shopLoading && !shops.length && !shopError && <EmptyState text={t("agentPortal.noLinkedShops")} />}
 
             {orderStep === "catalog" && selectedShop && (
@@ -2855,7 +3083,7 @@ export const AgentPortal = ({
                     {t("agentPortal.retry")}
                   </Button>
                 </div>}
-                {catalogLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : (
+                {catalogLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : (
                   <>
                   <p className={styles.catalogResultCount}>
                     {t("agentPortal.productResultCount", { count: visibleProducts.length })}
@@ -3067,7 +3295,7 @@ export const AgentPortal = ({
             <span>{productDirectoryError}</span>
             <Button variant="secondary" size="small" onClick={() => { setProductDirectoryLoaded(false); setRetry((current) => current + 1); }}>{t("agentPortal.retry")}</Button>
           </div>}
-          {sectionLoading ? <div className={styles.loading}>{t("agentPortal.loading")}</div> : orders?.results.length ? (
+          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : orders?.results.length ? (
             <div className={styles.cardList}>{orders.results.map((order) => {
               const status = getRequestStatus(order.status);
               const requestShopId = order.shopId ?? orderDetails[order.id]?.shopId;

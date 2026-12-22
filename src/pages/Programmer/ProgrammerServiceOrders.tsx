@@ -8,6 +8,7 @@ import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu'
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
 import { ConfirmationModal, Textarea } from '@/ui-kit';
+import { PrpServiceLoader } from '@/components/common/PrpServiceLoader';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -30,10 +31,6 @@ const PaymentMethod = { BankTransfer: 0, Cash: 1 } as const;
 const money = (value: number | null | undefined) => {
   if (value == null) return '—';
   return value.toFixed(2) + ' AMD';
-};
-
-const isPartiallyPaid = (order: ProgrammerServiceOrder): boolean => {
-  return order.paidAmountAmd > 0 && order.balanceAmd > 0;
 };
 
 const isFullPayment = (order: ProgrammerServiceOrder, paymentAmount: number): boolean => {
@@ -333,7 +330,7 @@ export const ProgrammerServiceOrders = ({
   }, [notificationRefreshKey]);
 
   if (isLoading) {
-    return <div className={styles.loading}>{t('common.loading')}</div>;
+    return <PrpServiceLoader ariaLabel={t('common.loading')} />;
   }
 
   // AGENT MODE: Payment Submission Form
@@ -351,7 +348,7 @@ export const ProgrammerServiceOrders = ({
             </div>
             <div className={styles.orderList}>
               {orders.map((order) => (
-                <article className={styles.orderCard} key={order.id}>
+                <article className={styles.orderCard} data-order-status={order.status} key={order.id}>
                   {(() => {
                     const service = serviceDetails.get(order.vehicleEcuServiceId);
                     const serviceName = order.serviceName || service?.serviceName || t('programmerServiceOrders.unknownService', { defaultValue: 'Unknown service' });
@@ -452,15 +449,17 @@ export const ProgrammerServiceOrders = ({
                      const vehicleName = order.vehicleName || service?.vehicleName || t('programmerServiceOrders.unknownVehicle', { defaultValue: 'Unknown vehicle' });
                      const ecuName = order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : t('programmerServiceOrders.unknownEcu', { defaultValue: 'Unknown ECU' }));
                      const programmerName = order.programmerName || programmerNames.get(`${order.vehicleEcuServiceId}:${order.programmerUserId}`) || t('programmerServiceOrders.unknownProgrammer', { defaultValue: 'Programmer not specified' });
-                     const isSelected = selectedOrderId === order.id;
-                      const hasPartialPayment = isPartiallyPaid(order);
+                      const isSelected = selectedOrderId === order.id;
                      return (
                         <article key={order.id} className={`${styles.paymentOrderCard} ${isSelected ? styles.paymentOrderCardSelected : ''}`}>
                           <button type="button" className={styles.paymentOrderCardSummary} onClick={() => { setSelectedOrderId(isSelected ? null : order.id); setPaymentAmount(''); }} aria-pressed={isSelected}>
                             <span className={styles.paymentOrderCardTopline}><strong>{serviceName}</strong><span>#{order.id.slice(0, 8)}</span></span>
                             <span className={styles.paymentOrderCardVehicle}>{vehicleName}</span>
                             <span className={styles.paymentOrderCardEcu}>{ecuName}</span>
-                            {hasPartialPayment && <span style={{ fontSize: '0.85em', color: '#ff9800', display: 'block', margin: '4px 0' }}>💰 {t('programmerServiceOrders.paid', { defaultValue: 'Paid' })}: <strong>{money(order.paidAmountAmd)}</strong> | {t('programmerServiceOrders.remaining', { defaultValue: 'Remaining' })}: <strong>{money(order.balanceAmd)}</strong></span>}
+                             <span className={styles.paymentOrderCardAmounts}>
+                               <span><small>{t('programmerServiceOrders.paid', { defaultValue: 'Paid' })}</small><strong>{money(order.paidAmountAmd)}</strong></span>
+                               <span><small>{t('programmerServiceOrders.remaining', { defaultValue: 'Remaining' })}</small><strong>{money(order.balanceAmd)}</strong></span>
+                             </span>
                              <span className={styles.paymentOrderCardProgrammer}>{t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}: {programmerName}</span>
                             <span className={styles.paymentOrderCardFooter}><span>{t('programmerServiceOrders.balanceDue')}: <strong>{money(order.balanceAmd)}</strong></span><span>{new Date(order.createdAt).toLocaleDateString()}</span></span>
                           </button>

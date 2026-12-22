@@ -5,6 +5,8 @@ import { Link2, UserRound } from "lucide-react";
 import { agentPortalService } from "@/services/agentPortal";
 import { useAppSelector } from "@/store/hooks";
 import { AgentPortal } from "./AgentPortal";
+import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
+import i18n from "@/i18n/config";
 
 type ProgrammerLink = {
   id: string;
@@ -13,11 +15,16 @@ type ProgrammerLink = {
   createdAt: string;
 };
 
+const programmerPortalSections = new Set(["ecu", "ecuPrices", "ecuOrders", "ecuPayments", "ecuEarnings"]);
+
 export const AgentPortalEntry = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const accessToken = useAppSelector((state) => state.auth.token);
-  const isProgrammerPortal = location.pathname === "/agent-portal/ecu" || location.pathname.startsWith("/agent-portal/ecu/");
+  const backgroundSection = (location.state as { backgroundSection?: unknown } | null)?.backgroundSection;
+  const isProgrammerPortal = location.pathname === "/agent-portal/ecu" ||
+    location.pathname.startsWith("/agent-portal/ecu/") ||
+    (location.pathname === "/agent-portal/more" && typeof backgroundSection === "string" && programmerPortalSections.has(backgroundSection));
   const [hasStandardAccess, setHasStandardAccess] = useState<boolean | null>(null);
   const [programmerLinks, setProgrammerLinks] = useState<ProgrammerLink[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,14 +50,14 @@ export const AgentPortalEntry = () => {
         }
       } catch (loadError: unknown) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : t("agentPortal.loadError"));
+           setError(loadError instanceof Error ? loadError.message : i18n.t("agentPortal.loadError"));
           setIsLoading(false);
         }
       }
     })();
 
     return () => { cancelled = true; };
-  }, [accessToken, t]);
+  }, [accessToken]);
 
   if (!isLoading && !error && hasStandardAccess !== null) {
     if (isProgrammerPortal) {
@@ -88,7 +95,7 @@ export const AgentPortalEntry = () => {
     <main style={pageStyle}>
       <section style={cardStyle} aria-live="polite">
         {isLoading ? (
-          <p role="status">{t("agentPortal.loading")}</p>
+          <PrpServiceLoader ariaLabel={t("agentPortal.loading")} />
         ) : error ? (
           <p role="alert">{error}</p>
         ) : (

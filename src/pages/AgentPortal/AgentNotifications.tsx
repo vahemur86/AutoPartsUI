@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
-import { Bell, Check, CheckCheck, FileText, LoaderCircle, Trash2 } from "lucide-react";
+import { Bell, Check, CheckCheck, FileText, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { agentPortalService } from "@/services/agentPortal";
 import type { AgentNotification, AgentNotificationPage } from "@/types/agentPortal";
 import styles from "./AgentNotifications.module.css";
+import { PrpServiceLoader } from "@/components/common/PrpServiceLoader";
 
 const PAGE_SIZE = 50;
 const ARMENIAN_MONTHS = [
@@ -63,6 +64,10 @@ const getNotificationMessage = (
 
   if (notification.type === "EcuServiceOrderCreated") {
     return t("agentPortal.notifications.messages.ecuServiceOrderCreated");
+  }
+
+  if (/^Your payment was confirmed and allocated\.?$/i.test(notification.message.trim())) {
+    return t("agentPortal.notifications.messages.paymentConfirmedAllocated");
   }
 
   return notification.message;
@@ -391,7 +396,7 @@ export const AgentNotifications = ({
             <button type="button" onClick={() => void loadNotifications(1)}>{t("agentPortal.retry")}</button>
           </div>}
           {isLoading ? (
-            <div className={styles.panelState} role="status"><LoaderCircle size={17} className={styles.spinner} />{t("agentPortal.notifications.loading")}</div>
+            <PrpServiceLoader ariaLabel={t("agentPortal.notifications.loading")} />
           ) : notifications.length === 0 ? (
             <div className={styles.panelState}>{t("agentPortal.notifications.empty")}</div>
           ) : (

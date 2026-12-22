@@ -14,7 +14,7 @@
 
 .agentTheme .paymentModalOverlay {
   position: fixed;
-  z-index: 100;
+  z-index: 200;
   inset: 0;
   display: grid;
   place-items: center;
@@ -142,6 +142,7 @@
 
 @media (max-width: 767px) {
   .agentTheme .paymentModalOverlay {
+    z-index: 200;
     place-items: stretch;
     padding: 0;
   }
@@ -150,6 +151,7 @@
     width: 100%;
     max-height: none;
     height: 100dvh;
+    min-height: 0;
     padding: 1rem;
     padding-bottom: env(safe-area-inset-bottom);
     border: 0;
@@ -185,11 +187,14 @@
 
   .agentTheme .paymentModalFields .formActions {
     position: fixed;
+    z-index: 3;
     right: 0;
     bottom: 0;
     left: 0;
     margin: 0;
     padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 -8px 24px rgba(104, 79, 24, .12);
   }
 
   .agentTheme .paymentModalFields .formActions button {
@@ -440,25 +445,30 @@
 }
 
 .agentTheme .paymentTabs {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   flex-wrap: wrap;
   gap: .55rem;
   margin: 1rem 0;
-  padding: .3rem;
-  border: 1px solid #e2e8f0;
-  border-radius: .75rem;
-  background: #f8fafc;
+  padding: .4rem;
+  border: 1px solid rgba(196, 169, 106, .28);
+  border-radius: 1rem;
+  background: linear-gradient(135deg, rgba(20, 32, 24, .96), rgba(11, 20, 15, .96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 12px 30px rgba(0, 0, 0, .18);
 }
 
 .agentTheme .paymentTab,
 .agentTheme .paymentTabActive {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
   gap: .5rem;
-  padding: .6rem .8rem;
+  min-height: 2.85rem;
+  padding: .65rem .8rem;
   border: 1px solid transparent;
-  border-radius: .55rem;
-  color: #64748b;
+  border-radius: .72rem;
+  color: #aeb9ad;
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -467,21 +477,56 @@
 }
 
 .agentTheme .paymentTabActive {
-  border-color: #cbd5e1;
-  color: #172033;
-  background: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
+  border-color: rgba(34, 211, 238, .48);
+  color: #f5f1e4;
+  background: linear-gradient(135deg, rgba(34, 211, 238, .2), rgba(196, 169, 106, .16));
+  box-shadow: 0 0 22px rgba(34, 211, 238, .12), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 
 .agentTheme .paymentTab span,
 .agentTheme .paymentTabActive span {
   min-width: 1.35rem;
   padding: .1rem .35rem;
-  border-radius: 999px;
-  color: #ffffff;
-  background: #1456a0;
+  border-radius: .45rem;
+  color: #0c1713;
+  background: #e5d29a;
   text-align: center;
   font-size: .75rem;
+}
+
+.agentTheme .paymentOrderCardAmounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .65rem 0 .4rem;
+}
+
+.agentTheme .paymentOrderCardAmounts > span {
+  display: flex;
+  flex-direction: column;
+  gap: .18rem;
+  padding: .55rem .65rem;
+  border: 1px solid rgba(196, 169, 106, .22);
+  border-radius: .65rem;
+  background: rgba(255, 255, 255, .035);
+}
+
+.agentTheme .paymentOrderCardAmounts > span:last-child {
+  border-color: rgba(34, 211, 238, .28);
+  background: rgba(34, 211, 238, .07);
+}
+
+.agentTheme .paymentOrderCardAmounts small {
+  color: #aeb9ad;
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.agentTheme .paymentOrderCardAmounts strong {
+  color: #f5f1e4;
+  font-size: .86rem;
 }
 
 .rejectButton {
@@ -935,6 +980,48 @@
   .agentTheme .paymentOrderPicker,
   .agentTheme .paymentForm {
     padding: .75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .agentTheme .panel {
+    padding: .75rem;
+    border-radius: .85rem;
+  }
+
+  .agentTheme .panelHeading {
+    align-items: center;
+  }
+
+  .agentTheme .panelHeading h3 {
+    max-width: 18rem;
+    font-size: .95rem;
+    line-height: 1.25;
+  }
+
+  .agentTheme .paymentTabs {
+    gap: .35rem;
+    margin: .75rem 0;
+    padding: .3rem;
+  }
+
+  .agentTheme .paymentTab,
+  .agentTheme .paymentTabActive {
+    min-height: 2.7rem;
+    padding: .55rem .4rem;
+    font-size: .74rem;
+  }
+
+  .agentTheme .paymentOrderCard {
+    padding: .75rem;
+  }
+
+  .agentTheme .paymentOrderCardAmounts {
+    gap: .4rem;
+  }
+
+  .agentTheme .paymentOrderCardAmounts > span {
+    padding: .5rem;
   }
 }
 
@@ -1743,6 +1830,62 @@
   border-color: #e2e8f0;
   background: #fbfdff;
   box-shadow: 0 5px 14px rgba(15, 23, 42, 0.04);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+}
+
+.agentTheme .orderCard[data-order-status="0"] {
+  border-left: 4px solid #d69a32;
+  background: linear-gradient(135deg, #fffdf5, #fff8df);
+  box-shadow: 0 5px 14px rgba(180, 142, 35, .1);
+}
+
+.agentTheme .orderCard[data-order-status="1"],
+.agentTheme .orderCard[data-order-status="2"] {
+  border-left: 4px solid #269c91;
+  background: linear-gradient(135deg, #f7fffc, #eaf8f3);
+  box-shadow: 0 5px 16px rgba(38, 156, 145, .11);
+}
+
+.agentTheme .orderCard[data-order-status="3"] {
+  border-left: 4px solid #4d9b61;
+  background: linear-gradient(135deg, #f8fff8, #eaf7eb);
+  box-shadow: 0 5px 16px rgba(77, 155, 97, .11);
+}
+
+.agentTheme .orderCard[data-order-status="4"] {
+  border-left: 4px solid #c45a5a;
+  background: linear-gradient(135deg, #fffafa, #fff0f0);
+  box-shadow: 0 5px 16px rgba(196, 90, 90, .1);
+}
+
+.agentTheme .orderCard[data-order-status="0"] .status {
+  border-color: #e6ca72;
+  color: #8c650d;
+  background: linear-gradient(145deg, #fff8dc, #ffefb0);
+}
+
+.agentTheme .orderCard[data-order-status="1"] .status,
+.agentTheme .orderCard[data-order-status="2"] .status {
+  border-color: #9dd5b3;
+  color: #176b3a;
+  background: linear-gradient(145deg, #effcf3, #d9f3e2);
+}
+
+.agentTheme .orderCard[data-order-status="3"] .status {
+  border-color: #a9d8ae;
+  color: #347342;
+  background: linear-gradient(145deg, #f2fff3, #ddf2df);
+}
+
+.agentTheme .orderCard[data-order-status="4"] .status {
+  border-color: #e8aaaa;
+  color: #a52b2b;
+  background: linear-gradient(145deg, #fff1f1, #ffdede);
+}
+
+.agentTheme .orderCard[data-order-status]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, .1);
 }
 
 .agentTheme .orderDetails {
@@ -1759,8 +1902,12 @@
 }
 
 .agentTheme .status {
+  border: 1px solid rgba(37, 99, 235, .22);
+  border-radius: 7px;
+  padding: .3rem .6rem;
   color: #1d4ed8;
-  background: #eff6ff;
+  background: linear-gradient(145deg, #f5f9ff, #e8f1ff);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .9), 0 2px 5px rgba(15, 23, 42, .08);
 }
 
 .agentTheme .paymentForm label,
@@ -1809,6 +1956,30 @@
   box-shadow: 0 3px 0 #c6a449, 0 7px 14px rgba(180, 142, 35, .16);
 }
 
+.agentTheme .paymentTab {
+  color: #647267;
+}
+
+.agentTheme .paymentTabActive {
+  color: #263b2d;
+}
+
+.agentTheme .paymentOrderCardAmounts > span {
+  background: #fffdf6;
+}
+
+.agentTheme .paymentOrderCardAmounts > span:last-child {
+  background: #edfafa;
+}
+
+.agentTheme .paymentOrderCardAmounts small {
+  color: #68776b;
+}
+
+.agentTheme .paymentOrderCardAmounts strong {
+  color: #263b2d;
+}
+
 .agentTheme .paymentHistoryList {
   display: grid;
   gap: .9rem;
@@ -1833,31 +2004,35 @@
   min-height: 2rem;
   padding: .35rem .7rem;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: 7px;
   font-size: .82rem;
   font-weight: 750;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 5px rgba(15, 23, 42, .08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 3px 7px rgba(15, 23, 42, .1);
 }
 
 .agentTheme .paymentStatus[data-payment-status="0"] {
   color: #9a6700;
-  background: #fff3c4;
+  border-color: #e6ca72;
+  background: linear-gradient(145deg, #fff8dc, #ffefb0);
 }
 
 .agentTheme .paymentStatus[data-payment-status="1"] {
   color: #176b3a;
-  background: #dff7e7;
+  border-color: #9dd5b3;
+  background: linear-gradient(145deg, #effcf3, #d9f3e2);
 }
 
 .agentTheme .paymentStatus[data-payment-status="2"] {
   color: #a52b2b;
-  background: #ffe2e2;
+  border-color: #e8aaaa;
+  background: linear-gradient(145deg, #fff1f1, #ffdede);
 }
 
 .agentTheme .paymentStatus[data-payment-status="3"] {
   color: #245c91;
-  background: #e2f0ff;
+  border-color: #a9c8e8;
+  background: linear-gradient(145deg, #f0f7ff, #deedff);
 }
 
 .programmerPaymentTabs {
