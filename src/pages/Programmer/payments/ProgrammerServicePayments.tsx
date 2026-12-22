@@ -209,18 +209,18 @@ export const ProgrammerServiceOrders = ({
 
    const handleSubmitPayment = async () => {
      try {
-       if (!selectedOrderId) {
-         toast.error('Please select an order');
+        if (!selectedOrderId) {
+          toast.error(t('programmerServiceOrders.selectOrderValidation', { defaultValue: 'Please select an order' }));
          return;
        }
        if (!paymentAmount || parseFloat(paymentAmount) <= 0) {
-         toast.error('Please enter a valid payment amount');
+          toast.error(t('programmerServiceOrders.amountValidation', { defaultValue: 'Please enter a valid payment amount' }));
          return;
        }
 
        const selectedOrder = unpaidOrders.find(o => o.id === selectedOrderId);
        if (!selectedOrder || parseFloat(paymentAmount) > selectedOrder.balanceAmd) {
-         toast.error('Payment amount exceeds outstanding balance');
+          toast.error(t('programmerServiceOrders.amountExceedsBalance', { defaultValue: 'Payment amount exceeds outstanding balance' }));
          return;
        }
 
@@ -247,7 +247,7 @@ export const ProgrammerServiceOrders = ({
        setComment('');
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to submit payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentFailed', { defaultValue: 'Failed to submit payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);
@@ -258,10 +258,10 @@ export const ProgrammerServiceOrders = ({
      try {
        setIsSubmitting(true);
        await programmerServiceOrdersService.confirmProgrammerPayment(paymentId);
-       toast.success('Payment confirmed');
+        toast.success(t('programmerServiceOrders.paymentConfirmed', { defaultValue: 'Payment confirmed' }));
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to confirm payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentConfirmationFailed', { defaultValue: 'Failed to confirm payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);
@@ -269,7 +269,7 @@ export const ProgrammerServiceOrders = ({
    };
 
    const handleRejectPayment = async (paymentId: string) => {
-     const reason = prompt('Enter rejection reason:');
+      const reason = prompt(t('programmerServiceOrders.paymentRejectionReasonPrompt', { defaultValue: 'Enter a reason for rejecting this payment request.' }));
      if (!reason) {
        return;
      }
@@ -277,10 +277,10 @@ export const ProgrammerServiceOrders = ({
      try {
        setIsSubmitting(true);
        await programmerServiceOrdersService.rejectProgrammerPayment(paymentId, reason);
-       toast.success('Payment rejected');
+        toast.success(t('programmerServiceOrders.paymentRejected', { defaultValue: 'Payment rejected' }));
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to reject payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentRejectionFailed', { defaultValue: 'Failed to reject payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);

@@ -7,6 +7,7 @@ import type { ProgrammerServiceOrder, ProgrammerServicePayment, ProgrammerServic
 import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu';
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
+import { ConfirmationModal, Textarea } from '@/ui-kit';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -27,22 +28,8 @@ interface Props {
 const PaymentMethod = { BankTransfer: 0, Cash: 1 } as const;
 
 const money = (value: number | null | undefined) => {
-  if (value == null) return 'AMD missing';
+  if (value == null) return '—';
   return value.toFixed(2) + ' AMD';
-};
-
-const getPaymentStatusLabel = (status: number): string => {
-  switch (status) {
-    case 0: return 'Pending';
-    case 1: return 'Confirmed';
-    case 2: return 'Rejected';
-    case 3: return 'Allocated';
-    default: return 'Unknown';
-  }
-};
-
-const getPaymentMethodLabel = (method: ProgrammerServicePaymentMethod): string => {
-  return method === 0 ? 'Bank Transfer' : 'Cash';
 };
 
 const isPartiallyPaid = (order: ProgrammerServiceOrder): boolean => {
@@ -61,6 +48,21 @@ export const ProgrammerServiceOrders = ({
   pricingCatalog = [],
 }: Props) => {
   const { t } = useTranslation();
+
+  const getPaymentStatusLabel = (status: number): string => {
+    switch (status) {
+      case 0: return t('programmerServiceOrders.pending', { defaultValue: 'Pending' });
+      case 1: return t('programmerServiceOrders.confirmed', { defaultValue: 'Confirmed' });
+      case 2: return t('programmerServiceOrders.rejected', { defaultValue: 'Rejected' });
+      case 3: return t('programmerServiceOrders.allocated', { defaultValue: 'Allocated' });
+      default: return t('programmerServiceOrders.statusUnknown', { defaultValue: 'Unknown' });
+    }
+  };
+
+  const getPaymentMethodLabel = (method: ProgrammerServicePaymentMethod): string =>
+    method === PaymentMethod.BankTransfer
+      ? t('programmerServiceOrders.bankTransfer', { defaultValue: 'Bank transfer' })
+      : t('programmerServiceOrders.cash', { defaultValue: 'Cash' });
 
   const [orders, setOrders] = useState<ProgrammerServiceOrder[]>([]);
   const [payments, setPayments] = useState<ProgrammerServicePayment[]>([]);
@@ -83,7 +85,9 @@ export const ProgrammerServiceOrders = ({
   const [programmerOrderPage, setProgrammerOrderPage] = useState(1);
   const [expandedProgrammerOrderId, setExpandedProgrammerOrderId] = useState<string | null>(null);
   const [paymentTab, setPaymentTab] = useState<'submit' | 'history'>('submit');
-  const [programmerPaymentTab, setProgrammerPaymentTab] = useState<'unpaid' | 'confirmed' | 'rejected'>('unpaid');
+  const [programmerPaymentTab, setProgrammerPaymentTab] = useState<'pending' | 'confirmed' | 'rejected'>('pending');
+  const [rejectionPaymentId, setRejectionPaymentId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
 
   const getOrderStatusLabel = (status: number): string => {
     switch (status) {
@@ -177,13 +181,12 @@ export const ProgrammerServiceOrders = ({
         setOrders(ordersData);
         setPayments(paymentsData);
         setAgents(agentsData);
-        const unpaidCount = ordersData.filter((order) => order.balanceAmd > 0 && order.status >= 1 && order.status < 3).length;
         setProgrammerPaymentTab(
-          unpaidCount > 0 || paymentsData.some((payment) => payment.status === 0) ? 'unpaid' : paymentsData.some((payment) => payment.status === 1) ? 'confirmed' : 'rejected'
+          paymentsData.some((payment) => payment.status === 0) ? 'pending' : paymentsData.some((payment) => payment.status === 1) ? 'confirmed' : 'rejected'
         );
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load data';
+      const message = err instanceof Error ? err.message : t('programmerServiceOrders.loadFailed', { defaultValue: 'Failed to load data' });
       setError(message);
       toast.error(message);
     } finally {
@@ -210,17 +213,17 @@ export const ProgrammerServiceOrders = ({
    const handleSubmitPayment = async () => {
      try {
        if (!selectedOrderId) {
-         toast.error('Please select an order');
+          toast.error(t('programmerServiceOrders.selectOrderValidation', { defaultValue: 'Please select an order' }));
          return;
        }
        if (!paymentAmount || parseFloat(paymentAmount) <= 0) {
-         toast.error('Please enter a valid payment amount');
+          toast.error(t('programmerServiceOrders.amountValidation', { defaultValue: 'Please enter a valid payment amount' }));
          return;
        }
 
        const selectedOrder = unpaidOrders.find(o => o.id === selectedOrderId);
        if (!selectedOrder || parseFloat(paymentAmount) > selectedOrder.balanceAmd) {
-         toast.error('Payment amount exceeds outstanding balance');
+          toast.error(t('programmerServiceOrders.amountExceedsBalance', { defaultValue: 'Payment amount exceeds outstanding balance' }));
          return;
        }
 
@@ -247,7 +250,7 @@ export const ProgrammerServiceOrders = ({
        setComment('');
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to submit payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentFailed', { defaultValue: 'Failed to submit payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);
@@ -258,29 +261,32 @@ export const ProgrammerServiceOrders = ({
      try {
        setIsSubmitting(true);
        await programmerServiceOrdersService.confirmProgrammerPayment(paymentId);
-       toast.success('Payment confirmed');
+        toast.success(t('programmerServiceOrders.paymentConfirmed', { defaultValue: 'Payment confirmed' }));
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to confirm payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentDecisionFailed', { defaultValue: 'Failed to confirm payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);
      }
    };
 
-   const handleRejectPayment = async (paymentId: string) => {
-     const reason = prompt('Enter rejection reason:');
-     if (!reason) {
-       return;
-     }
+    const handleRejectPayment = (paymentId: string) => {
+      setRejectionPaymentId(paymentId);
+      setRejectionReason('');
+    };
 
+    const handleSubmitPaymentRejection = async () => {
+      if (!rejectionPaymentId || !rejectionReason.trim()) return;
      try {
        setIsSubmitting(true);
-       await programmerServiceOrdersService.rejectProgrammerPayment(paymentId, reason);
-       toast.success('Payment rejected');
+        await programmerServiceOrdersService.rejectProgrammerPayment(rejectionPaymentId, rejectionReason.trim());
+        toast.success(t('programmerServiceOrders.paymentRejected', { defaultValue: 'Payment rejected' }));
+        setRejectionPaymentId(null);
+        setRejectionReason('');
        await loadOrders();
      } catch (err) {
-       const message = err instanceof Error ? err.message : 'Failed to reject payment';
+        const message = err instanceof Error ? err.message : t('programmerServiceOrders.paymentDecisionFailed', { defaultValue: 'Failed to reject payment' });
        toast.error(message);
      } finally {
        setIsSubmitting(false);
@@ -643,9 +649,9 @@ export const ProgrammerServiceOrders = ({
           </div>
 
           <div className={styles.orderTabs} role="tablist" aria-label={t('programmerServiceOrders.paymentTabsLabel', { defaultValue: 'Payment sections' })}>
-            <button type="button" role="tab" aria-selected={programmerPaymentTab === 'unpaid'} className={programmerPaymentTab === 'unpaid' ? styles.orderTabActive : styles.orderTab} onClick={() => setProgrammerPaymentTab('unpaid')}>
+             <button type="button" role="tab" aria-selected={programmerPaymentTab === 'pending'} className={programmerPaymentTab === 'pending' ? styles.orderTabActive : styles.orderTab} onClick={() => setProgrammerPaymentTab('pending')}>
               <CircleDollarSign size={16} aria-hidden="true" />
-              {t('programmerServiceOrders.unpaidOrders', { defaultValue: 'Unpaid agent orders' })}<span>{unpaidOrders.length + pendingPayments.length}</span>
+               {t('programmerServiceOrders.pendingPayments', { defaultValue: 'Pending payment requests' })}<span>{pendingPayments.length}</span>
             </button>
             <button type="button" role="tab" aria-selected={programmerPaymentTab === 'confirmed'} className={programmerPaymentTab === 'confirmed' ? styles.orderTabActive : styles.orderTab} onClick={() => setProgrammerPaymentTab('confirmed')}>
               <CheckCircle2 size={16} aria-hidden="true" />
@@ -658,45 +664,8 @@ export const ProgrammerServiceOrders = ({
           </div>
 
           <div className={styles.panelContent}>
-            {programmerPaymentTab === 'unpaid' && unpaidOrders.length > 0 && (
-              <div className={`${styles.paymentGroup} ${styles.unpaidPaymentGroup}`}>
-                <h4 className={styles.paymentGroupTitle}>
-                  <CircleDollarSign size={17} aria-hidden="true" />
-                  {t('programmerServiceOrders.unpaidOrders', { defaultValue: 'Unpaid agent orders' })} ({unpaidOrders.length})
-                </h4>
-                <div className={styles.orderList}>
-                  {unpaidOrders.map((order) => {
-                    const service = serviceDetails.get(order.vehicleEcuServiceId);
-                    const serviceName = order.serviceName || service?.serviceName || t('programmerServiceOrders.unknownService', { defaultValue: 'Unknown service' });
-                    return (
-                      <article className={styles.orderCard} key={order.id}>
-                        <div className={styles.paymentCardHeader}>
-                          <div>
-                            <strong>{serviceName}</strong>
-                            <div className={styles.paymentAgent}>
-                              <strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong>{' '}
-                               {order.agentName || order.agentCode || order.agentId || '—'}
-                            </div>
-                          </div>
-                          <span className={styles.status}>
-                            {getOrderStatusLabel(order.status)}
-                          </span>
-                        </div>
-                        <div className={styles.paymentCardDetails}>
-                          <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> {new Date(order.createdAt).toLocaleDateString()}</div>
-                          <div><strong>{t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })}:</strong> {money(order.programmerPriceSnapshot)}</div>
-                          <div><strong>{t('programmerServiceOrders.paid', { defaultValue: 'Paid' })}:</strong> {money(order.paidAmountAmd)}</div>
-                          <div><strong>{t('programmerServiceOrders.balanceDue', { defaultValue: 'Outstanding balance' })}:</strong> {money(order.balanceAmd)}</div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* PENDING PAYMENTS */}
-            {programmerPaymentTab === 'unpaid' && pendingPayments.length > 0 && (
+            {programmerPaymentTab === 'pending' && pendingPayments.length > 0 && (
               <div className={`${styles.paymentGroup} ${styles.pendingPaymentGroup}`}>
                 <h4 className={styles.paymentGroupTitle}>
                    ⏳ {t('programmerServiceOrders.pending', { defaultValue: 'Pending' })} ({pendingPayments.length})
@@ -715,7 +684,7 @@ export const ProgrammerServiceOrders = ({
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                         <div><strong className={styles.paymentDateLabel}>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong className={styles.paymentDateValue}>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
                         {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
                         {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
                       </div>
@@ -731,7 +700,7 @@ export const ProgrammerServiceOrders = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleRejectPayment(payment.id)}
+                           onClick={() => handleRejectPayment(payment.id)}
                           disabled={isSubmitting}
                           className={styles.rejectButton}
                         >
@@ -765,12 +734,12 @@ export const ProgrammerServiceOrders = ({
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                         <div><strong className={styles.paymentDateLabel}>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong className={styles.paymentDateValue}>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
                         {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
                         {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
                         {payment.allocatedAmountAmd > 0 && (
                           <div><strong>{t('programmerServiceOrders.allocated', { defaultValue: 'Allocated' })}:</strong> {money(payment.allocatedAmountAmd)}</div>
-                        )}
+        )}
                       </div>
                     </article>
                   ))}
@@ -798,7 +767,7 @@ export const ProgrammerServiceOrders = ({
                         </span>
                       </div>
                       <div className={styles.paymentCardDetails}>
-                        <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
+                         <div><strong className={styles.paymentDateLabel}>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> <strong className={styles.paymentDateValue}>{new Date(payment.paymentDate).toLocaleDateString()}</strong></div>
                         {payment.receiptReference && <div><strong>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt' })}:</strong> {payment.receiptReference}</div>}
                         {payment.decisionReason && <div><strong>{t('programmerServiceOrders.reason', { defaultValue: 'Reason' })}:</strong> {payment.decisionReason}</div>}
                         {payment.comment && <div><strong>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}:</strong> {payment.comment}</div>}
@@ -810,9 +779,33 @@ export const ProgrammerServiceOrders = ({
             )}
 
             {/* NO PAYMENTS */}
-            {((programmerPaymentTab === 'unpaid' && unpaidOrders.length === 0 && pendingPayments.length === 0) || (programmerPaymentTab === 'confirmed' && confirmedPayments.length === 0) || (programmerPaymentTab === 'rejected' && rejectedPayments.length === 0)) && (
+             {((programmerPaymentTab === 'pending' && pendingPayments.length === 0) || (programmerPaymentTab === 'confirmed' && confirmedPayments.length === 0) || (programmerPaymentTab === 'rejected' && rejectedPayments.length === 0)) && (
               <p className={styles.emptyState}>{t('programmerServiceOrders.noPaymentsInSection', { defaultValue: 'There are no records in this section.' })}</p>
-            )}
+       )}
+       <ConfirmationModal
+         open={rejectionPaymentId !== null}
+         onOpenChange={(open) => {
+           if (!open && !isSubmitting) {
+             setRejectionPaymentId(null);
+             setRejectionReason('');
+           }
+         }}
+         title={t('programmerServiceOrders.reject', { defaultValue: 'Reject' })}
+         description={t('programmerServiceOrders.paymentRejectionReasonPrompt', { defaultValue: 'Enter a reason for rejecting this payment request.' })}
+         confirmText={t('programmerServiceOrders.reject', { defaultValue: 'Reject' })}
+         cancelText={t('common.cancel')}
+         confirmDisabled={!rejectionReason.trim()}
+         confirmLoading={isSubmitting}
+         onConfirm={() => void handleSubmitPaymentRejection()}
+       >
+         <Textarea
+           label={t('programmerServiceOrders.reason', { defaultValue: 'Reason' })}
+           value={rejectionReason}
+           onChange={(event) => setRejectionReason(event.target.value)}
+           autoFocus
+           rows={4}
+         />
+       </ConfirmationModal>
           </div>
         </section>
       ) : (

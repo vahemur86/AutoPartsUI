@@ -18,6 +18,24 @@ export interface EcuDto {
   updatedAt?: string | null;
 }
 
+export interface EcuVersionDto {
+  id: number;
+  ecuId: number;
+  hardwareNumber?: string | null;
+  softwareNumber?: string | null;
+  createdAt: string;
+}
+
+export interface VehicleEcuVersionDto {
+  id: number;
+  vehicleEcuId: number;
+  ecuVersionId: number;
+  ecuId: number;
+  hardwareNumber?: string | null;
+  softwareNumber?: string | null;
+  createdAt: string;
+}
+
 export interface VehicleEcuDto {
   id: number;
   vehicleDefinitionId: number;
@@ -39,6 +57,7 @@ export interface VehicleEcuDto {
 export interface VehicleEcuServiceDto {
   id: number;
   vehicleEcuId: number;
+  ecuVersionId?: number | null;
   vehicleDefinitionId: number;
   vehicleName: string;
   ecuId: number;

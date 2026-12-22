@@ -38,6 +38,7 @@ export interface MultiSelectProps extends Omit<
   searchPlaceholder?: string;
   loading?: boolean;
   dropdownMaxHeight?: number;
+  closeOnSelect?: boolean;
 }
 
 export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
@@ -58,6 +59,7 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
       searchPlaceholder = "Search...",
       loading = false,
       dropdownMaxHeight = 280,
+      closeOnSelect = false,
       id,
       ...props
     },
@@ -118,6 +120,7 @@ export const MultiSelect = forwardRef<HTMLDivElement, MultiSelectProps>(
         ? selectedValues.filter((v) => v !== val)
         : [...selectedValues, val];
       setSelected(next);
+      if (closeOnSelect && !has) setOpen(false);
     };
 
     useEffect(() => {

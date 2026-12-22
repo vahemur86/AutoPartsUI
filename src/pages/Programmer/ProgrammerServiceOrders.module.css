@@ -1183,6 +1183,16 @@
   background: rgba(127, 29, 29, 0.16);
 }
 
+.programmerTheme .paymentCardActions .buttonPrimary,
+.programmerTheme .paymentCardActions .rejectButton {
+  min-height: 2rem;
+  padding: .35rem .65rem;
+  border-radius: .45rem;
+  font-size: .78rem;
+  font-weight: 600;
+  gap: .3rem;
+}
+
 .programmerTheme .primaryButton:hover:not(:disabled),
 .programmerTheme .secondaryButton:hover,
 .programmerTheme .iconButton:hover {
@@ -2246,6 +2256,76 @@
 .programmerTheme .orderPagination button:disabled {
   cursor: not-allowed;
   opacity: .45;
+}
+
+.programmerTheme .orderTabs {
+  gap: .4rem;
+  margin: 1rem 0;
+  border-color: rgba(34, 211, 238, .2);
+  border-radius: .75rem;
+  padding: .35rem;
+  background: rgba(9, 14, 10, .5);
+}
+
+.programmerTheme .orderTab,
+.programmerTheme .orderTabActive {
+  min-height: 2.55rem;
+  border-radius: .55rem;
+  color: #b7c0b5;
+  font-size: .78rem;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.programmerTheme .orderTab:hover {
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, .08);
+  transform: translateY(-1px);
+}
+
+.programmerTheme .orderTabActive {
+  border-color: rgba(34, 211, 238, .4);
+  color: #a5f3fc;
+  background: linear-gradient(135deg, rgba(34, 211, 238, .14), rgba(99, 192, 138, .08));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+}
+
+.programmerTheme .orderTabActive span {
+  color: #10251b;
+  background: #9de0b4;
+}
+
+.programmerTheme .paymentGroupTitle {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: #e5d29a;
+  font-size: .85rem;
+  letter-spacing: .01em;
+}
+
+.programmerTheme .paymentGroup .orderCard {
+  border-radius: .75rem;
+  box-shadow: 0 7px 18px rgba(0, 0, 0, .12);
+}
+
+.programmerTheme .paymentGroup .orderCard:hover {
+  border-color: rgba(34, 211, 238, .42);
+  transform: translateY(-1px);
+}
+
+.programmerTheme .paymentCardHeader > div > strong {
+  color: #f0eadb;
+  font-size: 1.08rem;
+}
+
+.programmerTheme .paymentDateLabel,
+.programmerTheme .paymentDateValue {
+  color: #f0eadb;
+}
+
+.programmerTheme .paymentCardDetails {
+  border-top: 1px solid rgba(229, 210, 154, .12);
+  padding-top: .65rem;
 }
 
 @media (max-width: 900px) {

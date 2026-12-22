@@ -4,12 +4,15 @@
 
 export type ProgrammerSection = 
   | "overview" 
-  | "settings" 
+  | "ecu"
+  | "pricing"
   | "agents" 
+  | "agentTypes"
   | "agentOrders" 
   | "servicePayments" 
   | "shopOrders" 
-  | "submissions";
+  | "submissions"
+  | "report";
 
 export type SettingsTab = "ecu" | "agentTypes";
 export type EcuWorkspaceTab = "workflow" | "newEcu" | "myEcus" | "vehicleLinks";

@@ -1,14 +1,56 @@
 import api from ".";
 import type {
   EcuDto,
+  EcuVersionDto,
   EcuProgrammerPricingDto,
   VehicleEcuDto,
   VehicleEcuServiceDto,
+  VehicleEcuVersionDto,
 } from "@/types/ecu";
 
 export const searchEcus = async (query?: string): Promise<EcuDto[]> => {
   const response = await api.get("/ecu", { params: query ? { query } : undefined });
   return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getApprovedVehicleEcuLinks = async (): Promise<VehicleEcuDto[]> => {
+  const response = await api.get("/ecu/vehicle-links/catalog");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getEcuVersions = async (ecuId: number): Promise<EcuVersionDto[]> => {
+  const response = await api.get(`/ecu/${ecuId}/versions`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const createEcuVersion = async (payload: {
+  ecuId: number;
+  hardwareNumber?: string;
+  softwareNumber?: string;
+}): Promise<EcuVersionDto> => {
+  const response = await api.post("/ecu/versions", payload);
+  return response.data;
+};
+
+export const updateEcuPricingStatus = async (
+  id: number,
+  isActive: boolean,
+): Promise<EcuProgrammerPricingDto> => {
+  const response = await api.put("/ecu/pricing/status", { id, isActive });
+  return response.data;
+};
+
+export const getVehicleEcuVersions = async (vehicleEcuId: number): Promise<VehicleEcuVersionDto[]> => {
+  const response = await api.get(`/ecu/vehicle-link/${vehicleEcuId}/versions`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const linkVehicleEcuVersion = async (payload: {
+  vehicleEcuId: number;
+  ecuVersionId: number;
+}): Promise<VehicleEcuVersionDto> => {
+  const response = await api.post("/ecu/vehicle-link/versions", payload);
+  return response.data;
 };
 
 export const getMyEcus = async (): Promise<EcuDto[]> => {
@@ -67,8 +109,8 @@ export const rejectVehicleEcuLink = async (id: number, reason: string): Promise<
   return response.data;
 };
 
-export const linkVehicleEcuService = async (vehicleEcuId: number, serviceId: number): Promise<VehicleEcuServiceDto> => {
-  const response = await api.post("/ecu/service-link", { vehicleEcuId, serviceId });
+export const linkVehicleEcuService = async (vehicleEcuId: number, serviceId: number, ecuVersionId?: number): Promise<VehicleEcuServiceDto> => {
+  const response = await api.post("/ecu/service-link", { vehicleEcuId, serviceId, ecuVersionId });
   return response.data;
 };
 

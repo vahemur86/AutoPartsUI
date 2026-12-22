@@ -7,6 +7,7 @@ import {
   approveEcu,
   approveEcuProgrammerPricing,
   approveVehicleEcuLink,
+  getEcuVersions,
   getAllEcuPricing,
   getAllVehicleEcuLinks,
   getAllVehicleEcuServices,
@@ -18,6 +19,7 @@ import {
 } from "@/services/ecu";
 import type {
   EcuDto,
+  EcuVersionDto,
   EcuProgrammerPricingDto,
   VehicleEcuDto,
   VehicleEcuServiceDto,
@@ -46,6 +48,7 @@ type ProgrammerAdminSection = "ecus" | "vehicleLinks" | "serviceLinks" | "ecuPri
 export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
   const { t } = useTranslation();
   const [ecus, setEcus] = useState<EcuDto[]>([]);
+  const [versionsByEcu, setVersionsByEcu] = useState<Record<number, EcuVersionDto[]>>({});
   const [pricing, setPricing] = useState<EcuProgrammerPricingDto[]>([]);
   const [vehicleLinks, setVehicleLinks] = useState<VehicleEcuDto[]>([]);
   const [serviceLinks, setServiceLinks] = useState<VehicleEcuServiceDto[]>([]);
@@ -71,6 +74,8 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
         getAllVehicleEcuServices(),
       ]);
       setEcus(ecuData);
+      const versions = await Promise.all(ecuData.map(async (ecu) => [ecu.id, await getEcuVersions(ecu.id)] as const));
+      setVersionsByEcu(Object.fromEntries(versions));
       setPricing(pricingData);
       setVehicleLinks(vehicleLinkData);
       setServiceLinks(serviceLinkData);
@@ -307,8 +312,8 @@ export const EcuManagementAdmin = ({ canUpdate }: EcuManagementAdminProps) => {
                   <TableRow key={ecu.id}>
                     <TableCell>{ecu.manufacturer}</TableCell>
                     <TableCell>{ecu.model}</TableCell>
-                    <TableCell>{ecu.hardwareNumber ?? "-"}</TableCell>
-                    <TableCell>{ecu.softwareNumber ?? "-"}</TableCell>
+                    <TableCell>{(versionsByEcu[ecu.id] ?? []).length > 0 ? (versionsByEcu[ecu.id] ?? []).map((version) => <div key={version.id}>{[version.hardwareNumber, version.softwareNumber].filter(Boolean).join(" · ")}</div>) : [ecu.hardwareNumber, ecu.softwareNumber].filter(Boolean).join(" · ") || "-"}</TableCell>
+                    <TableCell>{vehicleLinks.filter((link) => link.ecuId === ecu.id).length}</TableCell>
                     <TableCell>{ecuStatus(ecu.approvalStatus)}</TableCell>
                     <TableCell>
                       {ecu.approvalStatus === 0 && (
