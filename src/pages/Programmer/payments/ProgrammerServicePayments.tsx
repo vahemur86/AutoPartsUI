@@ -233,6 +233,7 @@ export const ProgrammerServiceOrders = ({
          paymentDate: paymentDate,
          receiptReference: receiptReference || null,
          comment: comment || null,
+          orderId: selectedOrder.id,
          programmerUserId: selectedOrder.programmerUserId,
        });
 
