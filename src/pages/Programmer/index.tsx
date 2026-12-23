@@ -325,7 +325,6 @@ export const ProgrammerPage = () => {
       ...(selectedFuelTypeIds.length ? { fuelTypeIds: selectedFuelTypeIds.map(Number) } : {}),
       ...(selectedEngineIds.length ? { engineIds: selectedEngineIds.map(Number) } : {}),
       ...(selectedMarketIds.length ? { marketIds: selectedMarketIds.map(Number) } : {}),
-      ...(selectedYears.length ? { years: selectedYears.map(Number) } : {}),
       lang: currentApiLanguageCode,
     }).then((data) => {
       if (requestId === lookupRequestId.current) setLookups(data);
@@ -336,7 +335,7 @@ export const ProgrammerPage = () => {
     return () => {
       lookupRequestId.current += 1;
     };
-  }, [brandId, modelId, selectedFuelTypeIds, selectedEngineIds, selectedMarketIds, selectedYears, currentApiLanguageCode, t]);
+  }, [brandId, modelId, selectedFuelTypeIds, selectedEngineIds, selectedMarketIds, currentApiLanguageCode, t]);
 
   const resetVehicleFilters = () => {
     setBrandId("");
