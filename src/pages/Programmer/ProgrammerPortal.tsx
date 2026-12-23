@@ -1499,7 +1499,7 @@ export const ProgrammerPortal = () => {
                      const resetDependentFilters = () => { setTrimNameIds([]); setFuelTypeIds([]); setEngineIds([]); setMarketIds([]); setDriveTypeIds([]); setSelectedYears([]); setHpMin(""); setHpMax(""); };
                      if (filter === "brand") { setBrandIds(values); setModelIds([]); resetDependentFilters(); }
                      else if (filter === "model") { setModelIds(values); resetDependentFilters(); }
-                     else if (filter === "year") { setSelectedYears(values); resetDependentFilters(); }
+                     else if (filter === "year") setSelectedYears(values);
                      else if (filter === "trim") setTrimNameIds(values);
                      else if (filter === "fuel") setFuelTypeIds(values);
                      else if (filter === "engine") setEngineIds(values);
