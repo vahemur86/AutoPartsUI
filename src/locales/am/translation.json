@@ -6774,6 +6774,11 @@
   },
   "agentPortal": {
     "portalLabel": "Գործակալի պորտալ",
+    "modeSwitcher": {
+      "current": "Գործող ռեժիմ",
+      "standard": "Սովորական Agent",
+      "programmer": "Programmer-Agent"
+    },
     "portalTitle": "Իմ հաշիվը",
     "agentCode": "Գործակալի կոդ",
     "status": "Կարգավիճակ",

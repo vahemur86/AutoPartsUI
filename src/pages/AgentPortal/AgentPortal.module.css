@@ -524,6 +524,68 @@
   min-width: 0;
 }
 
+.portalModeSwitcher {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.portalModeCurrent {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(38, 156, 145, 0.34);
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(38, 156, 145, 0.12);
+  color: #d7fff4;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.portalModeLabel {
+  color: rgba(220, 244, 238, 0.64);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.portalModeSwitcher button {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3eddb;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.portalModeSwitcher button:hover {
+  background: rgba(38, 156, 145, 0.2);
+  color: #ffffff;
+}
+
+.portalModeSwitcher button:focus-visible {
+  outline: 2px solid rgba(141, 224, 211, 0.9);
+  outline-offset: 2px;
+}
+
+.mobileQuickSummary {
+  display: none;
+}
+
 .identityTitle,
 .identityMeta {
   display: flex;
@@ -7826,6 +7888,9 @@
 
 @media (max-width: 767px) {
   .page .header {
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top));
+    z-index: 90;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 5px 8px;
@@ -7834,7 +7899,56 @@
     border: 1px solid #e7eaf0;
     border-radius: 14px;
     background: #ffffff;
-    box-shadow: 0 2px 8px rgba(32, 41, 56, 0.04);
+    box-shadow: 0 5px 16px rgba(32, 41, 56, 0.09);
+  }
+
+  .page .mobileQuickSummary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin: 4px 0 14px;
+  }
+
+  .page .mobileQuickSummary article {
+    display: grid;
+    min-width: 0;
+    min-height: 66px;
+    align-content: space-between;
+    gap: 8px;
+    padding: 10px 9px;
+    border: 1px solid #e6ebe7;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #ffffff, #f5f8f5);
+    box-shadow: 0 3px 10px rgba(33, 48, 39, 0.05);
+  }
+
+  .page .mobileQuickSummary article:nth-child(2) {
+    border-color: #f0dfb6;
+    background: linear-gradient(145deg, #fffef9, #fff8e9);
+  }
+
+  .page .mobileQuickSummary article:nth-child(3) {
+    border-color: #d7e3f1;
+    background: linear-gradient(145deg, #ffffff, #f1f6fb);
+  }
+
+  .page .mobileQuickSummary span {
+    overflow: hidden;
+    color: #78857c;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page .mobileQuickSummary strong {
+    overflow: hidden;
+    color: #26332a;
+    font-size: 13px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .page .headerMainRow,
@@ -7898,6 +8012,40 @@
     display: grid;
     min-width: 0;
     gap: 2px;
+  }
+
+  .page .portalModeSwitcher {
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .page .portalModeCurrent {
+    border-color: #b7ddd5;
+    padding: 4px 7px;
+    background: #edf8f5;
+    color: #216f67;
+    font-size: 10px;
+  }
+
+  .page .portalModeLabel {
+    color: #78918d;
+    font-size: 8px;
+  }
+
+  .page .portalModeSwitcher button {
+    border: 1px solid #dce5e2;
+    padding: 4px 6px;
+    background: #f7faf9;
+    color: #3d665f;
+    font-size: 10px;
+  }
+
+  .page .portalModeSwitcher button span {
+    overflow: hidden;
+    max-width: 125px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .page .identityTitle {
@@ -9088,7 +9236,13 @@
 }
 
 @media (max-width: 767px) {
+  .page.programmerAgentPortal {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
   .page.programmerAgentPortal .mobileNavigation {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     right: 14px;
     bottom: calc(8px + env(safe-area-inset-bottom));
     left: 14px;
@@ -9098,6 +9252,8 @@
   }
 
   .page.programmerAgentPortal .mobileNavigation button {
+    width: 100%;
+    flex: none;
     min-height: 48px;
     padding: 4px 2px;
     border-radius: 13px;

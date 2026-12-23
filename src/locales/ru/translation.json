@@ -6478,6 +6478,11 @@
   },
   "agentPortal": {
     "portalLabel": "Портал агента",
+    "modeSwitcher": {
+      "current": "Текущий режим",
+      "standard": "Обычный агент",
+      "programmer": "Агент программиста"
+    },
     "portalTitle": "Мой аккаунт",
     "agentCode": "Код агента",
     "status": "Статус",

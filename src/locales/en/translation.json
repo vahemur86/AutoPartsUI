@@ -6470,6 +6470,11 @@
   },
   "agentPortal": {
     "portalLabel": "Agent portal",
+    "modeSwitcher": {
+      "current": "Current mode",
+      "standard": "Standard Agent",
+      "programmer": "Programmer-Agent"
+    },
     "portalTitle": "My account",
     "agentCode": "Agent code",
     "status": "Status",

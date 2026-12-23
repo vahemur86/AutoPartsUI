@@ -1976,6 +1976,9 @@ export const AgentPortal = ({
   const switchPortalLabel = isProgrammerAgent
     ? t("agentPortal.programmerAgent.switchToStandard")
     : t("agentPortal.programmerAgent.switchToProgrammer");
+  const currentPortalModeLabel = isProgrammerAgent
+    ? t("agentPortal.modeSwitcher.programmer")
+    : t("agentPortal.modeSwitcher.standard");
   const switchPortal = () => navigate(isProgrammerAgent ? "/agent-portal" : "/agent-portal/ecu");
   const sections: Array<{ id: PortalSection; label: string; icon: typeof UserRound }> = isProgrammerAgent ? [
     { id: "ecu", label: t("programmerServiceOrders.menu.services", { defaultValue: "Available services" }), icon: Cpu },
@@ -2127,6 +2130,23 @@ export const AgentPortal = ({
                     </span>
                   )}
                 </div>
+                {canSwitchPortal && (
+                  <div className={styles.portalModeSwitcher}>
+                    <span className={styles.portalModeCurrent}>
+                      <span className={styles.portalModeLabel}>{t("agentPortal.modeSwitcher.current")}</span>
+                      {currentPortalModeLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={switchPortal}
+                      aria-label={switchPortalLabel}
+                      title={switchPortalLabel}
+                    >
+                      <ArrowLeftRight size={14} aria-hidden="true" />
+                      <span>{switchPortalLabel}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -2247,6 +2267,22 @@ export const AgentPortal = ({
               <RefreshCw size={15} aria-hidden="true" /> {summaryLoading ? t("agentPortal.loading") : t("agentPortal.refresh")}
             </Button>
           </div>
+            {summary && (
+              <div className={styles.mobileQuickSummary} aria-label={t("agentPortal.financialSummary")}>
+                <article>
+                  <span>{t("agentPortal.productCreditBalance")}</span>
+                  <strong>{summaryValue(summary.balances?.productCreditAvailableAmd)}</strong>
+                </article>
+                <article>
+                  <span>{t("agentPortal.powderAdvanceBalance")}</span>
+                  <strong>{summaryValue(summary.balances?.powderAdvanceOutstandingAmd)}</strong>
+                </article>
+                <article>
+                  <span>{t("agentPortal.contracts")}</span>
+                  <strong>{financialContracts.length}</strong>
+                </article>
+              </div>
+            )}
           {summaryError && <div className={styles.error} role="alert"><span>{summaryError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
           {profileError && <div className={styles.error} role="alert"><span>{profileError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
           {summaryLoading && !summary ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : summary && (
