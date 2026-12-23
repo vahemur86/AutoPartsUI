@@ -2511,7 +2511,7 @@ export const AgentPortal = ({
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.agentDetails")}</span><h2>{t("agentPortal.profile")}</h2></div></div>
           {profileError && <div className={styles.error} role="alert"><span>{profileError}</span><Button variant="secondary" size="small" onClick={() => setRetry((current) => current + 1)}>{t("agentPortal.retry")}</Button></div>}
-          {profileLoading || sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : profile ? (
+          {profileLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : profile ? (
             <>
               <div className={styles.profileCard}>
                 <dl>
@@ -2536,7 +2536,7 @@ export const AgentPortal = ({
       {section === "contracts" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.contracts")}</h2></div></div>
-          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : contracts?.results.length ? (
+          {contracts?.results.length ? (
             <div className={styles.cardList}>{contracts.results.map((contract) => <article className={styles.dataCard} key={contract.id}>
               <div className={styles.cardTitle}><strong>{contract.contractNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(contract.status)}`}>{getRecordStatus(contract.status, t)}</span></div>
               <dl className={styles.contractTerms}>
@@ -2571,7 +2571,7 @@ export const AgentPortal = ({
               </dl>
               <div className={styles.cardMetrics}><span>{t("agentPortal.totalAdvanced")}: {formatAmd(contract.totalAdvancedAmount)}</span><span>{t("agentPortal.totalRepaid")}: {formatAmd(contract.totalRepaidAmount)}</span><strong>{t("agentPortal.balance")}: {formatAmd(contract.outstandingAmount)}</strong></div>
             </article>)}</div>
-          ) : !sectionError && <EmptyState text={t("agentPortal.noContracts")} />}
+          ) : !sectionLoading && !sectionError && <EmptyState text={t("agentPortal.noContracts")} />}
           <Pager page={contracts} onChange={setContractsPage} disabled={sectionLoading} />
         </section>
       )}
@@ -2579,13 +2579,13 @@ export const AgentPortal = ({
       {section === "advances" && (
         <section className={styles.section}>
           <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{t("agentPortal.finances")}</span><h2>{t("agentPortal.advances")}</h2></div></div>
-          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : advances?.results.length ? (
+          {advances?.results.length ? (
             <div className={styles.cardList}>{advances.results.map((advance) => <article className={styles.dataCard} key={advance.id}>
               <div className={styles.cardTitle}><strong>{advance.advanceNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(advance.status)}`}>{getRecordStatus(advance.status, t)}</span></div>
               <p>{formatDate(advance.advanceDate)} · {advance.agent?.code || ""}</p>
               <div className={styles.cardMetrics}><strong>{formatAmd(advance.advancedAmount)}</strong>{advance.repaymentDeadline && <span>{t("agentPortal.dueDate")}: {formatDate(advance.repaymentDeadline)}</span>}</div>
             </article>)}</div>
-          ) : !sectionError && <EmptyState text={t("agentPortal.noAdvances")} />}
+          ) : !sectionLoading && !sectionError && <EmptyState text={t("agentPortal.noAdvances")} />}
           <Pager page={advances} onChange={setAdvancesPage} disabled={sectionLoading} />
         </section>
       )}
@@ -2609,7 +2609,7 @@ export const AgentPortal = ({
             <label>{t("agentPortal.dateFrom")}<input type="date" value={deliveryDateFrom} onChange={(event) => { setDeliveryDateFrom(event.target.value); setDeliveriesPage(1); }} /></label>
             <label>{t("agentPortal.dateTo")}<input type="date" value={deliveryDateTo} onChange={(event) => { setDeliveryDateTo(event.target.value); setDeliveriesPage(1); }} /></label>
           </div>
-          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : deliveries?.results.length ? (
+          {deliveries?.results.length ? (
             <div className={styles.cardList}>{deliveries.results.map((delivery) => <article className={styles.dataCard} key={delivery.id}>
               <div className={styles.cardTitle}><strong>{delivery.deliveryNumber}</strong><span className={`${styles.statusBadge} ${getStatusToneClass(delivery.status, RECORD_STATUS_BY_VALUE)}`}>{getRecordStatus(delivery.status, t)}</span></div>
               <p>{formatDate(delivery.deliveryDate)} · {delivery.netWeightKg} kg</p>
@@ -2656,7 +2656,7 @@ export const AgentPortal = ({
                 </div>
               )}
             </article>)}</div>
-          ) : !sectionError && <EmptyState text={t("agentPortal.noDeliveries")} />}
+          ) : !sectionLoading && !sectionError && <EmptyState text={t("agentPortal.noDeliveries")} />}
           <Pager page={deliveries} onChange={setDeliveriesPage} disabled={sectionLoading} />
         </section>
       )}
@@ -2682,7 +2682,7 @@ export const AgentPortal = ({
           {!sectionLoading && productCreditContracts.length > 0 && !debtContract && (
             <p className={styles.notice}>{t("agentPortal.selectContractPrompt")}</p>
           )}
-          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : productDebt && (
+          {productDebt && (
             <div className={`${styles.metrics} ${styles.debtMetrics}`}>
               <article><span>{t("agentPortal.contractNumber")}</span><strong>{productCreditContracts.find((contract) => contract.id === debtContract)?.contractNumber ?? "—"}</strong></article>
               <article><span>{t("agentPortal.totalAdvanced")}</span><strong>{formatAmd(productDebt.totalAdvancedAmountAmd)}</strong></article>
@@ -3331,7 +3331,7 @@ export const AgentPortal = ({
             <span>{productDirectoryError}</span>
             <Button variant="secondary" size="small" onClick={() => { setProductDirectoryLoaded(false); setRetry((current) => current + 1); }}>{t("agentPortal.retry")}</Button>
           </div>}
-          {sectionLoading ? <PrpServiceLoader ariaLabel={t("agentPortal.loading")} /> : orders?.results.length ? (
+          {orders?.results.length ? (
             <div className={styles.cardList}>{orders.results.map((order) => {
               const status = getRequestStatus(order.status);
               const requestShopId = order.shopId ?? orderDetails[order.id]?.shopId;
@@ -3403,7 +3403,7 @@ export const AgentPortal = ({
                 </div>}
               </article>;
             })}</div>
-          ) : !sectionError && <EmptyState text={t("agentPortal.noRequests")} />}
+          ) : !sectionLoading && !sectionError && <EmptyState text={t("agentPortal.noRequests")} />}
           <Pager page={orders} onChange={setOrdersPage} disabled={sectionLoading} />
         </section>
       )}

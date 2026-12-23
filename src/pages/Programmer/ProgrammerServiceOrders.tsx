@@ -8,7 +8,6 @@ import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu'
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
 import { ConfirmationModal, Textarea } from '@/ui-kit';
-import { PrpServiceLoader } from '@/components/common/PrpServiceLoader';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -64,7 +63,6 @@ export const ProgrammerServiceOrders = ({
   const [orders, setOrders] = useState<ProgrammerServiceOrder[]>([]);
   const [payments, setPayments] = useState<ProgrammerServicePayment[]>([]);
   const [agents, setAgents] = useState<ProgrammerAgentAssignment[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,7 +155,6 @@ export const ProgrammerServiceOrders = ({
 
   const loadOrders = async () => {
     try {
-      setIsLoading(true);
       setError(null);
 
       if (mode === 'agent') {
@@ -186,8 +183,6 @@ export const ProgrammerServiceOrders = ({
       const message = err instanceof Error ? err.message : t('programmerServiceOrders.loadFailed', { defaultValue: 'Failed to load data' });
       setError(message);
       toast.error(message);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -328,10 +323,6 @@ export const ProgrammerServiceOrders = ({
   useEffect(() => {
     void loadOrders();
   }, [notificationRefreshKey]);
-
-  if (isLoading) {
-    return <PrpServiceLoader ariaLabel={t('common.loading')} />;
-  }
 
   // AGENT MODE: Payment Submission Form
   if (mode === 'agent') {
