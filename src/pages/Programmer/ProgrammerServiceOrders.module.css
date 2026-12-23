@@ -544,8 +544,15 @@
   box-shadow: 0 0 22px rgba(34, 211, 238, .12), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 
-.agentTheme .paymentTab span,
-.agentTheme .paymentTabActive span {
+.agentTheme .paymentTabDesktopLabel {
+  display: inline;
+}
+
+.agentTheme .paymentTabMobileLabel {
+  display: none;
+}
+
+.agentTheme .paymentTabCount {
   min-width: 1.35rem;
   padding: .1rem .35rem;
   border-radius: .45rem;
@@ -933,6 +940,7 @@
 .agentTheme .paymentOrderCardFooter strong {
   color: #a56d00;
   font-size: .88rem;
+  white-space: nowrap;
 }
 
 .agentTheme .paymentForm {
@@ -1071,6 +1079,20 @@
     min-height: 2.7rem;
     padding: .55rem .4rem;
     font-size: .74rem;
+  }
+
+  .agentTheme .paymentTabDesktopLabel {
+    display: none;
+  }
+
+  .agentTheme .paymentTabMobileLabel {
+    display: inline;
+  }
+
+  .agentTheme .paymentTabCount {
+    min-width: 1.15rem;
+    padding: .08rem .3rem;
+    font-size: .68rem;
   }
 
   .agentTheme .paymentOrderCard {

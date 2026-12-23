@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { RefreshCw, Send, Check, X, CheckCircle2, Clock3, XCircle, CircleDollarSign, Search, ChevronDown } from 'lucide-react';
+import { RefreshCw, Send, History, Check, X, CheckCircle2, Clock3, XCircle, CircleDollarSign, Search, ChevronDown } from 'lucide-react';
 import { programmerServiceOrdersService } from '@/services/programmerServiceOrders';
 import type { ProgrammerServiceOrder, ProgrammerServicePayment, ProgrammerServicePaymentMethod } from '@/types/programmerServiceOrders';
 import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu';
@@ -389,10 +389,15 @@ export const ProgrammerServiceOrders = ({
           {view === 'payments' && (
             <div className={styles.paymentTabs} role="tablist">
               <button type="button" className={paymentTab === 'submit' ? styles.paymentTabActive : styles.paymentTab} onClick={() => setPaymentTab('submit')}>
-                {t('programmerServiceOrders.submitPayment', { defaultValue: 'Submit payment' })}
+                <Send size={16} aria-hidden="true" />
+                <span className={styles.paymentTabDesktopLabel}>{t('programmerServiceOrders.submitPayment', { defaultValue: 'Submit payment' })}</span>
+                <span className={styles.paymentTabMobileLabel}>{t('programmerServiceOrders.submitPaymentShort', { defaultValue: 'New payment' })}</span>
               </button>
               <button type="button" className={paymentTab === 'history' ? styles.paymentTabActive : styles.paymentTab} onClick={() => setPaymentTab('history')}>
-                {t('programmerServiceOrders.paymentHistory', { defaultValue: 'Payment history' })}<span>{payments.length}</span>
+                <History size={16} aria-hidden="true" />
+                <span className={styles.paymentTabDesktopLabel}>{t('programmerServiceOrders.paymentHistory', { defaultValue: 'Payment history' })}</span>
+                <span className={styles.paymentTabMobileLabel}>{t('programmerServiceOrders.paymentHistoryShort', { defaultValue: 'History' })}</span>
+                <span className={styles.paymentTabCount}>{payments.length}</span>
               </button>
             </div>
           )}
