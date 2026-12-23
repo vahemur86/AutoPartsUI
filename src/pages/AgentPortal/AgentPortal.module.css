@@ -9278,11 +9278,12 @@
   }
 
   .page.programmerAgentPortal .privatePriceValue {
-    display: flex;
-    width: fit-content;
+    display: inline-flex;
+    width: max-content;
     max-width: 100%;
     align-items: center;
     justify-content: flex-start;
+    justify-self: start;
     gap: 6px;
   }
 
@@ -9292,7 +9293,10 @@
   }
 
   .page.programmerAgentPortal .privatePriceValue button {
+    width: 25px;
+    min-width: 25px;
     flex: 0 0 25px;
+    margin: 0;
   }
 
   .page.programmerAgentPortal .mobileNavigation {

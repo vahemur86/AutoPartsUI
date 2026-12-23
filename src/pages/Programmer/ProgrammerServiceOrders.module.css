@@ -111,7 +111,7 @@
   align-content: start;
   gap: .8rem;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .agentTheme .paymentModalFields .formRow {
@@ -993,6 +993,8 @@
   flex-wrap: wrap;
   gap: .4rem;
   margin-top: .45rem;
+  min-height: 2rem;
+  overflow: visible;
 }
 
 .agentTheme .quickPaymentAmounts button {
