@@ -333,9 +333,6 @@ export const ProgrammerServiceOrders = ({
           <section className={styles.panel}>
             <div className={styles.panelHeading}>
               <h3>{t('programmerServiceOrders.serviceOrders', { defaultValue: 'Service Orders' })}</h3>
-              <button type="button" className={styles.iconButton} onClick={() => void loadOrders()}>
-                <RefreshCw size={17} />
-              </button>
             </div>
             <div className={styles.orderList}>
               {orders.map((order) => (

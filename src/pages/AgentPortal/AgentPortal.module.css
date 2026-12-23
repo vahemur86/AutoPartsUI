@@ -9189,6 +9189,18 @@
   box-shadow: 0 4px 0 #c99e2e, 0 14px 28px rgba(180, 142, 35, .18);
 }
 
+.programmerAgentPortal .ecuOrderCard {
+  display: grid;
+  gap: 9px;
+}
+
+.programmerAgentPortal .ecuOrderCard .cardTitle strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .programmerAgentPortal .sectionDescription { margin: 6px 0 0; color: #806b35; font-size: 12px; line-height: 1.5; }
 .programmerAgentPortal .earningsSection { overflow: hidden; }
 .programmerAgentPortal .earningsHero { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; border: 1px solid rgba(201, 158, 46, .42); border-radius: 14px; padding: 18px; background: linear-gradient(120deg, #fffdf3, #fff2bd); box-shadow: inset 0 1px rgba(255, 255, 255, .9), 0 10px 24px rgba(180, 142, 35, .12); }
@@ -9233,11 +9245,54 @@
   .programmerAgentPortal .agentSellingPriceEditor input { flex-basis: auto; }
   .programmerAgentPortal .publicEcuPricesGrid { grid-template-columns: minmax(0, 1fr); }
   .programmerAgentPortal .earningsHero { padding: 14px; }
+  .programmerAgentPortal .ecuOrderCard {
+    gap: 7px;
+    padding: 10px;
+    border-radius: 11px;
+  }
+  .programmerAgentPortal .ecuOrderCard .contractTerms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0;
+  }
+  .programmerAgentPortal .ecuOrderCard .contractTerms > div {
+    min-height: 0;
+    padding: 6px 7px;
+  }
+  .programmerAgentPortal .ecuOrderCard .contractTerms > div:nth-child(3),
+  .programmerAgentPortal .ecuOrderCard .contractTerms > div:nth-child(4) {
+    display: none;
+  }
+  .programmerAgentPortal .ecuOrderCard .agentSellingPriceSummary {
+    margin-top: 0;
+    padding: 7px 8px;
+  }
+  .programmerAgentPortal .ecuOrderCard > button:last-child {
+    width: 100%;
+  }
 }
 
 @media (max-width: 767px) {
   .page.programmerAgentPortal {
     padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .page.programmerAgentPortal .privatePriceValue {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .page.programmerAgentPortal .privatePriceValue span {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .page.programmerAgentPortal .privatePriceValue button {
+    flex: 0 0 25px;
   }
 
   .page.programmerAgentPortal .mobileNavigation {

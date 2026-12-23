@@ -2365,7 +2365,7 @@ export const AgentPortal = ({
                 const agentPriceDraft = ecuAgentPriceDrafts[agentPriceKey] ?? (configuredAgentPrice?.sellingPrice == null ? "" : String(configuredAgentPrice.sellingPrice));
                 const isProgrammerPriceRevealed = revealedProgrammerPriceKeys.has(agentPriceKey);
                 return (
-                  <article className={styles.dataCard} key={item.id}>
+                  <article className={`${styles.dataCard} ${styles.ecuOrderCard}`} key={item.id}>
                     <div className={styles.cardTitle}>
                       <strong>{item.ecuManufacturer} {item.ecuModel}</strong>
                     </div>
