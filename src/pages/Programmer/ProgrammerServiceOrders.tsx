@@ -7,7 +7,7 @@ import type { ProgrammerServiceOrder, ProgrammerServicePayment, ProgrammerServic
 import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu';
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
-import { ConfirmationModal, Textarea } from '@/ui-kit';
+import { ConfirmationModal, Select, Textarea } from '@/ui-kit';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -42,6 +42,7 @@ export const ProgrammerServiceOrders = ({
   notificationRefreshKey,
   serviceCatalog = [],
   pricingCatalog = [],
+  initialAgentId,
 }: Props) => {
   const { t } = useTranslation();
 
@@ -83,6 +84,11 @@ export const ProgrammerServiceOrders = ({
   const [programmerPaymentTab, setProgrammerPaymentTab] = useState<'pending' | 'confirmed' | 'rejected'>('pending');
   const [rejectionPaymentId, setRejectionPaymentId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [createServiceId, setCreateServiceId] = useState('');
+
+  useEffect(() => {
+    if (mode === 'programmer' && initialAgentId) setCreateServiceId('');
+  }, [initialAgentId, mode]);
 
   const getOrderStatusLabel = (status: number): string => {
     switch (status) {
@@ -248,6 +254,26 @@ export const ProgrammerServiceOrders = ({
        setIsSubmitting(false);
      }
    };
+
+  const handleCreateServiceOrder = async () => {
+    const vehicleEcuServiceId = Number(createServiceId);
+    if (!initialAgentId || !Number.isInteger(vehicleEcuServiceId) || vehicleEcuServiceId <= 0) {
+      toast.error(t('programmerServiceOrders.selectServiceValidation', { defaultValue: 'Select an agent service before creating the order.' }));
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await programmerServiceOrdersService.createForProgrammerAgent(initialAgentId, vehicleEcuServiceId);
+      setCreateServiceId('');
+      toast.success(t('programmerServiceOrders.orderCreated', { defaultValue: 'Service order created.' }));
+      await loadOrders();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('programmerServiceOrders.orderCreateFailed', { defaultValue: 'Failed to create service order.' }));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
    const handleConfirmPayment = async (paymentId: string) => {
      try {
@@ -808,6 +834,27 @@ export const ProgrammerServiceOrders = ({
               <RefreshCw size={17} />
             </button>
           </div>
+
+            {initialAgentId && (
+             <div className={styles.orderComposer}>
+               <Select
+                 label={t('programmerServiceOrders.service', { defaultValue: 'Service' })}
+                 value={createServiceId}
+                 onChange={(event) => setCreateServiceId(event.target.value)}
+                 disabled={isSubmitting || !serviceCatalog.length}
+               >
+                 <option value="">{t('common.select', { defaultValue: 'Select' })}</option>
+                 {serviceCatalog.filter((service) => service.isActive && service.approvalStatus === 1).map((service) => (
+                   <option key={service.id} value={service.id}>
+                     {service.vehicleName} · {service.ecuManufacturer} {service.ecuModel} · {service.serviceName}
+                   </option>
+                 ))}
+               </Select>
+               <button type="button" className={styles.buttonPrimary} onClick={() => void handleCreateServiceOrder()} disabled={isSubmitting || !createServiceId}>
+                 {t('programmerServiceOrders.createOrder', { defaultValue: 'Create order' })}
+               </button>
+             </div>
+           )}
 
           <div className={styles.orderSummaryGrid}>
             <article><span>{t('programmerServiceOrders.totalOrders', { defaultValue: 'Total' })}</span><strong>{programmerOrderStats.all}</strong></article>

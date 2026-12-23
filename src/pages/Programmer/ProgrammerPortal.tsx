@@ -1693,7 +1693,7 @@ export const ProgrammerPortal = () => {
               onSearchChange={setEcuAgentSearch}
               onCreate={() => setIsAgentCreateOpen(true)}
               onViewOrders={(agent) => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(false); setAgentOrderStatus("All"); navigateToSection("agentOrders"); }}
-              onCreateOrder={(agent) => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); setIsOrderComposerOpen(true); navigateToSection("shopOrders"); }}
+              onCreateOrder={(agent) => { setOrderAgentId(agent.agentId); setOrderRequestPage(1); navigateToSection("agentOrders"); }}
               onEdit={(agent) => { setEditingEcuAgent(agent); setEditEcuAgentFirstName(agent.firstName ?? ""); setEditEcuAgentLastName(agent.lastName ?? ""); setEditEcuAgentPhone(agent.phone ?? ""); setEditEcuAgentEmail(agent.email ?? ""); setEditEcuAgentTypeId(agent.programmerAgentTypeId ?? ""); }}
                onViewTypePrices={(agent) => { if (agent.programmerAgentTypeId) { setSelectedProgrammerAgentTypeId(agent.programmerAgentTypeId); setPricingWorkspaceTab("agentTypes"); navigateToSection("pricing"); } }}
             />

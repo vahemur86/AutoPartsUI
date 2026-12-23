@@ -2334,6 +2334,18 @@
   margin-bottom: 1rem;
 }
 
+.programmerTheme .orderComposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .7rem;
+  margin-bottom: 1rem;
+  padding: .8rem;
+  border: 1px solid rgba(196, 169, 106, .2);
+  border-radius: .7rem;
+  background: rgba(13, 18, 14, .42);
+}
+
 .programmerTheme .orderSearchField,
 .programmerTheme .orderDateField {
   display: grid;
