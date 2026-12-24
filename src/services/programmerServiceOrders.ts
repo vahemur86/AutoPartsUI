@@ -103,11 +103,14 @@ export const programmerServiceOrdersService = {
   }): Promise<ProgrammerServicePayment> =>
     (await api.post<ProgrammerServicePayment>("/agent-portal/ecu/payments", payment)).data,
 
-  createForProgrammerAgent: async (agentId: string | null, vehicleEcuServiceId: number): Promise<ProgrammerServiceOrder> =>
-    (await api.post<ProgrammerServiceOrder>("/programmer-portal/service-orders", { agentId, vehicleEcuServiceId })).data,
+  createForProgrammerAgent: async (agentId: string | null, vehicleEcuServiceId: number, vinCode: string): Promise<ProgrammerServiceOrder> =>
+    (await api.post<ProgrammerServiceOrder>("/programmer-portal/service-orders", { agentId, vehicleEcuServiceId, vinCode })).data,
 
-  createForAgentProgrammer: async (programmerUserId: number, vehicleEcuServiceId: number, agentSellingPrice: number): Promise<ProgrammerServiceOrder> =>
-    (await api.post<ProgrammerServiceOrder>("/agent-portal/ecu/orders", { programmerUserId, vehicleEcuServiceId, agentSellingPrice })).data,
+  createForAgentProgrammer: async (programmerUserId: number, vehicleEcuServiceId: number, agentSellingPrice: number, vinCode: string): Promise<ProgrammerServiceOrder> =>
+    (await api.post<ProgrammerServiceOrder>("/agent-portal/ecu/orders", { programmerUserId, vehicleEcuServiceId, agentSellingPrice, vinCode })).data,
+
+  updateVin: async (orderId: string, vinCode: string, mode: "programmer" | "agent"): Promise<ProgrammerServiceOrder> =>
+    (await api.put<ProgrammerServiceOrder>(`${mode === "programmer" ? "/programmer-portal/service-orders" : "/agent-portal/ecu/orders"}/${encodeURIComponent(orderId)}/vin`, { vinCode })).data,
 
   updateAgentSellingPrice: async (orderId: string, sellingPrice: number): Promise<ProgrammerServiceOrder> =>
     (await api.put<ProgrammerServiceOrder>(`/agent-portal/ecu/orders/${encodeURIComponent(orderId)}/selling-price`, { sellingPrice })).data,

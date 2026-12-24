@@ -9194,6 +9194,18 @@
   gap: 9px;
 }
 
+.programmerAgentPortal .ecuOrderCreationControls {
+  display: flex;
+  align-items: end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.programmerAgentPortal .ecuOrderCreationControls > :first-child {
+  min-width: min(100%, 240px);
+  flex: 1 1 240px;
+}
+
 .programmerAgentPortal .ecuOrderCard .cardTitle strong {
   display: block;
   overflow: hidden;

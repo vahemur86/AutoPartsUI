@@ -683,6 +683,7 @@ export const AgentPortal = ({
   const [ecuEarningsLoading, setEcuEarningsLoading] = useState(false);
   const [ecuEarningsError, setEcuEarningsError] = useState("");
   const [creatingEcuOrderId, setCreatingEcuOrderId] = useState<number | null>(null);
+  const [ecuOrderVinDrafts, setEcuOrderVinDrafts] = useState<Record<number, string>>({});
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryLoadedAt, setSummaryLoadedAt] = useState<Date | null>(null);
   const financialSummaryRequestId = useRef(0);
@@ -949,9 +950,14 @@ export const AgentPortal = ({
       toast.error(t("agentPortal.programmerAgent.setPriceBeforeOrder"));
       return;
     }
-    setCreatingEcuOrderId(item.id);
     try {
-      await programmerServiceOrdersService.createForAgentProgrammer(item.programmerUserId, item.vehicleEcuServiceId, agentPrice);
+      const vinCode = (ecuOrderVinDrafts[item.id] ?? "").trim();
+      if (!vinCode) {
+        toast.error(t("programmerServiceOrders.vinRequired", { defaultValue: "Enter the vehicle VIN before creating the order." }));
+        return;
+      }
+      setCreatingEcuOrderId(item.id);
+      await programmerServiceOrdersService.createForAgentProgrammer(item.programmerUserId, item.vehicleEcuServiceId, agentPrice, vinCode);
       toast.success(t("programmerServiceOrders.orderCreated", { defaultValue: "Order created successfully." }));
       setEcuOrderRefreshKey((current) => current + 1);
       navigateToSection("ecuOrders");
@@ -2398,14 +2404,22 @@ export const AgentPortal = ({
                      </div>}
                     {item.rejectionReason && <p>{item.rejectionReason}</p>}
                     {item.status === 1 && item.isActive && (
-                      <Button
-                        variant="primary"
-                        size="small"
-                        onClick={() => void createEcuOrder(item)}
-                         disabled={creatingEcuOrderId !== null}
-                      >
-                        {creatingEcuOrderId === item.id ? t("agentPortal.loading") : configuredAgentPrice?.sellingPrice == null ? t("agentPortal.programmerAgent.setPriceFirst") : t("programmerServiceOrders.createOrder", { defaultValue: "Create order" })}
-                      </Button>
+                       <div className={styles.ecuOrderCreationControls}>
+                         <TextField
+                           label={t("programmerServiceOrders.vinCode", { defaultValue: "VIN code" })}
+                           value={ecuOrderVinDrafts[item.id] ?? ""}
+                           onChange={(event) => setEcuOrderVinDrafts((current) => ({ ...current, [item.id]: event.target.value.toUpperCase() }))}
+                           placeholder={t("programmerServiceOrders.vinPlaceholder", { defaultValue: "Enter VIN code" })}
+                         />
+                         <Button
+                           variant="primary"
+                           size="small"
+                           onClick={() => void createEcuOrder(item)}
+                           disabled={creatingEcuOrderId !== null}
+                         >
+                           {creatingEcuOrderId === item.id ? t("agentPortal.loading") : configuredAgentPrice?.sellingPrice == null ? t("agentPortal.programmerAgent.setPriceFirst") : t("programmerServiceOrders.createOrder", { defaultValue: "Create order" })}
+                         </Button>
+                       </div>
                     )}
                   </article>
                 );

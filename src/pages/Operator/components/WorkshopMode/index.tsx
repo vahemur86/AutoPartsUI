@@ -42,6 +42,7 @@ interface WorkshopModeProps {
   operatorName?: string;
   cashRegisterName?: string;
   onSubmit: (payload: {
+    vehicleDefinitionId: number;
     vehicleBrandId: number;
     vehicleModelId: number;
     vehicleYear: number;
@@ -1177,6 +1178,7 @@ export const WorkshopMode = ({
     }
 
     const estimate = await onSubmit({
+      vehicleDefinitionId: selectedTemplate.id,
       vehicleBrandId: selectedTemplate.brandId,
       vehicleModelId: selectedTemplate.modelId,
       vehicleYear: selectedTemplate.year,

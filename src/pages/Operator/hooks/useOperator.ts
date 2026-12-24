@@ -660,6 +660,7 @@ export const useOperator = () => {
   };
 
   const handleSubmitWorkshopOrder = async (payload: {
+    vehicleDefinitionId: number;
     vehicleBrandId: number;
     vehicleModelId: number;
     vehicleYear: number;
@@ -708,7 +709,7 @@ export const useOperator = () => {
         vehicleBrandId: Number(payload.vehicleBrandId),
         vehicleModelId: Number(payload.vehicleModelId),
         vehicleYear: Number(payload.vehicleYear),
-        vehicleDefinitionId: 0,
+        vehicleDefinitionId: Number(payload.vehicleDefinitionId),
         vehicleFuelTypeId: Number(payload.vehicleFuelTypeId),
         vehicleEngineId: Number(payload.vehicleEngineId),
         location: payload.location,

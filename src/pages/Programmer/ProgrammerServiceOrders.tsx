@@ -7,7 +7,7 @@ import type { ProgrammerServiceOrder, ProgrammerServicePayment, ProgrammerServic
 import type { EcuProgrammerPricingDto, VehicleEcuServiceDto } from '@/types/ecu';
 import { programmerAgentAssignmentsService } from '@/services/programmerAgentAssignments';
 import type { ProgrammerAgentAssignment } from '@/services/programmerAgentAssignments';
-import { ConfirmationModal, Select, Textarea } from '@/ui-kit';
+import { ConfirmationModal, Select, Textarea, TextField } from '@/ui-kit';
 
 import styles from './ProgrammerServiceOrders.module.css';
 
@@ -85,9 +85,17 @@ export const ProgrammerServiceOrders = ({
   const [rejectionPaymentId, setRejectionPaymentId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [createServiceId, setCreateServiceId] = useState('');
+  const [createAgentId, setCreateAgentId] = useState(initialAgentId ?? '');
+  const [createVinCode, setCreateVinCode] = useState('');
+  const [editingVinOrderId, setEditingVinOrderId] = useState<string | null>(null);
+  const [vinDraft, setVinDraft] = useState('');
 
   useEffect(() => {
-    if (mode === 'programmer' && initialAgentId) setCreateServiceId('');
+    if (mode === 'programmer') {
+      setCreateAgentId(initialAgentId ?? '');
+      setCreateServiceId('');
+      setCreateVinCode('');
+    }
   }, [initialAgentId, mode]);
 
   const getOrderStatusLabel = (status: number): string => {
@@ -166,10 +174,10 @@ export const ProgrammerServiceOrders = ({
       if (mode === 'agent') {
         // Agent: Load orders for payment submission
         const [data, paymentsData] = await Promise.all([
-          programmerServiceOrdersService.getForAgent(),
+          programmerServiceOrdersService.getAllForAgent(),
           view === 'payments' ? programmerServiceOrdersService.getAgentPayments() : Promise.resolve([]),
         ]);
-        setOrders(data.results);
+        setOrders(data);
         setPayments(paymentsData);
       } else {
         // Programmer: Load service orders and payments for confirmation/history
@@ -258,15 +266,17 @@ export const ProgrammerServiceOrders = ({
 
   const handleCreateServiceOrder = async () => {
     const vehicleEcuServiceId = Number(createServiceId);
-    if (!initialAgentId || !Number.isInteger(vehicleEcuServiceId) || vehicleEcuServiceId <= 0) {
-      toast.error(t('programmerServiceOrders.selectServiceValidation', { defaultValue: 'Select an agent service before creating the order.' }));
+    const vinCode = createVinCode.trim().toUpperCase();
+    if (!Number.isInteger(vehicleEcuServiceId) || vehicleEcuServiceId <= 0 || !vinCode) {
+      toast.error(t('programmerServiceOrders.createOrderValidation', { defaultValue: 'Select a service and enter the vehicle VIN before creating the order.' }));
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await programmerServiceOrdersService.createForProgrammerAgent(initialAgentId, vehicleEcuServiceId);
+      await programmerServiceOrdersService.createForProgrammerAgent(createAgentId || null, vehicleEcuServiceId, vinCode);
       setCreateServiceId('');
+      setCreateVinCode('');
       toast.success(t('programmerServiceOrders.orderCreated', { defaultValue: 'Service order created.' }));
       await loadOrders();
     } catch (err) {
@@ -289,6 +299,26 @@ export const ProgrammerServiceOrders = ({
        setIsSubmitting(false);
      }
    };
+
+  const handleUpdateVin = async (orderId: string) => {
+    const vinCode = vinDraft.trim().toUpperCase();
+    if (!vinCode) {
+      toast.error(t('programmerServiceOrders.vinRequired', { defaultValue: 'Enter the vehicle VIN.' }));
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      await programmerServiceOrdersService.updateVin(orderId, vinCode, mode);
+      setEditingVinOrderId(null);
+      setVinDraft('');
+      toast.success(t('programmerServiceOrders.vinUpdated', { defaultValue: 'VIN updated.' }));
+      await loadOrders();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('programmerServiceOrders.vinUpdateFailed', { defaultValue: 'Failed to update VIN.' }));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
     const handleRejectPayment = (paymentId: string) => {
       setRejectionPaymentId(paymentId);
@@ -329,7 +359,7 @@ export const ProgrammerServiceOrders = ({
       const vehicleName = order.vehicleName || service?.vehicleName || '';
       const ecuName = order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : '');
       const programmerName = order.programmerName || programmerNames.get(`${order.vehicleEcuServiceId}:${order.programmerUserId}`) || t('programmerServiceOrders.unknownProgrammer', { defaultValue: 'Programmer not specified' });
-      const searchable = `${serviceName} ${vehicleName} ${ecuName} ${programmerName}`.toLocaleLowerCase();
+       const searchable = `${serviceName} ${vehicleName} ${ecuName} ${programmerName} ${order.vinCode ?? ''}`.toLocaleLowerCase();
       const createdAt = new Date(order.createdAt);
       const matchesStatus = programmerOrderFilter === 'all'
         || (programmerOrderFilter === 'new' && order.status === 0)
@@ -338,6 +368,15 @@ export const ProgrammerServiceOrders = ({
       return matchesStatus && (!query || searchable.includes(query)) && (!from || createdAt >= from) && (!to || createdAt <= to);
     });
   }, [orders, programmerOrderDateFrom, programmerOrderDateTo, programmerOrderFilter, programmerOrderSearch, programmerNames, serviceDetails]);
+
+  const filteredAgentOrders = useMemo(() => {
+    const query = programmerOrderSearch.trim().toLocaleLowerCase();
+    return orders.filter((order) => {
+      const service = serviceDetails.get(order.vehicleEcuServiceId);
+      const searchable = `${order.serviceName || service?.serviceName || ''} ${order.vehicleName || service?.vehicleName || ''} ${order.ecuName || ''} ${order.programmerName || ''} ${order.vinCode ?? ''}`.toLocaleLowerCase();
+      return !query || searchable.includes(query);
+    });
+  }, [orders, programmerOrderSearch, serviceDetails]);
 
   const programmerOrderPageSize = 10;
   const programmerOrderPageCount = Math.max(1, Math.ceil(filteredProgrammerOrders.length / programmerOrderPageSize));
@@ -361,8 +400,12 @@ export const ProgrammerServiceOrders = ({
             <div className={styles.panelHeading}>
               <h3>{t('programmerServiceOrders.serviceOrders', { defaultValue: 'Service Orders' })}</h3>
             </div>
+            <label className={styles.orderSearchField}>
+              <span>{t('programmerServiceOrders.searchOrders', { defaultValue: 'Search orders' })}</span>
+              <div><Search size={16} aria-hidden="true" /><input value={programmerOrderSearch} onChange={(event) => setProgrammerOrderSearch(event.target.value)} placeholder={t('programmerServiceOrders.searchOrdersPlaceholder', { defaultValue: 'Vehicle, ECU, service or VIN' })} /></div>
+            </label>
             <div className={styles.orderList}>
-              {orders.map((order) => (
+              {filteredAgentOrders.map((order) => (
                 <article className={styles.orderCard} data-order-status={order.status} key={order.id}>
                   {(() => {
                     const service = serviceDetails.get(order.vehicleEcuServiceId);
@@ -382,6 +425,7 @@ export const ProgrammerServiceOrders = ({
                     <div><dt>{t('programmerServiceOrders.service', { defaultValue: 'Service' })}</dt><dd>{serviceName}</dd></div>
                      <div><dt>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</dt><dd>{order.vehicleName || service?.vehicleName || '—'}</dd></div>
                      <div><dt>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</dt><dd>{order.ecuName || (service ? `${service.ecuManufacturer} ${service.ecuModel}` : '—')}</dd></div>
+                     <div><dt>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}</dt><dd>{order.vinCode || '—'}</dd></div>
                     <div><dt>{t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })}</dt><dd>{money(order.programmerPriceSnapshot)}</dd></div>
                     <div><dt>{t('programmerServiceOrders.agentPrice', { defaultValue: 'Agent selling price' })}</dt><dd>{money(order.sellingPriceSnapshot)}</dd></div>
                     <div><dt>{t('programmerServiceOrders.balance', { defaultValue: 'Balance' })}</dt><dd>{money(order.balanceAmd)}</dd></div>
@@ -389,9 +433,20 @@ export const ProgrammerServiceOrders = ({
                       </>
                     );
                   })()}
+                   {editingVinOrderId === order.id ? (
+                     <div className={styles.vinEditRow}>
+                       <TextField label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })} value={vinDraft} onChange={(event) => setVinDraft(event.target.value.toUpperCase())} />
+                       <button type="button" className={styles.buttonPrimary} onClick={() => void handleUpdateVin(order.id)} disabled={isSubmitting}>{t('common.save', { defaultValue: 'Save' })}</button>
+                       <button type="button" className={styles.buttonSecondary} onClick={() => setEditingVinOrderId(null)} disabled={isSubmitting}>{t('common.cancel', { defaultValue: 'Cancel' })}</button>
+                     </div>
+                   ) : (
+                     <button type="button" className={styles.textActionButton} onClick={() => { setEditingVinOrderId(order.id); setVinDraft(order.vinCode ?? ''); }} disabled={isSubmitting}>
+                       {t('programmerServiceOrders.editVin', { defaultValue: 'Edit VIN' })}
+                     </button>
+                   )}
                 </article>
               ))}
-              {!orders.length && <p className={styles.emptyState}>{t('programmerServiceOrders.noOrders', { defaultValue: 'No orders.' })}</p>}
+              {!filteredAgentOrders.length && <p className={styles.emptyState}>{t('programmerServiceOrders.noOrders', { defaultValue: 'No orders.' })}</p>}
             </div>
           </section>
         </div>
@@ -523,6 +578,7 @@ export const ProgrammerServiceOrders = ({
                             <div><strong>{t('programmerServiceOrders.service')}:</strong> {serviceName}</div>
                             <div><strong>{t('programmerServiceOrders.vehicle')}:</strong> {vehicleName}</div>
                             <div><strong>{t('programmerServiceOrders.ecu')}:</strong> {ecuName}</div>
+                             <div><strong>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}:</strong> {order.vinCode || '—'}</div>
                             <div><strong>{t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}:</strong> {programmerName}</div>
                             <div><strong>{t('programmerServiceOrders.createdDate', { defaultValue: 'Created date' })}:</strong> {new Date(order.createdAt).toLocaleDateString()}</div>
                             <div><strong>{t('programmerServiceOrders.programmerPrice')}:</strong> {money(order.programmerPriceSnapshot)}</div>
@@ -836,26 +892,44 @@ export const ProgrammerServiceOrders = ({
             </button>
           </div>
 
-            {initialAgentId && (
-             <div className={styles.orderComposer}>
-               <Select
-                 label={t('programmerServiceOrders.service', { defaultValue: 'Service' })}
-                 value={createServiceId}
-                 onChange={(event) => setCreateServiceId(event.target.value)}
-                 disabled={isSubmitting || !serviceCatalog.length}
-               >
-                 <option value="">{t('common.select', { defaultValue: 'Select' })}</option>
-                 {serviceCatalog.filter((service) => service.isActive && service.approvalStatus === 1).map((service) => (
-                   <option key={service.id} value={service.id}>
-                     {service.vehicleName} · {service.ecuManufacturer} {service.ecuModel} · {service.serviceName}
-                   </option>
-                 ))}
-               </Select>
-               <button type="button" className={styles.buttonPrimary} onClick={() => void handleCreateServiceOrder()} disabled={isSubmitting || !createServiceId}>
-                 {t('programmerServiceOrders.createOrder', { defaultValue: 'Create order' })}
-               </button>
-             </div>
-           )}
+            <div className={styles.orderComposer}>
+              <Select
+                label={t('programmerServiceOrders.orderFor', { defaultValue: 'Order for' })}
+                value={createAgentId}
+                onChange={(event) => setCreateAgentId(event.target.value)}
+                disabled={isSubmitting}
+              >
+                <option value="">{t('programmerServiceOrders.myself', { defaultValue: 'Myself' })}</option>
+                {agents.filter((agent) => agent.isActive).map((agent) => (
+                  <option key={agent.agentId} value={agent.agentId}>
+                    {`${agent.firstName ?? ''} ${agent.lastName ?? ''}`.trim() || agent.agentCode}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label={t('programmerServiceOrders.service', { defaultValue: 'Service' })}
+                value={createServiceId}
+                onChange={(event) => setCreateServiceId(event.target.value)}
+                disabled={isSubmitting || !serviceCatalog.length}
+              >
+                <option value="">{t('common.select', { defaultValue: 'Select' })}</option>
+                {serviceCatalog.filter((service) => service.isActive && service.approvalStatus === 1).map((service) => (
+                  <option key={service.id} value={service.id}>
+                    {service.vehicleName} · {service.ecuManufacturer} {service.ecuModel} · {service.serviceName}
+                  </option>
+                ))}
+              </Select>
+              <TextField
+                label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}
+                value={createVinCode}
+                onChange={(event) => setCreateVinCode(event.target.value.toUpperCase())}
+                placeholder={t('programmerServiceOrders.vinPlaceholder', { defaultValue: 'Enter VIN code' })}
+                disabled={isSubmitting}
+              />
+              <button type="button" className={styles.buttonPrimary} onClick={() => void handleCreateServiceOrder()} disabled={isSubmitting || !createServiceId || !createVinCode.trim()}>
+                {t('programmerServiceOrders.createOrder', { defaultValue: 'Create order' })}
+              </button>
+            </div>
 
           <div className={styles.orderSummaryGrid}>
             <article><span>{t('programmerServiceOrders.totalOrders', { defaultValue: 'Total' })}</span><strong>{programmerOrderStats.all}</strong></article>
@@ -894,6 +968,7 @@ export const ProgrammerServiceOrders = ({
                   <th>{t('programmerServiceOrders.service', { defaultValue: 'Service' })}</th>
                   <th>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</th>
                   <th>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</th>
+                   <th>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN' })}</th>
                   <th>{t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}</th>
                   <th>{t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })}</th>
                   <th>{t('programmerServiceOrders.agentPrice', { defaultValue: 'Selling price' })}</th>
@@ -916,6 +991,7 @@ export const ProgrammerServiceOrders = ({
                         <td data-label={t('programmerServiceOrders.service', { defaultValue: 'Service' })}><strong>{serviceName}</strong></td>
                         <td data-label={t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}>{vehicleName}</td>
                         <td data-label={t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}>{ecuName}</td>
+                         <td data-label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN' })}>{order.vinCode}</td>
                         <td data-label={t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}>{programmerName}</td>
                         <td data-label={t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })} className={styles.orderTablePrice}>{money(order.programmerPriceSnapshot)}</td>
                         <td data-label={t('programmerServiceOrders.agentPrice', { defaultValue: 'Selling price' })} className={styles.orderTablePrice}>{money(order.sellingPriceSnapshot)}</td>
@@ -929,13 +1005,25 @@ export const ProgrammerServiceOrders = ({
                           </div>
                         </td>
                       </tr>
-                      {isExpanded && <tr className={styles.orderDetailsTableRow}><td colSpan={9}><div className={styles.orderDetailsPanel}>
+                       {isExpanded && <tr className={styles.orderDetailsTableRow}><td colSpan={10}><div className={styles.orderDetailsPanel}>
                          <div><span>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}</span><strong>{order.agentName || order.agentCode || order.agentId || '—'}</strong></div>
                         <div><span>{t('programmerServiceOrders.service', { defaultValue: 'Service' })}</span><strong>{serviceName}</strong></div>
                         <div><span>{t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}</span><strong>{vehicleName}</strong></div>
                         <div><span>{t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}</span><strong>{ecuName}</strong></div>
+                         <div><span>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}</span><strong>{order.vinCode || '—'}</strong></div>
                         <div><span>{t('programmerServiceOrders.balance', { defaultValue: 'Balance' })}</span><strong>{money(order.balanceAmd)}</strong></div>
                         {order.notes && <div><span>{t('programmerServiceOrders.notes', { defaultValue: 'Notes' })}</span><strong>{order.notes}</strong></div>}
+                         {editingVinOrderId === order.id ? (
+                           <div className={styles.vinEditRow}>
+                             <TextField label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })} value={vinDraft} onChange={(event) => setVinDraft(event.target.value.toUpperCase())} />
+                             <button type="button" className={styles.buttonPrimary} onClick={() => void handleUpdateVin(order.id)} disabled={isSubmitting}>{t('common.save', { defaultValue: 'Save' })}</button>
+                             <button type="button" className={styles.buttonSecondary} onClick={() => setEditingVinOrderId(null)} disabled={isSubmitting}>{t('common.cancel', { defaultValue: 'Cancel' })}</button>
+                           </div>
+                         ) : (
+                       <button type="button" className={styles.textActionButton} onClick={() => { setEditingVinOrderId(order.id); setVinDraft(order.vinCode ?? ''); }} disabled={isSubmitting}>
+                             {t('programmerServiceOrders.editVin', { defaultValue: 'Edit VIN' })}
+                           </button>
+                         )}
                       </div></td></tr>}
                     </Fragment>
                   );

@@ -42,6 +42,7 @@ export interface ProgrammerServiceOrder {
   agentCode: string | null;
   programmerAgentTypeId: string | null;
   vehicleEcuServiceId: number;
+  vinCode: string | null;
   serviceName: string | null;
   vehicleName: string | null;
   ecuName: string | null;
