@@ -1227,6 +1227,7 @@ export const ProgrammerPortal = () => {
     { id: "submissions", label: t("programmerPortal.nav.submissions"), icon: BriefcaseBusiness },
     { id: "report", label: t("programmerPortal.nav.report"), icon: BarChart3 },
   ];
+  const mobileNavItems = navItems.filter(({ id }) => ["overview", "ecu", "pricing", "agents", "agentOrders"].includes(id));
 
   const activeAgentTypePrices = typePrices.filter((price) => price.isActive);
   const agentTypePricesForDisplay = typePrices;
@@ -1873,7 +1874,7 @@ export const ProgrammerPortal = () => {
       </div>
 
       <nav className={styles.mobileNavigation} aria-label={t("programmerPortal.navigation")}>
-        {navItems.map(({ id, label, icon: Icon }) => (
+        {mobileNavItems.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" className={activeSection === id ? styles.mobileNavActive : ""} onClick={() => navigateToSection(id)}>
             <Icon size={19} /><span>{label}</span>
           </button>
