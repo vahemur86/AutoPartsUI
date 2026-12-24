@@ -33,6 +33,17 @@ import type { VehicleServiceTemplateItem } from "@/types/settings";
 import type { ShopProductItem } from "@/types/warehouses/warehouseProduct";
 import { isProgrammingServiceCategory } from "@/constants/serviceCategories";
 import { getReferralPersons, type ReferralPersonDto } from "@/services/referralPersons";
+import { getVehicleEcuServices } from "@/services/ecu";
+import {
+  getFilteredVehicleDefinitionLookups,
+  getVehicleDefinitionLookups,
+  searchVehicleDefinitions,
+} from "@/services/settings/programmingPricing";
+import { ProgrammerEcuVehicleStep } from "@/pages/Programmer/sections/ProgrammerEcuVehicleStep";
+import type {
+  VehicleDefinitionLookups,
+  VehicleDefinitionSearchItem,
+} from "@/types/settings";
 
 interface WorkshopModeProps {
   vehicleTemplates: VehicleServiceTemplateItem[];
@@ -163,6 +174,7 @@ export const WorkshopMode = ({
     NormalizedTemplate["items"] | null
   >(null);
   const [isProgrammingServicesLoading, setIsProgrammingServicesLoading] = useState(false);
+  const [resolvedVehicleDefinitionId, setResolvedVehicleDefinitionId] = useState(0);
   const [isOnDutyLoading, setIsOnDutyLoading] = useState(false);
   const [hasCalculated, setHasCalculated] = useState(false);
   const [createdEstimate, setCreatedEstimate] = useState<{
@@ -170,6 +182,27 @@ export const WorkshopMode = ({
     estimateNumber: string;
   } | null>(null);
   const [isOrderSuccessOpen, setIsOrderSuccessOpen] = useState(false);
+  const [vehicleLookups, setVehicleLookups] = useState<VehicleDefinitionLookups>({
+    brands: [], models: [], trimNames: [], fuelTypes: [], engines: [], markets: [], driveTypes: [], years: [],
+  });
+  const [vehicleSearchText, setVehicleSearchText] = useState("");
+  const [vehicleFiltersOpen, setVehicleFiltersOpen] = useState(true);
+  const [vehicleSearchResults, setVehicleSearchResults] = useState<VehicleDefinitionSearchItem[]>([]);
+  const [selectedVehicle, setSelectedVehicle] = useState<VehicleDefinitionSearchItem | null>(null);
+  const [vehicleResultPage, setVehicleResultPage] = useState(1);
+  const [vehicleTotalItems, setVehicleTotalItems] = useState(0);
+  const [isVehicleSearchLoading, setIsVehicleSearchLoading] = useState(false);
+  const [vehicleLookupLoading, setVehicleLookupLoading] = useState(false);
+  const [vehicleBrandIds, setVehicleBrandIds] = useState<string[]>([]);
+  const [vehicleModelIds, setVehicleModelIds] = useState<string[]>([]);
+  const [vehicleTrimIds, setVehicleTrimIds] = useState<string[]>([]);
+  const [vehicleFuelIds, setVehicleFuelIds] = useState<string[]>([]);
+  const [vehicleEngineIds, setVehicleEngineIds] = useState<string[]>([]);
+  const [vehicleMarketIds, setVehicleMarketIds] = useState<string[]>([]);
+  const [vehicleDriveIds, setVehicleDriveIds] = useState<string[]>([]);
+  const [vehicleYears, setVehicleYears] = useState<string[]>([]);
+  const [vehicleHpMin, setVehicleHpMin] = useState("");
+  const [vehicleHpMax, setVehicleHpMax] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -225,6 +258,87 @@ export const WorkshopMode = ({
 
     void loadProducts();
   }, [cashRegisterId, shopId, t]);
+
+  const searchVehicles = async (page = 1) => {
+    setIsVehicleSearchLoading(true);
+    try {
+      const response = await searchVehicleDefinitions({
+        search: vehicleSearchText.trim() || undefined,
+        brandIds: vehicleBrandIds.map(Number),
+        modelIds: vehicleModelIds.map(Number),
+        trimNameIds: vehicleTrimIds.map(Number),
+        fuelTypeIds: vehicleFuelIds.map(Number),
+        engineIds: vehicleEngineIds.map(Number),
+        marketIds: vehicleMarketIds.map(Number),
+        driveTypeIds: vehicleDriveIds.map(Number),
+        years: vehicleYears.map(Number),
+        hpMin: vehicleHpMin ? Number(vehicleHpMin) : undefined,
+        hpMax: vehicleHpMax ? Number(vehicleHpMax) : undefined,
+        page,
+        pageSize: 200,
+        onlyWithAttachedServices: true,
+      }, cashRegisterId);
+      setVehicleSearchResults((previous) => page === 1 ? response.results : [...previous, ...response.results]);
+      setVehicleResultPage(page);
+      setVehicleTotalItems(response.totalItems);
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("operatorPage.workshop.error.loadVehicleDefinitionsFailed"));
+    } finally {
+      setIsVehicleSearchLoading(false);
+    }
+  };
+
+  const clearVehicleSearch = () => {
+    setVehicleSearchText("");
+    setVehicleBrandIds([]);
+    setVehicleModelIds([]);
+    setVehicleTrimIds([]);
+    setVehicleFuelIds([]);
+    setVehicleEngineIds([]);
+    setVehicleMarketIds([]);
+    setVehicleDriveIds([]);
+    setVehicleYears([]);
+    setVehicleHpMin("");
+    setVehicleHpMax("");
+    setVehicleSearchResults([]);
+    setVehicleTotalItems(0);
+    setSelectedVehicle(null);
+    setBrandId(0);
+    setModelId(0);
+    setFuelTypeId(0);
+    setEngineId(0);
+    setLocation("");
+    setYear("");
+    setHasCalculated(false);
+  };
+
+  const selectVehicle = (vehicle: VehicleDefinitionSearchItem) => {
+    setSelectedVehicle((current) => current?.id === vehicle.id ? null : vehicle);
+    setBrandId(vehicle.brand.id);
+    setModelId(vehicle.model.id);
+    setFuelTypeId(vehicle.fuelType.id);
+    setEngineId(vehicle.engine.id);
+    setLocation(vehicle.market?.name ?? "");
+    setYear(String(vehicle.year));
+    setHasCalculated(false);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setVehicleLookupLoading(true);
+    const lookupRequest = vehicleBrandIds.length
+      ? getFilteredVehicleDefinitionLookups({
+          brandIds: vehicleBrandIds.map(Number),
+          lang: "hy",
+        }, cashRegisterId)
+      : getVehicleDefinitionLookups("hy", undefined, cashRegisterId);
+
+    void lookupRequest
+      .then((lookups) => { if (!cancelled) setVehicleLookups(lookups); })
+      .catch(() => { if (!cancelled) toast.error(t("operatorPage.workshop.error.loadVehicleDefinitionsFailed")); })
+      .finally(() => { if (!cancelled) setVehicleLookupLoading(false); });
+    return () => { cancelled = true; };
+  }, [cashRegisterId, t, vehicleBrandIds]);
 
   const normalizedTemplates = useMemo<NormalizedTemplate[]>(() => {
     return vehicleTemplates
@@ -593,6 +707,25 @@ export const WorkshopMode = ({
   }, [categoryTree]);
 
   const selectedTemplate = useMemo(() => {
+    if (selectedVehicle) {
+      return {
+        id: selectedVehicle.id,
+        brandId: selectedVehicle.brand.id,
+        brandName: selectedVehicle.brand.name,
+        modelId: selectedVehicle.model.id,
+        modelName: selectedVehicle.model.name,
+        year: selectedVehicle.year,
+        fuelTypeId: selectedVehicle.fuelType.id,
+        fuelTypeName: selectedVehicle.fuelType.name,
+        engineId: selectedVehicle.engine.id,
+        engineName: selectedVehicle.engine.name,
+        location: selectedVehicle.market?.name ?? "",
+        serviceCategoryId: 0,
+        isActive: true,
+        items: [],
+      } satisfies NormalizedTemplate;
+    }
+
     const yearNumber = Number(year || 0);
     if (!brandId || !modelId || !yearNumber || !location) return null;
 
@@ -607,7 +740,7 @@ export const WorkshopMode = ({
           String(item.location || "").toLowerCase() === String(location || "").toLowerCase(),
       ) ?? null
     );
-  }, [activeTemplates, brandId, modelId, fuelTypeId, engineId, year, location]);
+  }, [activeTemplates, brandId, modelId, fuelTypeId, engineId, year, location, selectedVehicle]);
 
   const selectedTemplateServiceCategory = useMemo(() => {
     if (!selectedTemplate) return undefined;
@@ -629,27 +762,42 @@ export const WorkshopMode = ({
     setOnDutyEmployeesByCategory({});
     setSelectedEmployeeByServiceId({});
     setProgrammingVehicleServices(null);
+    setResolvedVehicleDefinitionId(0);
     setHasCalculated(false);
   }, [selectedTemplate?.id]);
 
   useEffect(() => {
     if (!selectedTemplate) {
-      setProgrammingVehicleServices(null);
-      setIsProgrammingServicesLoading(false);
+      setResolvedVehicleDefinitionId(0);
       return;
     }
 
-    const selectedIds = new Set(selectedServiceIds);
-    const selectedProgrammerIds = (selectedTemplate.items ?? [])
-      .filter(
-        (item) =>
-          item.isProgrammerService &&
-          selectedIds.has(Number(item.serviceId || 0)) &&
-          Number(item.serviceId || 0) > 0,
-      )
-      .map((item) => Number(item.serviceId || 0));
+    let cancelled = false;
+    void searchVehicleDefinitions({
+      brandId: selectedTemplate.brandId,
+      modelId: selectedTemplate.modelId,
+      fuelTypeId: selectedTemplate.fuelTypeId,
+      engineId: selectedTemplate.engineId,
+      year: selectedTemplate.year,
+      page: 1,
+      pageSize: 50,
+    }, cashRegisterId).then((response) => {
+      if (cancelled) return;
+      const locationMatch = response.results.find((vehicle) =>
+        String(vehicle.market?.name ?? "").toLowerCase() === selectedTemplate.location.toLowerCase(),
+      );
+      setResolvedVehicleDefinitionId((locationMatch ?? response.results[0])?.id ?? 0);
+    }).catch(() => {
+      if (!cancelled) setResolvedVehicleDefinitionId(selectedTemplate.id);
+    });
 
-    if (selectedProgrammerIds.length === 0) {
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTemplate]);
+
+  useEffect(() => {
+    if (!selectedTemplate || !resolvedVehicleDefinitionId) {
       setProgrammingVehicleServices(null);
       setIsProgrammingServicesLoading(false);
       return;
@@ -659,13 +807,18 @@ export const WorkshopMode = ({
       try {
         setIsProgrammingServicesLoading(true);
 
-        const response = await getProgrammingServicesWithPricing({
-          brandId: Number(selectedTemplate.brandId || 0),
-          modelId: Number(selectedTemplate.modelId || 0),
-          year: Number(selectedTemplate.year || 0),
-          fuelTypeId: Number(selectedTemplate.fuelTypeId || 0),
-          engineId: Number(selectedTemplate.engineId || 0),
-        }, cashRegisterId);
+        const [vehicleServices, response] = await Promise.all([
+          getVehicleEcuServices(resolvedVehicleDefinitionId),
+          getProgrammingServicesWithPricing({
+            brandId: Number(selectedTemplate.brandId || 0),
+            modelId: Number(selectedTemplate.modelId || 0),
+            year: Number(selectedTemplate.year || 0),
+            fuelTypeId: Number(selectedTemplate.fuelTypeId || 0),
+            engineId: Number(selectedTemplate.engineId || 0),
+          }, cashRegisterId),
+        ]);
+
+        const activeVehicleServices = vehicleServices.filter((item) => item.isActive);
 
         const apiServices = response
           .filter((item) => Number(item.id || 0) > 0)
@@ -674,6 +827,8 @@ export const WorkshopMode = ({
             serviceName: item.name || item.code || `#${item.id}`,
             customerPrice: item.programmerSellingPrice ?? 0,
             employeeId: undefined,
+            serviceCategoryId: item.serviceCategoryId,
+            serviceCategoryName: item.serviceCategoryName,
             hasProgrammerPricing: Boolean(item.hasProgrammerPricing),
             bestProgrammerUsername: item.bestProgrammerUsername ?? null,
             programmerServiceCost: item.programmerServiceCost ?? null,
@@ -684,6 +839,24 @@ export const WorkshopMode = ({
         const apiServiceById = new Map(
           apiServices.map((service) => [service.serviceId, service]),
         );
+
+        const attachedServices = activeVehicleServices.map((mapping) => {
+          const priced = apiServiceById.get(mapping.serviceId);
+          return {
+            serviceId: mapping.serviceId,
+            serviceName: mapping.serviceName,
+            customerPrice: priced?.customerPrice ?? 0,
+            employeeId: undefined,
+            serviceCategoryId: priced?.serviceCategoryId,
+            serviceCategoryName: priced?.serviceCategoryName,
+            isProgrammerService: true,
+            hasProgrammerPricing: Boolean(priced?.hasProgrammerPricing),
+            bestProgrammerUsername: priced?.bestProgrammerUsername ?? null,
+            programmerServiceCost: priced?.programmerServiceCost ?? null,
+            programmerSellingPrice: priced?.programmerSellingPrice ?? null,
+            programmerProfit: priced?.programmerProfit ?? null,
+          };
+        });
 
         const templateServices = (selectedTemplate.items ?? []).filter(
           (item) => Number(item.serviceId || 0) > 0 && item.isProgrammerService,
@@ -722,7 +895,14 @@ export const WorkshopMode = ({
 
         const remainingApiServices = Array.from(apiServiceById.values());
 
-        const services = [...mergedTemplateServices, ...remainingApiServices];
+        const services = attachedServices.length > 0
+          ? attachedServices
+          : [...mergedTemplateServices, ...remainingApiServices];
+
+        if (attachedServices.length > 0) {
+          setProgrammingVehicleServices(services);
+          return;
+        }
 
         setProgrammingVehicleServices(services);
       } catch {
@@ -734,7 +914,7 @@ export const WorkshopMode = ({
     };
 
     void loadProgrammingServices();
-  }, [cashRegisterId, selectedServiceIds, selectedTemplate, t]);
+  }, [cashRegisterId, resolvedVehicleDefinitionId, selectedTemplate, t]);
 
   useEffect(() => {
     const selectedIds = new Set(selectedServiceIds);
@@ -930,7 +1110,7 @@ export const WorkshopMode = ({
       programmingVehicleServices.map((item) => [Number(item.serviceId || 0), item]),
     );
 
-    return baseServices.map((line) => {
+    const mergedBaseServices = baseServices.map((line) => {
       const serviceId = Number(line.serviceId || 0);
       const override = programmingByServiceId.get(serviceId);
 
@@ -944,6 +1124,13 @@ export const WorkshopMode = ({
         serviceName: override.serviceName || line.serviceName,
       };
     });
+
+    const baseIds = new Set(mergedBaseServices.map((line) => Number(line.serviceId || 0)));
+    return [
+      ...mergedBaseServices.filter((line) => !line.isProgrammerService),
+      ...programmingVehicleServices.filter((line) => !baseIds.has(Number(line.serviceId || 0))),
+      ...mergedBaseServices.filter((line) => line.isProgrammerService),
+    ];
   }, [programmingVehicleServices, selectedTemplate]);
 
   const getServiceLinePrice = (item: NormalizedTemplate["items"][number]) => {
@@ -1049,7 +1236,10 @@ export const WorkshopMode = ({
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   const stepCompletion = {
-    1: Boolean(brandId && modelId && fuelTypeId && engineId && location && year),
+    1: Boolean(
+      selectedVehicle ||
+        (brandId && modelId && fuelTypeId && engineId && location && year),
+    ),
     2: Boolean(
       vinCode.trim() &&
         mileageKm.trim() &&
@@ -1178,7 +1368,7 @@ export const WorkshopMode = ({
     }
 
     const estimate = await onSubmit({
-      vehicleDefinitionId: selectedTemplate.id,
+      vehicleDefinitionId: resolvedVehicleDefinitionId || selectedTemplate.id,
       vehicleBrandId: selectedTemplate.brandId,
       vehicleModelId: selectedTemplate.modelId,
       vehicleYear: selectedTemplate.year,
@@ -1337,141 +1527,53 @@ export const WorkshopMode = ({
                 <span className={styles.workshopStepNumber}>01</span>
                 <h3>{t("operatorPage.workshop.workflow.vehicle")}</h3>
               </div>
-              <div className={`${styles.gridTwo} ${styles.vehicleFields}`}>
-                <Select
-                  label={t("operatorPage.workshop.fields.brand")}
-                  value={String(brandId || "")}
-                  onChange={(e) => {
-                    setBrandId(Number(e.target.value) || 0);
-                    setModelId(0);
-                    setFuelTypeId(0);
-                    setEngineId(0);
-                    setLocation("");
-                    setYear("");
-                    setHasCalculated(false);
-                  }}
-                  disabled={vehicleTemplatesLoading}
-                  searchable
-                >
-                  <option value="">{t("common.select")}</option>
-                  {brandOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  label={t("operatorPage.workshop.fields.model")}
-                  value={String(modelId || "")}
-                  onChange={(e) => {
-                    setModelId(Number(e.target.value) || 0);
-                    setFuelTypeId(0);
-                    setEngineId(0);
-                    setLocation("");
-                    setYear("");
-                    setHasCalculated(false);
-                  }}
-                  disabled={vehicleTemplatesLoading || !brandId}
-                  searchable
-                >
-                  <option value="">{t("common.select")}</option>
-                  {modelOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  label={t("operatorPage.workshop.fields.fuelType")}
-                  value={String(fuelTypeId || "")}
-                  onChange={(e) => {
-                    setFuelTypeId(Number(e.target.value) || 0);
-                    setEngineId(0);
-                    setLocation("");
-                    setYear("");
-                    setHasCalculated(false);
-                  }}
-                  disabled={vehicleTemplatesLoading || !brandId || !modelId}
-                  searchable
-                >
-                  <option value="">{t("common.select")}</option>
-                  {fuelTypeOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  label={t("operatorPage.workshop.fields.engine")}
-                  value={String(engineId || "")}
-                  onChange={(e) => {
-                    setEngineId(Number(e.target.value) || 0);
-                    setLocation("");
-                    setYear("");
-                    setHasCalculated(false);
-                  }}
-                  disabled={vehicleTemplatesLoading || !brandId || !modelId || !fuelTypeId}
-                  searchable
-                >
-                  <option value="">{t("common.select")}</option>
-                  {engineOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  label={t("operatorPage.workshop.fields.location")}
-                  value={location}
-                  onChange={(e) => {
-                    setLocation(e.target.value);
-                    setYear("");
-                    setHasCalculated(false);
-                  }}
-                  disabled={
-                    vehicleTemplatesLoading ||
-                    !brandId ||
-                    !modelId ||
-                    !fuelTypeId ||
-                    !engineId
-                  }
-                >
-                  <option value="">{t("common.select")}</option>
-                  {locationOptions.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  label={t("operatorPage.workshop.fields.year")}
-                  value={year}
-                  onChange={(e) => {
-                    setYear(e.target.value);
-                    setHasCalculated(false);
-                  }}
-                  disabled={
-                    vehicleTemplatesLoading ||
-                    !brandId ||
-                    !modelId ||
-                    !fuelTypeId ||
-                    !engineId ||
-                    !location
-                  }
-                >
-                  <option value="">{t("common.select")}</option>
-                  {yearOptions.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              <ProgrammerEcuVehicleStep
+                lookups={vehicleLookups}
+                 modelOptions={vehicleLookups.models}
+                yearOptions={(vehicleLookups.years ?? []).map(String)}
+                searchText={vehicleSearchText}
+                filtersOpen={vehicleFiltersOpen}
+                filterCount={vehicleBrandIds.length + vehicleModelIds.length + vehicleTrimIds.length + vehicleFuelIds.length + vehicleEngineIds.length + vehicleMarketIds.length + vehicleDriveIds.length + vehicleYears.length}
+                brandIds={vehicleBrandIds}
+                modelIds={vehicleModelIds}
+                trimNameIds={vehicleTrimIds}
+                fuelTypeIds={vehicleFuelIds}
+                engineIds={vehicleEngineIds}
+                marketIds={vehicleMarketIds}
+                driveTypeIds={vehicleDriveIds}
+                selectedYears={vehicleYears}
+                hpMin={vehicleHpMin}
+                hpMax={vehicleHpMax}
+                results={vehicleSearchResults}
+                selectedVehicles={selectedVehicle ? [selectedVehicle] : []}
+                resultPage={vehicleResultPage}
+                totalItems={vehicleTotalItems}
+                searchMessage=""
+                isSearching={isVehicleSearchLoading}
+                isLookupLoading={vehicleLookupLoading}
+                onSearchTextChange={setVehicleSearchText}
+                onFiltersToggle={() => setVehicleFiltersOpen((value) => !value)}
+                onFilterChange={(filter, values) => {
+                  const setters: Record<string, (value: string[]) => void> = {
+                    brand: setVehicleBrandIds,
+                    model: setVehicleModelIds,
+                    trim: setVehicleTrimIds,
+                    fuel: setVehicleFuelIds,
+                    engine: setVehicleEngineIds,
+                    market: setVehicleMarketIds,
+                    drive: setVehicleDriveIds,
+                    year: setVehicleYears,
+                  };
+                   if (filter === "brand") setVehicleModelIds([]);
+                  setters[filter]?.(values);
+                }}
+                onHpChange={(field, value) => field === "min" ? setVehicleHpMin(value) : setVehicleHpMax(value)}
+                onClear={clearVehicleSearch}
+                onSearch={(page) => void searchVehicles(page)}
+                onToggleVehicle={selectVehicle}
+                onRemoveVehicle={() => setSelectedVehicle(null)}
+                onNext={() => gotoStep(2)}
+              />
             </section>
           )}
 

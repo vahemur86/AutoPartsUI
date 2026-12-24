@@ -617,6 +617,7 @@ export interface VehicleDefinitionSearchParams {
   page?: number;
   pageSize?: number;
   lang?: string;
+  onlyWithAttachedServices?: boolean;
 }
 
 export interface VehicleDefinitionSearchResponse {

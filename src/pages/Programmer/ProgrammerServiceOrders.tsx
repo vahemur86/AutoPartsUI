@@ -913,7 +913,7 @@ export const ProgrammerServiceOrders = ({
                 disabled={isSubmitting || !serviceCatalog.length}
               >
                 <option value="">{t('common.select', { defaultValue: 'Select' })}</option>
-                {serviceCatalog.filter((service) => service.isActive && service.approvalStatus === 1).map((service) => (
+                {serviceCatalog.filter((service) => service.isActive).map((service) => (
                   <option key={service.id} value={service.id}>
                     {service.vehicleName} · {service.ecuManufacturer} {service.ecuModel} · {service.serviceName}
                   </option>

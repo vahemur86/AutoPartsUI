@@ -15,6 +15,7 @@ import type {
 } from "@/types/settings";
 
 import { mapI18nCodeToApiCode } from "@/utils";
+import { getHeaders } from "@/utils";
 
 const toApiLang = (lang: string) => mapI18nCodeToApiCode(lang);
 
@@ -46,10 +47,12 @@ const normalizeProgrammingEntry = (item: any): ProgrammingPricingEntry => {
 export const getVehicleDefinitionLookups = async (
   lang: string = "hy",
   brandId?: number,
+  cashRegisterId?: number,
 ): Promise<VehicleDefinitionLookups> => {
   try {
     const response = await api.get("/lookups/vehicle-definitions", {
       timeout: 30_000,
+      headers: getHeaders(cashRegisterId),
       params: {
         lang: toApiLang(lang),
         ...(brandId ? { brandId } : {}),
@@ -79,10 +82,12 @@ export const getVehicleDefinitionLookups = async (
 
 export const getFilteredVehicleDefinitionLookups = async (
   params: VehicleDefinitionSearchParams,
+  cashRegisterId?: number,
 ): Promise<VehicleDefinitionLookups> => {
   try {
     const response = await api.get("/lookups/vehicle-definitions/filtered", {
       timeout: 30_000,
+      headers: getHeaders(cashRegisterId),
       params: {
         brandIds: params.brandIds ?? (params.brandId ? [params.brandId] : undefined),
         modelIds: params.modelIds ?? (params.modelId ? [params.modelId] : undefined),
@@ -127,15 +132,18 @@ export const getFilteredVehicleDefinitionLookups = async (
 
 export const searchVehicleDefinitions = async (
   params: VehicleDefinitionSearchParams,
+  cashRegisterId?: number,
 ): Promise<VehicleDefinitionSearchResponse> => {
   try {
     const response = await api.get("/vehicle-definitions", {
       timeout: 30_000,
+      headers: getHeaders(cashRegisterId),
       params: {
         ...params,
         lang: toApiLang(params.lang ?? "hy"),
         page: params.page ?? 1,
         pageSize: params.pageSize ?? 20,
+        ...(params.onlyWithAttachedServices ? { onlyWithAttachedServices: true } : {}),
       },
       paramsSerializer: {
         serialize: (queryParams) => {
