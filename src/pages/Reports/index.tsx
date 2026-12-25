@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { useAppSelector } from "@/store/hooks";
 
 // icons
 import {
@@ -24,6 +25,7 @@ import styles from "./ReportsHome.module.css";
 
 const useReportSections = () => {
   const { t } = useTranslation();
+  const role = useAppSelector((state) => state.auth.user?.role);
 
   const navigationSections: ReportNavSection[] = [
     {
@@ -66,6 +68,15 @@ const useReportSections = () => {
       ],
     },
   ];
+
+  if (role === "Programmer") {
+    navigationSections.push({
+      key: "programmer",
+      title: t("reports.navigationGroups.programmer", { defaultValue: "Programmer orders" }),
+      icon: ClipboardList,
+      items: [{ path: "/programmer-orders", label: t("reports.navigation.programmerOrders", { defaultValue: "Programmer order report" }), icon: ClipboardList }],
+    });
+  }
 
   return navigationSections;
 };

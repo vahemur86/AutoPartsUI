@@ -36,6 +36,7 @@ import { Customers } from "@/pages/Customers";
 import { OperatorPage } from "@/pages/Operator";
 import { ShopOperatorPage } from "@/pages/ShopOperator";
 import { ProgrammerPortal } from "@/pages/Programmer/ProgrammerPortal";
+import { ProgrammerFinancialReport } from "@/pages/Programmer/ProgrammerFinancialReport";
 import { Reports, ReportsHome } from "@/pages/Reports";
 import { FinanceReports, FinanceReportsHome } from "@/pages/FinanceReports";
 import { Products } from "@/pages/Products";
@@ -600,6 +601,7 @@ export const App = () => {
                       <Route path="workshop-orders" element={<WorkshopOrdersReport />} />
                       <Route path="service-task-reports" element={<ServiceTasksReport />} />
                       <Route path="special-lots" element={<SpecialLotsReport />} />
+                      <Route path="programmer-orders" element={<ProgrammerFinancialReport />} />
                     </Route>
                   </Route>
                 </Route>

@@ -578,6 +578,117 @@
   color: #b7c0b5;
   font-size: 12px;
 }
+
+.customerOrdersWorkspace { display: grid; gap: 14px; min-width: 0; }
+.buttonPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border: 1px solid rgba(34, 211, 238, 0.42); border-radius: 9px; padding: 0 14px; background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(34, 211, 238, 0.08)); color: #d8fbff; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; transition: border-color 160ms ease, background 160ms ease, transform 160ms ease; }
+.buttonPrimary:hover:not(:disabled) { border-color: rgba(34, 211, 238, 0.72); background: rgba(34, 211, 238, 0.2); transform: translateY(-1px); }
+.buttonPrimary:disabled { cursor: not-allowed; opacity: .55; }
+.buttonSecondary { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid rgba(196, 169, 106, 0.3); border-radius: 9px; padding: 0 14px; background: rgba(255, 255, 255, 0.035); color: #c7d0c5; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.buttonSecondary:hover:not(:disabled) { border-color: rgba(196, 169, 106, 0.65); color: #f0eadb; }
+.iconButton { display: inline-grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(196, 169, 106, 0.25); border-radius: 9px; background: rgba(255, 255, 255, 0.035); color: #c4a96a; cursor: pointer; }
+.iconButton:hover { border-color: rgba(34, 211, 238, 0.55); color: #a5f3fc; }
+.customerOrdersHero { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 78px; padding: 14px 18px; overflow: hidden; background: radial-gradient(circle at 90% 20%, rgba(34, 211, 238, 0.15), transparent 30%), linear-gradient(145deg, rgba(27, 35, 29, 0.98), rgba(14, 19, 15, 0.98)); }
+.customerOrdersHeroCopy { min-width: 0; }
+.customerOrdersHeroCopy h3 { margin: 4px 0 0; color: #f0eadb; font-size: clamp(18px, 2.4vw, 23px); }
+.customerOrdersHeroCopy p { max-width: 620px; margin: 0; color: #b7c0b5; font-size: 13px; line-height: 1.55; }
+.customerOrdersHeroVisual { display: grid; min-width: 120px; justify-items: center; gap: 4px; border: 1px solid rgba(34, 211, 238, 0.28); border-radius: 14px; padding: 16px; background: rgba(34, 211, 238, 0.08); color: #a5f3fc; }
+.customerOrdersHeroVisual strong { color: #f0eadb; font-size: 26px; }
+.customerOrdersHeroVisual span { color: #b7c0b5; font-size: 10px; text-align: center; }
+.customerOrdersTabs { display: flex; gap: 7px; border-bottom: 1px solid rgba(196, 169, 106, .18); padding: 0 2px 9px; }
+.customerOrdersTabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 37px; border: 1px solid transparent; border-radius: 8px; padding: 0 12px; background: transparent; color: #9eaa9f; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.customerOrdersTabs button:hover { color: #eee9db; background: rgba(255, 255, 255, .035); }
+.customerOrdersTabs button span { min-width: 18px; border-radius: 999px; padding: 2px 5px; background: rgba(255, 255, 255, .08); font-size: 10px; text-align: center; }
+.customerOrdersTabActive { border-color: rgba(34, 211, 238, .35) !important; background: rgba(34, 211, 238, .1) !important; color: #a5f3fc !important; }
+.customerDebtPanel { display: grid; gap: 14px; padding: 18px 20px; background: linear-gradient(145deg, rgba(39, 31, 22, .9), rgba(18, 21, 16, .96)); }
+.customerDebtHeader { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.customerDebtHeader h3 { margin: 5px 0 4px; color: #f0eadb; font-size: 17px; }
+.customerDebtHeader p { margin: 0; color: #aab6aa; font-size: 12px; }
+.customerDebtHeader > strong { color: #f1c87b; font-size: 21px; white-space: nowrap; }
+.customerDebtList { display: grid; gap: 7px; }
+.customerDebtRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid rgba(196, 169, 106, .18); border-radius: 9px; padding: 10px 12px; background: rgba(9, 14, 10, .32); }
+.customerDebtRow div { display: grid; min-width: 0; gap: 3px; }
+.customerDebtRow strong { overflow: hidden; color: #eee9db; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.customerDebtRow span { color: #9eaa9f; font-size: 11px; }
+.customerDebtRow b { color: #f1c87b; font-size: 13px; white-space: nowrap; }
+.customerDebtEmpty { border: 1px dashed rgba(99, 192, 138, .28); border-radius: 9px; padding: 12px; color: #9de0b4; font-size: 12px; }
+.customerOrdersToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; }
+.customerOrdersToolbar h3 { margin: 0 0 3px; color: #f0eadb; font-size: 18px; }
+.customerOrdersToolbar span { color: #9eaa9f; font-size: 12px; }
+.customerOrdersToolbarActions { display: flex; align-items: center; gap: 8px; }
+.customerOrdersSearch { display: flex; align-items: center; gap: 7px; min-width: min(290px, 32vw); height: 40px; border: 1px solid rgba(196, 169, 106, .25); border-radius: 9px; padding: 0 10px; background: rgba(255, 255, 255, .035); color: #9eaa9f; }
+.customerOrdersSearch input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: #eee9db; font: inherit; font-size: 12px; }
+.customerOrdersSearch input::placeholder { color: #829087; }
+.customerOrdersGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.customerOrderCard { display: grid; gap: 10px; min-width: 0; border: 1px solid rgba(196, 169, 106, 0.2); border-radius: 13px; padding: 12px; background: linear-gradient(145deg, rgba(27, 35, 29, 0.96), rgba(14, 19, 15, 0.98)); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18); transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+.customerOrderCard:hover { border-color: rgba(34, 211, 238, 0.42); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28); transform: translateY(-2px); }
+.customerOrderCardTop { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.customerOrderAvatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 10px; background: rgba(34, 211, 238, 0.1); color: #a5f3fc; }
+.customerOrderCardTop > div:nth-child(2) { display: grid; min-width: 0; gap: 4px; }
+.customerOrderCardTop strong { overflow: hidden; color: #f0eadb; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.customerOrderCardTop span:not(.customerOrderStatus) { display: inline-flex; align-items: center; gap: 4px; overflow: hidden; color: #aab6aa; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.customerOrderStatus { margin-left: auto; border: 1px solid rgba(52, 211, 153, 0.34); border-radius: 999px; padding: 5px 8px; color: #9de0b4; background: rgba(6, 78, 59, 0.25); font-size: 10px; font-weight: 750; white-space: nowrap; }
+.customerOrderExpandButton { display: grid; flex: 0 0 auto; width: 28px; height: 28px; place-items: center; border: 1px solid rgba(196, 169, 106, .22); border-radius: 8px; background: rgba(255, 255, 255, .035); color: #c4a96a; cursor: pointer; transition: transform 180ms ease, background 180ms ease; }
+.customerOrderExpandButton[aria-expanded="true"] { transform: rotate(180deg); background: rgba(34, 211, 238, .1); }
+.customerOrderSummary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; border-top: 1px solid rgba(196, 169, 106, 0.14); padding-top: 10px; }
+.customerOrderSummary div { display: grid; min-width: 0; gap: 3px; }
+.customerOrderSummary div:last-child { text-align: right; }
+.customerOrderSummary span, .customerOrderMeta span { color: #9eaa9f; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.customerOrderSummary strong { overflow: hidden; color: #eee9db; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.customerOrderSummary div:last-child strong { color: #e5d29a; }
+.customerOrderDetails { display: grid; gap: 10px; }
+.customerOrderMeta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; border-top: 1px solid rgba(196, 169, 106, 0.14); padding-top: 10px; }
+.customerOrderMeta div { display: grid; gap: 3px; min-width: 0; }
+.customerOrderMeta strong { overflow: hidden; color: #eee9db; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.customerOrderFooter { display: flex; align-items: center; justify-content: space-between; color: #8f9c92; font-size: 11px; }
+.customerOrderFooter span { display: inline-flex; align-items: center; gap: 5px; }
+.customerOrderFooter svg:last-child { color: #c4a96a; }
+.customerOrderPayment { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; border-top: 1px solid rgba(196, 169, 106, .14); padding-top: 12px; }
+.customerOrderPayment input, .customerOrderPayment select { min-width: 0; border: 1px solid rgba(196, 169, 106, .24); border-radius: 8px; padding: 9px; background: rgba(9, 14, 10, .72); color: #eee9db; font: inherit; font-size: 11px; }
+.customerOrderPayment input:nth-of-type(2) { grid-column: 1 / -1; }
+.customerOrderPayment button { grid-column: 1 / -1; min-height: 36px; }
+.customerOrdersEmpty { display: grid; min-height: 270px; justify-items: center; align-content: center; gap: 10px; border: 1px dashed rgba(196, 169, 106, 0.3); border-radius: 14px; padding: 25px; background: rgba(27, 35, 29, 0.48); color: #aab6aa; text-align: center; }
+.customerOrdersEmpty svg { color: #22d3ee; }
+.customerOrdersEmpty strong { color: #f0eadb; font-size: 17px; }
+.customerOrdersEmpty span { max-width: 360px; font-size: 12px; }
+.customerOrderDrawerBackdrop { position: fixed; z-index: 12000; inset: 0; display: flex; justify-content: flex-end; background: rgba(5, 8, 7, .68); backdrop-filter: blur(5px); animation: programmerDrawerBackdropIn 180ms ease-out both; }
+.customerOrderDrawer { display: flex; flex-direction: column; width: min(100%, 570px); height: 100%; border-left: 1px solid rgba(196, 169, 106, .28); background: radial-gradient(ellipse at 100% 0, rgba(34, 211, 238, .1), transparent 34%), linear-gradient(165deg, #171d18, #111612 55%, #0e1210); box-shadow: -24px 0 70px rgba(0, 0, 0, .48); animation: programmerDrawerIn 260ms cubic-bezier(.2, .75, .25, 1) both; }
+.customerOrderDrawerBody { display: grid; align-content: start; gap: 16px; flex: 1; padding: 22px 24px; overflow-y: auto; }
+.customerOrderField { display: grid; gap: 7px; min-width: 0; }
+.customerOrderField > span { color: #e5d29a; font-size: 12px; font-weight: 700; }
+.customerOrderField input, .customerOrderField select, .customerOrderField textarea { width: 100%; box-sizing: border-box; border: 1px solid rgba(196, 169, 106, .24); border-radius: 10px; padding: 11px 13px; outline: 0; background: rgba(9, 14, 10, .72); color: #f3eddb; font: inherit; font-size: 13px; transition: border-color 160ms ease, box-shadow 160ms ease; }
+.customerOrderField textarea { resize: vertical; }
+.customerOrderField input:focus, .customerOrderField select:focus, .customerOrderField textarea:focus { border-color: rgba(34, 211, 238, .66); box-shadow: 0 0 0 3px rgba(34, 211, 238, .1); }
+.customerOrderFieldGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.searchableSelect { position: relative; }
+.searchableSelectControl { display: flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid rgba(196, 169, 106, .24); border-radius: 10px; padding: 0 10px 0 13px; background: rgba(9, 14, 10, .72); color: #8f9c92; }
+.searchableSelectControl:focus-within { border-color: rgba(34, 211, 238, .66); box-shadow: 0 0 0 3px rgba(34, 211, 238, .1); }
+.searchableSelectControl input { min-width: 0; flex: 1; border: 0; padding: 0; outline: 0; background: transparent; color: #f3eddb; font: inherit; font-size: 13px; }
+.searchableSelectControl input::placeholder { color: #829087; }
+.searchableSelectControl > button { display: grid; place-items: center; border: 0; background: transparent; color: #c4a96a; cursor: pointer; }
+.searchableSelectMenu { position: absolute; z-index: 3; top: calc(100% + 6px); right: 0; left: 0; max-height: 240px; overflow-y: auto; border: 1px solid rgba(196, 169, 106, .3); border-radius: 10px; padding: 5px; background: #171d18; box-shadow: 0 18px 38px rgba(0, 0, 0, .42); }
+.searchableSelectOption { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; border: 0; border-radius: 7px; padding: 10px; background: transparent; color: #e8e4d8; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.searchableSelectOption:hover, .searchableSelectOption[aria-selected="true"] { background: rgba(34, 211, 238, .1); color: #a5f3fc; }
+.searchableSelectOption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.searchableSelectOption svg { flex: 0 0 auto; color: #c4a96a; }
+.searchableSelectEmpty { display: block; padding: 13px 10px; color: #9eaa9f; font-size: 12px; text-align: center; }
+
+@media (max-width: 640px) {
+  .customerOrdersHero { align-items: flex-start; padding: 16px; }
+  .customerOrdersHeroVisual { min-width: 82px; padding: 10px; }
+  .customerOrdersHeroVisual strong { font-size: 21px; }
+  .customerDebtHeader { align-items: flex-start; flex-direction: column; }
+  .customerOrdersToolbar { align-items: flex-start; flex-direction: column; }
+  .customerOrdersToolbarActions { width: 100%; }
+  .customerOrdersSearch { min-width: 0; flex: 1; }
+  .customerOrdersToolbarActions .buttonPrimary { flex: 1; }
+  .customerOrderMeta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customerOrderDrawer { width: 100%; border-left: 0; }
+  .customerOrderDrawerBody { padding: 18px 16px; }
+  .customerOrderFieldGrid { grid-template-columns: 1fr; gap: 16px; }
+  .agentDrawerHeader, .agentDrawerFooter { padding-left: 16px; padding-right: 16px; }
+  .agentDrawerFooter { display: grid; grid-template-columns: 1fr 1.35fr; }
+  .agentDrawerFooter button { width: 100%; }
+}
 .wizardProgress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .wizardStep { min-height: 58px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--portal-border); border-radius: 11px; padding: 8px 10px; background: rgba(27, 35, 29, 0.7); color: #b7c0b5; cursor: pointer; text-align: left; }
 .wizardStep span { width: 28px; height: 28px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--portal-border); border-radius: 50%; }

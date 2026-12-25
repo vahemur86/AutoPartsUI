@@ -752,7 +752,7 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId ?? '') ?? payment.agentId ?? t('programmerPortal.customerOrders.customer', { defaultValue: 'Customer' })}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}
@@ -802,7 +802,7 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId ?? '') ?? payment.agentId ?? t('programmerPortal.customerOrders.customer', { defaultValue: 'Customer' })}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}
@@ -835,7 +835,7 @@ export const ProgrammerServiceOrders = ({
                         <div>
                           <strong>{money(payment.amountAmd)}</strong>
                            <div className={styles.muted}>{getPaymentMethodLabel(payment.method)}</div>
-                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId) ?? payment.agentId}</div>
+                           <div className={styles.paymentAgent}><strong>{t('programmerServiceOrders.agent', { defaultValue: 'Agent' })}:</strong> {agentNames.get(payment.agentId ?? '') ?? payment.agentId ?? t('programmerPortal.customerOrders.customer', { defaultValue: 'Customer' })}</div>
                         </div>
                         <span className={styles.status} data-payment-status={payment.status}>
                           {getPaymentStatusLabel(payment.status)}

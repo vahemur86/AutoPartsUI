@@ -581,7 +581,7 @@ export const ProgrammerPortal = () => {
     const vehicleIds = [...new Set(links.map((link) => link.vehicleDefinitionId))];
     const serviceGroups = await Promise.all(vehicleIds.map((id) => getVehicleEcuServices(id)));
     const linkIds = new Set(links.map((link) => link.id));
-    return serviceGroups.flat().filter((mapping) => linkIds.has(mapping.vehicleEcuId));
+    return serviceGroups.flat().filter((mapping) => linkIds.has(mapping.vehicleEcuId) && mapping.isActive && mapping.approvalStatus === 1);
   };
 
   const handleRefreshEcuLists = async () => {
@@ -932,7 +932,7 @@ export const ProgrammerPortal = () => {
         setSelectedProgrammerAgentTypeId((current) => current || types.find((type) => type.isActive)?.id || "");
         const vehicleIds = [...new Set(links.filter((link) => link.isActive && link.approvalStatus === 1).map((link) => link.vehicleDefinitionId))];
         const mappings = (await Promise.all(vehicleIds.map((id) => getVehicleEcuServices(id)))).flat();
-       setMyVehicleServices(mappings.filter((mapping) => mapping.isActive));
+        setMyVehicleServices(mappings.filter((mapping) => mapping.isActive && mapping.approvalStatus === 1));
       }).catch((error: unknown) => {
         toast.error(error instanceof Error ? error.message : t("programmerPortal.loadFailed"));
       });

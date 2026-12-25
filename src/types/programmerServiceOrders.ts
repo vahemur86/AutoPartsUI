@@ -4,7 +4,7 @@ export type ProgrammerServicePaymentStatus = 0 | 1 | 2 | 3;
 
 export interface ProgrammerServicePayment {
   id: string;
-  agentId: string;
+  agentId: string | null;
   programmerUserId: number;
   amountAmd: number;
   method: ProgrammerServicePaymentMethod;

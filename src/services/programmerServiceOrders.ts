@@ -118,7 +118,7 @@ export const programmerServiceOrdersService = {
     paymentDate: string;
     receiptReference: string | null;
     comment: string | null;
-    agentId: string;
+    agentId: string | null;
     orderId: string;
   }): Promise<ProgrammerServicePayment> =>
     (await api.post<ProgrammerServicePayment>("/programmer-portal/service-payments", payment)).data,

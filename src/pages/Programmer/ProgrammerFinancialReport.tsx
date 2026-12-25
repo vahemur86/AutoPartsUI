@@ -7,7 +7,7 @@ import { programmerAgentAssignmentsService } from "@/services/programmerAgentAss
 import type { ProgrammerAgentAssignment } from "@/services/programmerAgentAssignments";
 import styles from "./ProgrammerFinancialReport.module.css";
 
-type SourceFilter = "all" | "agent" | "own";
+type SourceFilter = "all" | "agent" | "own" | "operator";
 type StatusFilter = "all" | `${ProgrammerServiceOrderStatus}`;
 type PeriodGrouping = "day" | "week" | "month";
 
@@ -74,7 +74,8 @@ export const ProgrammerFinancialReport = () => {
     if (fromDate && date < fromDate) return false;
     if (toDate && date > toDate) return false;
     if (sourceFilter === "agent" && !order.agentId) return false;
-    if (sourceFilter === "own" && order.agentId) return false;
+    if (sourceFilter === "own" && (!order.programmerCustomerId || order.agentId)) return false;
+    if (sourceFilter === "operator" && (order.agentId || order.programmerCustomerId)) return false;
     if (agentFilter !== "all" && order.agentId !== agentFilter) return false;
     if (statusFilter !== "all" && order.status !== Number(statusFilter)) return false;
     return true;
@@ -87,11 +88,11 @@ export const ProgrammerFinancialReport = () => {
     if (order.status === 2) summary.inProgressOrders += 1;
     if (order.status === 3) summary.completedOrders += 1;
     if (order.status === 4) summary.cancelledOrders += 1;
-    if (order.agentId && order.status !== 0 && order.status !== 4) {
+    if (order.status !== 0 && order.status !== 4) {
       summary.revenue += order.programmerPriceSnapshot ?? 0;
       summary.received += order.paidAmountAmd ?? 0;
       summary.outstanding += order.balanceAmd ?? 0;
-      summary.agentMargin += Math.max(0, (order.sellingPriceSnapshot ?? 0) - (order.programmerPriceSnapshot ?? 0));
+      if (order.agentId) summary.agentMargin += Math.max(0, (order.sellingPriceSnapshot ?? 0) - (order.programmerPriceSnapshot ?? 0));
     }
     return summary;
   }, { orders: 0, newOrders: 0, confirmedOrders: 0, inProgressOrders: 0, completedOrders: 0, cancelledOrders: 0, revenue: 0, received: 0, outstanding: 0, agentMargin: 0 }), [filteredOrders]);
@@ -111,7 +112,7 @@ export const ProgrammerFinancialReport = () => {
   const periodRows = useMemo(() => {
     const groups = new Map<string, { key: string; revenue: number; received: number; margin: number; orders: number }>();
     filteredOrders.forEach((order) => {
-      if (!order.agentId || order.status === 0 || order.status === 4) return;
+      if (order.status === 0 || order.status === 4) return;
       const key = getPeriodKey(order.createdAt);
       const group = groups.get(key) ?? { key, revenue: 0, received: 0, margin: 0, orders: 0 };
       group.orders += 1;
@@ -153,7 +154,7 @@ export const ProgrammerFinancialReport = () => {
     const rows = filteredOrders.map((order) => [
       order.id,
       new Date(order.createdAt).toLocaleDateString(i18n.language),
-      t(order.agentId ? "programmerPortal.report.agentOrder" : "programmerPortal.report.ownOrder"),
+       t(order.agentId ? "programmerPortal.report.agentOrder" : order.programmerCustomerId ? "programmerPortal.report.ownOrder" : "programmerPortal.report.operatorOrder"),
       order.agentId ? agentNames.get(order.agentId) ?? order.agentId : "—",
       [order.vehicleName, order.ecuName, order.serviceName].filter(Boolean).join(" · ") || `#${order.vehicleEcuServiceId}`,
        t(`programmerServiceOrders.${statusTranslationKeys[order.status]}`, { defaultValue: statusKeys[order.status] }),
@@ -192,7 +193,7 @@ export const ProgrammerFinancialReport = () => {
         <div className={styles.filterGrid}>
           <label><span>{t("programmerPortal.report.fromDate")}</span><div className={styles.filterControl}><CalendarDays size={15} /><input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></div></label>
           <label><span>{t("programmerPortal.report.toDate")}</span><div className={styles.filterControl}><CalendarDays size={15} /><input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></div></label>
-          <label><span>{t("programmerPortal.report.orderType")}</span><div className={styles.filterControl}><select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}><option value="all">{t("programmerPortal.report.allSources")}</option><option value="agent">{t("programmerPortal.report.agentOrder")}</option><option value="own">{t("programmerPortal.report.ownOrder")}</option></select><ChevronDown size={15} /></div></label>
+       <label><span>{t("programmerPortal.report.orderType")}</span><div className={styles.filterControl}><select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}><option value="all">{t("programmerPortal.report.allSources")}</option><option value="agent">{t("programmerPortal.report.agentOrder")}</option><option value="own">{t("programmerPortal.report.ownOrder")}</option><option value="operator">{t("programmerPortal.report.operatorOrder", { defaultValue: "Operator order" })}</option></select><ChevronDown size={15} /></div></label>
           <label><span>{t("programmerPortal.report.agent")}</span><div className={styles.filterControl}><select value={agentFilter} onChange={(event) => setAgentFilter(event.target.value)}><option value="all">{t("programmerPortal.report.allAgents", { defaultValue: "All agents" })}</option>{agents.map((agent) => <option key={agent.agentId} value={agent.agentId}>{agentNames.get(agent.agentId) ?? agent.agentCode}</option>)}</select><ChevronDown size={15} /></div></label>
           <label><span>{t("programmerPortal.report.status")}</span><div className={styles.filterControl}><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}><option value="all">{t("programmerPortal.report.allStatuses")}</option>{([0, 1, 2, 3, 4] as const).map((status) => <option key={status} value={status}>{t(`programmerServiceOrders.${statusTranslationKeys[status]}`, { defaultValue: statusKeys[status] })}</option>)}</select><ChevronDown size={15} /></div></label>
         </div>
@@ -202,7 +203,7 @@ export const ProgrammerFinancialReport = () => {
       {loading ? <div className={styles.emptyState} role="status">{t("common.loading")}</div> : !error && <>
         <section className={styles.metrics} aria-label={t("programmerPortal.report.summary")}>
            <article className={`${styles.metricCard} ${styles.metricOrders}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.totalOrders")}</span><ClipboardList size={18} /></div><strong>{totals.orders.toLocaleString(i18n.language)}</strong><small>{t("programmerPortal.report.orderBreakdown", { new: totals.newOrders, confirmed: totals.confirmedOrders, inProgress: totals.inProgressOrders, completed: totals.completedOrders, cancelled: totals.cancelledOrders })}</small></article>
-           <article className={`${styles.metricCard} ${styles.metricRevenue}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.programmerRevenue")}</span><CircleDollarSign size={18} /></div><strong>{formatMoney(totals.revenue)}</strong><small>{t("programmerPortal.report.agentsOnly")}</small></article>
+            <article className={`${styles.metricCard} ${styles.metricRevenue}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.programmerRevenue")}</span><CircleDollarSign size={18} /></div><strong>{formatMoney(totals.revenue)}</strong><small>{t("programmerPortal.report.allSources")}</small></article>
            <article className={`${styles.metricCard} ${styles.metricReceived}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.received")}</span><ArrowDownToLine size={18} /></div><strong>{formatMoney(totals.received)}</strong><small>{t("programmerPortal.report.fromOrderSnapshots")}</small></article>
            <article className={`${styles.metricCard} ${styles.metricOutstanding}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.outstanding")}</span><Scale size={18} /></div><strong>{formatMoney(totals.outstanding)}</strong><small>{t("programmerPortal.report.fromOrderSnapshots")}</small></article>
            <article className={`${styles.metricCard} ${styles.metricMargin}`}><div className={styles.metricTop}><span>{t("programmerPortal.report.agentMargin")}</span><CircleDollarSign size={18} /></div><strong>{formatMoney(totals.agentMargin)}</strong><small>{t("programmerPortal.report.marginDescription")}</small></article>

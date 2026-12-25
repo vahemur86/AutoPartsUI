@@ -907,6 +907,7 @@
         "entity": "Shop / Warehouse",
         "name": "Expense name",
         "price": "Price",
+      "paid": "Paid",
         "paymentDay": "Payment day"
       },
       "placeholders": {
@@ -1079,6 +1080,7 @@
       "inventory": "Inventory and batches",
       "iron": "Iron products",
       "service": "Workshop and service"
+      ,"programmer": "Programmer orders"
     },
     "navigation": {
       "zReports": "Z Reports",
@@ -5831,7 +5833,12 @@
       "report": "Report"
     },
     "customerOrders": {
+      "eyebrow": "Customer workspace",
+      "title": "My customer orders",
+      "ordersTitle": "Customer orders",
+      "ordersCount": "orders",
       "createTitle": "Create customer order",
+      "drawerDescription": "Choose an existing customer or enter a new customer profile.",
       "createDescription": "Create orders for your personal customers without selecting an Agent.",
       "customer": "Customer",
       "newCustomer": "New customer",
@@ -5847,7 +5854,31 @@
       "created": "Customer order created.",
       "createFailed": "Failed to create customer order.",
       "loadFailed": "Failed to load customer orders.",
-      "empty": "No customer orders yet."
+      "empty": "No customer orders yet.",
+      "searchPlaceholder": "Search by name, phone or VIN...",
+      "noSearchResults": "No matching orders",
+      "noSearchResultsDescription": "Try another name, phone number or VIN.",
+      "price": "Price",
+      "paid": "Paid",
+      "balance": "Outstanding",
+      "recordPayment": "Record payment",
+      "savePayment": "Save payment",
+      "paymentAmount": "Amount",
+      "paymentComment": "Payment note",
+      "cash": "Cash",
+      "bankTransfer": "Bank transfer",
+      "paymentAmountInvalid": "Enter an amount within the outstanding balance.",
+      "paymentCreated": "Payment recorded successfully.",
+      "paymentFailed": "Failed to record payment.",
+      "noServices": "No services found"
+      ,"emptyTitle": "No customer orders yet"
+      ,"debtEyebrow": "Payment follow-up"
+      ,"debtTitle": "Customers who owe me"
+      ,"debtDescription": "See outstanding balances and follow up with customers."
+      ,"noDebts": "No outstanding customer balances."
+      ,"ordersShort": "orders"
+      ,"ordersTab": "Orders"
+      ,"debtsTab": "Debts"
     },
     "status": {
       "submitted": "Submitted",
