@@ -10,6 +10,15 @@ import type {
   AgentEcuServicePrice,
 } from "@/types/programmerServiceOrders";
 
+export interface ProgrammerCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ProgrammerNotification {
   id: string;
   type: string;
@@ -103,8 +112,28 @@ export const programmerServiceOrdersService = {
   }): Promise<ProgrammerServicePayment> =>
     (await api.post<ProgrammerServicePayment>("/agent-portal/ecu/payments", payment)).data,
 
+  submitProgrammerPayment: async (payment: {
+    amountAmd: number;
+    method: ProgrammerServicePaymentMethod;
+    paymentDate: string;
+    receiptReference: string | null;
+    comment: string | null;
+    agentId: string;
+    orderId: string;
+  }): Promise<ProgrammerServicePayment> =>
+    (await api.post<ProgrammerServicePayment>("/programmer-portal/service-payments", payment)).data,
+
   createForProgrammerAgent: async (agentId: string | null, vehicleEcuServiceId: number, vinCode: string): Promise<ProgrammerServiceOrder> =>
     (await api.post<ProgrammerServiceOrder>("/programmer-portal/service-orders", { agentId, vehicleEcuServiceId, vinCode })).data,
+
+  getProgrammerCustomers: async (): Promise<ProgrammerCustomer[]> =>
+    (await api.get<ProgrammerCustomer[]>("/programmer-portal/customers")).data,
+
+  createProgrammerCustomer: async (customer: { name: string; phone: string; notes: string | null }): Promise<ProgrammerCustomer> =>
+    (await api.post<ProgrammerCustomer>("/programmer-portal/customers", customer)).data,
+
+  createCustomerOrder: async (order: { customerId: string | null; customerName: string | null; customerPhone: string | null; vehicleEcuServiceId: number; vinCode: string; notes: string | null }): Promise<ProgrammerServiceOrder> =>
+    (await api.post<ProgrammerServiceOrder>("/programmer-portal/customer-orders", order)).data,
 
   createForAgentProgrammer: async (programmerUserId: number, vehicleEcuServiceId: number, agentSellingPrice: number, vinCode: string): Promise<ProgrammerServiceOrder> =>
     (await api.post<ProgrammerServiceOrder>("/agent-portal/ecu/orders", { programmerUserId, vehicleEcuServiceId, agentSellingPrice, vinCode })).data,

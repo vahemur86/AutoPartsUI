@@ -267,14 +267,14 @@ export const ProgrammerServiceOrders = ({
   const handleCreateServiceOrder = async () => {
     const vehicleEcuServiceId = Number(createServiceId);
     const vinCode = createVinCode.trim().toUpperCase();
-    if (!Number.isInteger(vehicleEcuServiceId) || vehicleEcuServiceId <= 0 || !vinCode) {
+    if (!createAgentId || !Number.isInteger(vehicleEcuServiceId) || vehicleEcuServiceId <= 0 || !vinCode) {
       toast.error(t('programmerServiceOrders.createOrderValidation', { defaultValue: 'Select a service and enter the vehicle VIN before creating the order.' }));
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await programmerServiceOrdersService.createForProgrammerAgent(createAgentId || null, vehicleEcuServiceId, vinCode);
+      await programmerServiceOrdersService.createForProgrammerAgent(createAgentId, vehicleEcuServiceId, vinCode);
       setCreateServiceId('');
       setCreateVinCode('');
       toast.success(t('programmerServiceOrders.orderCreated', { defaultValue: 'Service order created.' }));
@@ -899,7 +899,7 @@ export const ProgrammerServiceOrders = ({
                 onChange={(event) => setCreateAgentId(event.target.value)}
                 disabled={isSubmitting}
               >
-                <option value="">{t('programmerServiceOrders.myself', { defaultValue: 'Myself' })}</option>
+                 <option value="">{t('programmerServiceOrders.selectAgent', { defaultValue: 'Select an Agent' })}</option>
                 {agents.filter((agent) => agent.isActive).map((agent) => (
                   <option key={agent.agentId} value={agent.agentId}>
                     {`${agent.firstName ?? ''} ${agent.lastName ?? ''}`.trim() || agent.agentCode}
@@ -926,7 +926,7 @@ export const ProgrammerServiceOrders = ({
                 placeholder={t('programmerServiceOrders.vinPlaceholder', { defaultValue: 'Enter VIN code' })}
                 disabled={isSubmitting}
               />
-              <button type="button" className={styles.buttonPrimary} onClick={() => void handleCreateServiceOrder()} disabled={isSubmitting || !createServiceId || !createVinCode.trim()}>
+              <button type="button" className={styles.buttonPrimary} onClick={() => void handleCreateServiceOrder()} disabled={isSubmitting || !createAgentId || !createServiceId || !createVinCode.trim()}>
                 {t('programmerServiceOrders.createOrder', { defaultValue: 'Create order' })}
               </button>
             </div>
@@ -991,7 +991,7 @@ export const ProgrammerServiceOrders = ({
                         <td data-label={t('programmerServiceOrders.service', { defaultValue: 'Service' })}><strong>{serviceName}</strong></td>
                         <td data-label={t('programmerServiceOrders.vehicle', { defaultValue: 'Vehicle' })}>{vehicleName}</td>
                         <td data-label={t('programmerServiceOrders.ecu', { defaultValue: 'ECU' })}>{ecuName}</td>
-                         <td data-label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN' })}>{order.vinCode}</td>
+                          <td data-label={t('programmerServiceOrders.vinCode', { defaultValue: 'VIN' })}>{order.vinCode || '—'}</td>
                         <td data-label={t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}>{programmerName}</td>
                         <td data-label={t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })} className={styles.orderTablePrice}>{money(order.programmerPriceSnapshot)}</td>
                         <td data-label={t('programmerServiceOrders.agentPrice', { defaultValue: 'Selling price' })} className={styles.orderTablePrice}>{money(order.sellingPriceSnapshot)}</td>

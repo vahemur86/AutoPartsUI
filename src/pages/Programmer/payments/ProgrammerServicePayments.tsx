@@ -101,6 +101,7 @@ export const ProgrammerServiceOrders = ({
     () =>
       orders.filter(
         (order) =>
+          order.agentId !== null &&
           order.balanceAmd > 0 &&
           order.status >= 1 &&
           order.status < 3 &&
@@ -220,26 +221,38 @@ export const ProgrammerServiceOrders = ({
        }
 
        const selectedOrder = unpaidOrders.find(o => o.id === selectedOrderId);
-       if (!selectedOrder || parseFloat(paymentAmount) > selectedOrder.balanceAmd) {
+        if (!selectedOrder || !selectedOrder.agentId || parseFloat(paymentAmount) > selectedOrder.balanceAmd) {
           toast.error(t('programmerServiceOrders.amountExceedsBalance', { defaultValue: 'Payment amount exceeds outstanding balance' }));
          return;
        }
 
        setIsSubmitting(true);
 
-       await programmerServiceOrdersService.submitAgentPayment({
-         amountAmd: parseFloat(paymentAmount),
-         method: paymentMethod,
-         paymentDate: paymentDate,
-         receiptReference: receiptReference || null,
-         comment: comment || null,
-          orderId: selectedOrder.id,
-         programmerUserId: selectedOrder.programmerUserId,
-       });
+        if (mode === 'programmer') {
+          await programmerServiceOrdersService.submitProgrammerPayment({
+            amountAmd: parseFloat(paymentAmount),
+            method: paymentMethod,
+            paymentDate,
+            receiptReference: receiptReference || null,
+            comment: comment || null,
+            agentId: selectedOrder.agentId,
+            orderId: selectedOrder.id,
+          });
+        } else {
+          await programmerServiceOrdersService.submitAgentPayment({
+            amountAmd: parseFloat(paymentAmount),
+            method: paymentMethod,
+            paymentDate,
+            receiptReference: receiptReference || null,
+            comment: comment || null,
+            orderId: selectedOrder.id,
+            programmerUserId: selectedOrder.programmerUserId,
+          });
+        }
 
        const isFull = isFullPayment(selectedOrder, parseFloat(paymentAmount));
-        if (isFull) {
-          toast.success(t('programmerServiceOrders.paymentSubmittedWaitingConfirmation', { defaultValue: 'Payment submitted! Awaiting programmer confirmation...' }));
+         if (isFull) {
+           toast.success(t(mode === 'programmer' ? 'programmerServiceOrders.paymentSubmittedWaitingReview' : 'programmerServiceOrders.paymentSubmittedWaitingConfirmation', { defaultValue: mode === 'programmer' ? 'Payment registered and awaiting confirmation.' : 'Payment submitted! Awaiting programmer confirmation...' }));
         } else {
           toast.success(t('programmerServiceOrders.partialPaymentSubmitted', { defaultValue: 'Partial payment submitted! Remaining balance still due.' }));
         }
@@ -500,6 +513,7 @@ export const ProgrammerServiceOrders = ({
                             <div><strong>{t('programmerServiceOrders.service')}:</strong> {serviceName}</div>
                             <div><strong>{t('programmerServiceOrders.vehicle')}:</strong> {vehicleName}</div>
                             <div><strong>{t('programmerServiceOrders.ecu')}:</strong> {ecuName}</div>
+                            <div><strong>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}:</strong> {order.vinCode || '—'}</div>
                             <div><strong>{t('programmerServiceOrders.programmer', { defaultValue: 'Programmer' })}:</strong> {programmerName}</div>
                             <div><strong>{t('programmerServiceOrders.createdDate', { defaultValue: 'Created date' })}:</strong> {new Date(order.createdAt).toLocaleDateString()}</div>
                             <div><strong>{t('programmerServiceOrders.programmerPrice')}:</strong> {money(order.programmerPriceSnapshot)}</div>
@@ -659,6 +673,57 @@ export const ProgrammerServiceOrders = ({
             </button>
           </div>
 
+          {programmerPaymentTab === 'unpaid' && (
+            <div className={styles.programmerPaymentComposer}>
+              <div className={styles.paymentCardHeader}>
+                <div>
+                  <span className={styles.paymentEyebrow}>{t('programmerServiceOrders.registerPayment', { defaultValue: 'Register payment' })}</span>
+                  <strong>{t('programmerServiceOrders.paymentMustBeConfirmed', { defaultValue: 'The payment will remain pending until you confirm it.' })}</strong>
+                </div>
+              </div>
+              <div className={styles.paymentComposerGrid}>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.selectOrder', { defaultValue: 'Select order' })}</span>
+                  <select className={styles.formInput} value={selectedOrderId ?? ''} onChange={(event) => setSelectedOrderId(event.target.value || null)}>
+                    <option value="">{t('programmerServiceOrders.selectOrder', { defaultValue: 'Select order' })}</option>
+                    {unpaidOrders.map((order) => (
+                      <option key={order.id} value={order.id}>
+                        {(order.serviceName || t('programmerServiceOrders.unknownService', { defaultValue: 'ECU service' }))} · {order.agentName || order.agentCode || order.agentId} · {money(order.balanceAmd)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.paymentAmount', { defaultValue: 'Payment amount' })}</span>
+                  <input className={styles.formInput} type="number" min="0.01" step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} />
+                </label>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.paymentMethod', { defaultValue: 'Payment method' })}</span>
+                  <select className={styles.formInput} value={paymentMethod} onChange={(event) => setPaymentMethod(Number(event.target.value) as ProgrammerServicePaymentMethod)}>
+                    <option value={PaymentMethod.BankTransfer}>{t('programmerServiceOrders.bankTransfer', { defaultValue: 'Bank transfer' })}</option>
+                    <option value={PaymentMethod.Cash}>{t('programmerServiceOrders.cash', { defaultValue: 'Cash' })}</option>
+                  </select>
+                </label>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.paymentDate', { defaultValue: 'Payment date' })}</span>
+                  <input className={styles.formInput} type="date" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} />
+                </label>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.receiptReference', { defaultValue: 'Receipt reference' })}</span>
+                  <input className={styles.formInput} value={receiptReference} onChange={(event) => setReceiptReference(event.target.value)} />
+                </label>
+                <label className={styles.formGroup}>
+                  <span>{t('programmerServiceOrders.comment', { defaultValue: 'Comment' })}</span>
+                  <input className={styles.formInput} value={comment} onChange={(event) => setComment(event.target.value)} />
+                </label>
+              </div>
+              <button type="button" className={styles.buttonPrimary} onClick={() => void handleSubmitPayment()} disabled={isSubmitting || !selectedOrderId || !paymentAmount}>
+                <Send size={16} />
+                {t('programmerServiceOrders.registerPayment', { defaultValue: 'Register payment' })}
+              </button>
+            </div>
+          )}
+
           <div className={styles.panelContent}>
             {programmerPaymentTab === 'unpaid' && unpaidOrders.length > 0 && (
               <div className={`${styles.paymentGroup} ${styles.unpaidPaymentGroup}`}>
@@ -686,6 +751,7 @@ export const ProgrammerServiceOrders = ({
                         </div>
                         <div className={styles.paymentCardDetails}>
                           <div><strong>{t('programmerServiceOrders.date', { defaultValue: 'Date' })}:</strong> {new Date(order.createdAt).toLocaleDateString()}</div>
+                           <div><strong>{t('programmerServiceOrders.vinCode', { defaultValue: 'VIN code' })}:</strong> {order.vinCode || '—'}</div>
                           <div><strong>{t('programmerServiceOrders.programmerPrice', { defaultValue: 'Programmer price' })}:</strong> {money(order.programmerPriceSnapshot)}</div>
                           <div><strong>{t('programmerServiceOrders.paid', { defaultValue: 'Paid' })}:</strong> {money(order.paidAmountAmd)}</div>
                           <div><strong>{t('programmerServiceOrders.balanceDue', { defaultValue: 'Outstanding balance' })}:</strong> {money(order.balanceAmd)}</div>

@@ -92,11 +92,12 @@ import { ProgrammerSubmissionsSection } from "./sections/ProgrammerSubmissionsSe
 import { ProgrammerAgentOrdersSection } from "./sections/ProgrammerAgentOrdersSection";
 import { ProgrammerServicePaymentsSection } from "./sections/ProgrammerServicePaymentsSection";
 import { ProgrammerShopOrdersSection } from "./sections/ProgrammerShopOrdersSection";
+import { ProgrammerCustomerOrdersSection } from "./sections/ProgrammerCustomerOrdersSection";
 import type { ProgrammerNotification } from "@/services/programmerServiceOrders";
 import { ProgrammerEcuVehicleStep } from "./sections/ProgrammerEcuVehicleStep";
 import { ProgrammerEcuSelectionStep } from "./sections/ProgrammerEcuSelectionStep";
 
-type ProgrammerSection = "overview" | "ecu" | "pricing" | "agents" | "agentTypes" | "agentOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
+type ProgrammerSection = "overview" | "ecu" | "pricing" | "agents" | "agentTypes" | "agentOrders" | "customerOrders" | "servicePayments" | "shopOrders" | "submissions" | "report";
 const programmerSectionPaths: Record<ProgrammerSection, string> = {
   overview: "overview",
   ecu: "ecu",
@@ -104,6 +105,7 @@ const programmerSectionPaths: Record<ProgrammerSection, string> = {
   agents: "agents",
   agentTypes: "agent-types",
   agentOrders: "orders",
+  customerOrders: "customer-orders",
   servicePayments: "payments",
   shopOrders: "shop-orders",
   submissions: "submissions",
@@ -1223,11 +1225,12 @@ export const ProgrammerPortal = () => {
     { id: "agents", label: t("programmerPortal.nav.agents"), icon: Users },
     { id: "agentTypes", label: t("programmerPortal.nav.agentTypes"), icon: BriefcaseBusiness },
     { id: "agentOrders", label: t("programmerServiceOrders.title", { defaultValue: "ECU service orders" }), icon: ShoppingCart },
+    { id: "customerOrders", label: t("programmerPortal.nav.customerOrders", { defaultValue: "My customer orders" }), icon: UserPlus },
     { id: "servicePayments", label: t("programmerPortal.nav.servicePayments", { defaultValue: "Agent payments" }), icon: CreditCard },
     { id: "submissions", label: t("programmerPortal.nav.submissions"), icon: BriefcaseBusiness },
     { id: "report", label: t("programmerPortal.nav.report"), icon: BarChart3 },
   ];
-  const mobileNavItems = navItems.filter(({ id }) => ["overview", "ecu", "pricing", "agents", "agentOrders"].includes(id));
+  const mobileNavItems = navItems.filter(({ id }) => ["overview", "ecu", "pricing", "customerOrders", "agentOrders"].includes(id));
 
   const activeAgentTypePrices = typePrices.filter((price) => price.isActive);
   const agentTypePricesForDisplay = typePrices;
@@ -1824,6 +1827,8 @@ export const ProgrammerPortal = () => {
               initialOrderId={focusedOrderId}
               notificationRefreshKey={notificationRefreshKey}
             />
+          ) : activeSection === "customerOrders" ? (
+            <ProgrammerCustomerOrdersSection serviceCatalog={myVehicleServices} />
           ) : activeSection === "servicePayments" ? (
             <ProgrammerServicePaymentsSection
               serviceCatalog={myVehicleServices}

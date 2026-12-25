@@ -16,6 +16,7 @@ export interface ProgrammerServicePayment {
   decidedAt: string | null;
   decisionReason: string | null;
   allocatedAmountAmd: number;
+  orderIds: string[];
 }
 
 export interface AgentEcuDebt {
@@ -38,7 +39,10 @@ export interface ProgrammerServiceOrder {
   programmerUserId: number;
   programmerName: string | null;
   agentId: string | null;
+  programmerCustomerId: string | null;
   agentName: string | null;
+  customerName: string | null;
+  customerPhone: string | null;
   agentCode: string | null;
   programmerAgentTypeId: string | null;
   vehicleEcuServiceId: number;
